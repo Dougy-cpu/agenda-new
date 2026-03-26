@@ -1,15 +1,20 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Conference Agenda API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: days
+    description: Conference days
+  - name: sessions
+    description: Conference sessions
+  - name: speakers
+    description: Session speakers
 paths:
   /healthz:
     get:
@@ -24,6 +29,227 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /days:
+    get:
+      operationId: listDays
+      tags: [days]
+      summary: List all conference days with sessions and speakers
+      responses:
+        "200":
+          description: List of days
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Day"
+    post:
+      operationId: createDay
+      tags: [days]
+      summary: Create a conference day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDayInput"
+      responses:
+        "201":
+          description: Created day
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Day"
+
+  /days/{dayId}:
+    put:
+      operationId: updateDay
+      tags: [days]
+      summary: Update a conference day
+      parameters:
+        - in: path
+          name: dayId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateDayInput"
+      responses:
+        "200":
+          description: Updated day
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Day"
+    delete:
+      operationId: deleteDay
+      tags: [days]
+      summary: Delete a conference day
+      parameters:
+        - in: path
+          name: dayId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /days/{dayId}/sessions:
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: Create a session for a day
+      parameters:
+        - in: path
+          name: dayId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionInput"
+      responses:
+        "201":
+          description: Created session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /sessions/{sessionId}:
+    put:
+      operationId: updateSession
+      tags: [sessions]
+      summary: Update a session
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionInput"
+      responses:
+        "200":
+          description: Updated session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+    delete:
+      operationId: deleteSession
+      tags: [sessions]
+      summary: Delete a session
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /sessions/reorder:
+    post:
+      operationId: reorderSessions
+      tags: [sessions]
+      summary: Reorder sessions within a day
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderInput"
+      responses:
+        "200":
+          description: Reordered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required:
+                  - success
+
+  /sessions/{sessionId}/speakers:
+    post:
+      operationId: createSpeaker
+      tags: [speakers]
+      summary: Add a speaker to a session
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSpeakerInput"
+      responses:
+        "201":
+          description: Created speaker
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Speaker"
+
+  /speakers/{speakerId}:
+    put:
+      operationId: updateSpeaker
+      tags: [speakers]
+      summary: Update a speaker
+      parameters:
+        - in: path
+          name: speakerId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSpeakerInput"
+      responses:
+        "200":
+          description: Updated speaker
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Speaker"
+    delete:
+      operationId: deleteSpeaker
+      tags: [speakers]
+      summary: Delete a speaker
+      parameters:
+        - in: path
+          name: speakerId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +260,169 @@ components:
       required:
         - status
 
+    Speaker:
+      type: object
+      properties:
+        id:
+          type: integer
+        sessionId:
+          type: integer
+        name:
+          type: string
+        jobTitle:
+          type: string
+        company:
+          type: string
+        photo:
+          type: string
+        bio:
+          type: string
+        sortOrder:
+          type: integer
+      required:
+        - id
+        - sessionId
+        - name
+        - jobTitle
+        - company
+        - photo
+        - bio
+        - sortOrder
+
+    Session:
+      type: object
+      properties:
+        id:
+          type: integer
+        dayId:
+          type: integer
+        time:
+          type: string
+        duration:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [keynote, talk, workshop, panel, break]
+        room:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        sortOrder:
+          type: integer
+        speakers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Speaker"
+      required:
+        - id
+        - dayId
+        - time
+        - duration
+        - title
+        - description
+        - type
+        - room
+        - tags
+        - sortOrder
+        - speakers
+
+    Day:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        label:
+          type: string
+        sortOrder:
+          type: integer
+        sessions:
+          type: array
+          items:
+            $ref: "#/components/schemas/Session"
+      required:
+        - id
+        - date
+        - label
+        - sortOrder
+        - sessions
+
+    CreateDayInput:
+      type: object
+      properties:
+        date:
+          type: string
+        label:
+          type: string
+      required:
+        - date
+        - label
+
+    CreateSessionInput:
+      type: object
+      properties:
+        time:
+          type: string
+        duration:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+          enum: [keynote, talk, workshop, panel, break]
+        room:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+      required:
+        - time
+        - duration
+        - title
+        - description
+        - type
+        - room
+        - tags
+
+    CreateSpeakerInput:
+      type: object
+      properties:
+        name:
+          type: string
+        jobTitle:
+          type: string
+        company:
+          type: string
+        photo:
+          type: string
+        bio:
+          type: string
+      required:
+        - name
+        - jobTitle
+        - company
+        - photo
+        - bio
+
+    ReorderInput:
+      type: object
+      properties:
+        dayId:
+          type: integer
+        sessionIds:
+          type: array
+          items:
+            type: integer
+      required:
+        - dayId
+        - sessionIds

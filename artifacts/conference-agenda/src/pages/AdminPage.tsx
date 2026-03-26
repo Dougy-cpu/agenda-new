@@ -1,0 +1,537 @@
+import { useState } from "react";
+import { Link } from "wouter";
+import { conferenceInfo } from "@/data/config";
+import { 
+  useListDays, 
+  useCreateDay, 
+  useDeleteDay, 
+  useUpdateDay,
+  useCreateSession,
+  useUpdateSession,
+  useDeleteSession,
+  useReorderSessions,
+  useCreateSpeaker,
+  useUpdateSpeaker,
+  useDeleteSpeaker
+} from "@workspace/api-client-react";
+import { useQueryClient } from "@tanstack/react-query";
+import { 
+  Calendar, LayoutDashboard, Plus, Settings, 
+  ExternalLink, Edit2, Trash2, GripVertical, 
+  Users, ChevronRight, X, Loader2, Save
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Day, Session, Speaker, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType } from "@workspace/api-client-react/src/generated/api.schemas";
+import { 
+  DndContext, closestCenter, KeyboardSensor, PointerSensor, 
+  useSensor, useSensors, DragEndEvent 
+} from '@dnd-kit/core';
+import { 
+  arrayMove, SortableContext, sortableKeyboardCoordinates, 
+  verticalListSortingStrategy, useSortable 
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
+
+// --- Sortable Session Item ---
+function SortableSessionItem({ 
+  session, 
+  onEdit, 
+  onDelete, 
+  onManageSpeakers 
+}: { 
+  session: Session, 
+  onEdit: () => void, 
+  onDelete: () => void, 
+  onManageSpeakers: () => void 
+}) {
+  const {
+    attributes, listeners, setNodeRef, transform, transition, isDragging
+  } = useSortable({ id: session.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : 1,
+  };
+
+  return (
+    <div 
+      ref={setNodeRef} 
+      style={style} 
+      className={`flex items-center gap-3 p-4 bg-white border rounded-xl mb-3 ${isDragging ? 'shadow-xl border-primary ring-1 ring-primary/20 opacity-90' : 'shadow-sm border-slate-200 hover:border-slate-300'}`}
+    >
+      <div 
+        {...attributes} 
+        {...listeners} 
+        className="cursor-grab p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded"
+      >
+        <GripVertical className="w-5 h-5" />
+      </div>
+      
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 mb-1">
+          <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+            {session.time} ({session.duration})
+          </span>
+          <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-md capitalize">
+            {session.type}
+          </span>
+        </div>
+        <h4 className="font-bold text-slate-900 truncate">{session.title}</h4>
+        <div className="flex items-center gap-4 mt-1">
+          <p className="text-sm text-slate-500 truncate">{session.room || 'No room'}</p>
+          <button 
+            onClick={onManageSpeakers}
+            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary transition-colors"
+          >
+            <Users className="w-3.5 h-3.5" />
+            {session.speakers?.length || 0} Speakers
+          </button>
+        </div>
+      </div>
+
+      <div className="flex items-center gap-1">
+        <Button variant="ghost" size="icon" onClick={onEdit} className="h-8 w-8 text-slate-500 hover:text-indigo-600">
+          <Edit2 className="w-4 h-4" />
+        </Button>
+        <Button variant="ghost" size="icon" onClick={onDelete} className="h-8 w-8 text-slate-500 hover:text-red-600 hover:bg-red-50">
+          <Trash2 className="w-4 h-4" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminPage() {
+  const queryClient = useQueryClient();
+  const { data: days, isLoading } = useListDays();
+  const [activeDayId, setActiveDayId] = useState<number | null>(null);
+  
+  // States for forms
+  const [editingDay, setEditingDay] = useState<Day | 'new' | null>(null);
+  const [editingSession, setEditingSession] = useState<{ dayId: number, session?: Session } | null>(null);
+  const [managingSpeakersFor, setManagingSpeakersFor] = useState<Session | null>(null);
+  const [editingSpeaker, setEditingSpeaker] = useState<{ sessionId: number, speaker?: Speaker } | null>(null);
+
+  // Mutations
+  const createDay = useCreateDay({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingDay(null); } }});
+  const updateDay = useUpdateDay({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingDay(null); } }});
+  const deleteDay = useDeleteDay({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
+  
+  const createSession = useCreateSession({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSession(null); } }});
+  const updateSession = useUpdateSession({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSession(null); } }});
+  const deleteSession = useDeleteSession({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
+  const reorderSessions = useReorderSessions({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
+
+  const createSpeaker = useCreateSpeaker({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSpeaker(null); } }});
+  const updateSpeaker = useUpdateSpeaker({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSpeaker(null); } }});
+  const deleteSpeaker = useDeleteSpeaker({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
+
+  // Derived state
+  const sortedDays = days?.slice().sort((a, b) => a.sortOrder - b.sortOrder) || [];
+  const activeDay = sortedDays.find(d => d.id === activeDayId) || sortedDays[0];
+  const activeSessions = activeDay?.sessions.slice().sort((a, b) => a.sortOrder - b.sortOrder) || [];
+
+  // DND Setup
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id && activeDay) {
+      const oldIndex = activeSessions.findIndex((s) => s.id === active.id);
+      const newIndex = activeSessions.findIndex((s) => s.id === over.id);
+      
+      const newSessions = arrayMove(activeSessions, oldIndex, newIndex);
+      
+      // Optimistic update
+      queryClient.setQueryData(['/api/days'], (old: Day[] | undefined) => {
+        if (!old) return old;
+        return old.map(d => {
+          if (d.id === activeDay.id) {
+            return { ...d, sessions: newSessions.map((s, i) => ({ ...s, sortOrder: i })) };
+          }
+          return d;
+        });
+      });
+
+      // API call
+      reorderSessions.mutate({
+        data: {
+          dayId: activeDay.id,
+          sessionIds: newSessions.map(s => s.id)
+        }
+      });
+    }
+  };
+
+  if (isLoading) return <div className="flex h-screen items-center justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
+
+  return (
+    <div className="flex h-screen bg-slate-50 font-sans">
+      {/* Sidebar */}
+      <aside className="w-72 bg-slate-900 text-slate-300 flex flex-col shadow-xl z-20">
+        <div className="p-6 border-b border-slate-800">
+          <h1 className="text-xl font-bold text-white tracking-tight flex items-center gap-2">
+            <LayoutDashboard className="w-5 h-5 text-indigo-400" />
+            Agenda Admin
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">{conferenceInfo.name}</p>
+        </div>
+        
+        <div className="flex-1 overflow-y-auto p-4 space-y-6">
+          <div>
+            <div className="flex items-center justify-between mb-3 px-2">
+              <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Conference Days</h2>
+              <button 
+                onClick={() => setEditingDay('new')}
+                className="text-slate-400 hover:text-white transition-colors"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-1">
+              {sortedDays.map(day => (
+                <div key={day.id} className="group flex items-center">
+                  <button
+                    onClick={() => setActiveDayId(day.id)}
+                    className={`flex-1 text-left flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                      (activeDay?.id === day.id) ? 'bg-indigo-500/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white'
+                    }`}
+                  >
+                    <Calendar className="w-4 h-4 opacity-70" />
+                    <span className="truncate">{day.label}</span>
+                  </button>
+                  <button 
+                    onClick={() => setEditingDay(day)}
+                    className="p-2 opacity-0 group-hover:opacity-100 text-slate-500 hover:text-white transition-all"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              ))}
+              {sortedDays.length === 0 && (
+                <p className="text-sm text-slate-500 px-3 py-2 italic">No days added.</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="p-4 border-t border-slate-800">
+          <Link href="/" className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white rounded-lg text-sm font-medium transition-colors">
+            <ExternalLink className="w-4 h-4" />
+            View Public Agenda
+          </Link>
+        </div>
+      </aside>
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col overflow-hidden relative">
+        {managingSpeakersFor ? (
+          // --- Speakers View ---
+          <div className="flex-1 overflow-y-auto p-8 animate-in slide-in-from-right-4 duration-300">
+            <div className="max-w-4xl mx-auto">
+              <button 
+                onClick={() => setManagingSpeakersFor(null)}
+                className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 mb-6 transition-colors"
+              >
+                <ChevronRight className="w-4 h-4 rotate-180" />
+                Back to Sessions
+              </button>
+              
+              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
+                <div className="flex items-start justify-between mb-8 pb-6 border-b border-slate-100">
+                  <div>
+                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Manage Speakers</h2>
+                    <p className="text-slate-500 mt-1">For session: <span className="font-semibold text-slate-700">{managingSpeakersFor.title}</span></p>
+                  </div>
+                  <Button onClick={() => setEditingSpeaker({ sessionId: managingSpeakersFor.id })} className="gap-2">
+                    <Plus className="w-4 h-4" /> Add Speaker
+                  </Button>
+                </div>
+
+                <div className="space-y-4">
+                  {managingSpeakersFor.speakers?.length === 0 ? (
+                    <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                      <Users className="w-8 h-8 text-slate-400 mx-auto mb-3" />
+                      <p className="text-slate-500 font-medium">No speakers added yet.</p>
+                    </div>
+                  ) : (
+                    managingSpeakersFor.speakers?.map(speaker => (
+                      <div key={speaker.id} className="flex items-start gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-white transition-colors group">
+                        <img 
+                          src={speaker.photo || "https://api.dicebear.com/9.x/avataaars/svg?seed=placeholder"} 
+                          alt={speaker.name} 
+                          className="w-12 h-12 rounded-full object-cover border border-slate-200"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-slate-900">{speaker.name}</h4>
+                          <p className="text-sm text-slate-500">{speaker.jobTitle} · {speaker.company}</p>
+                          {speaker.bio && <p className="text-sm text-slate-600 mt-2 line-clamp-2">{speaker.bio}</p>}
+                        </div>
+                        <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                          <Button variant="ghost" size="icon" onClick={() => setEditingSpeaker({ sessionId: managingSpeakersFor.id, speaker })} className="text-slate-400 hover:text-primary">
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" onClick={() => confirm('Delete speaker?') && deleteSpeaker.mutate({ speakerId: speaker.id })} className="text-slate-400 hover:text-destructive">
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
+          // --- Sessions View ---
+          <div className="flex-1 overflow-y-auto p-8 animate-in fade-in duration-300">
+            <div className="max-w-4xl mx-auto">
+              {!activeDay ? (
+                <div className="text-center py-32 bg-white rounded-2xl shadow-sm border border-slate-200 mt-10">
+                  <Calendar className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                  <h3 className="text-xl font-bold text-slate-900 mb-2">Welcome to Agenda Admin</h3>
+                  <p className="text-slate-500 mb-6">Create a day in the sidebar to start adding sessions.</p>
+                  <Button onClick={() => setEditingDay('new')}>Create First Day</Button>
+                </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between mb-8">
+                    <div>
+                      <h2 className="text-3xl font-extrabold text-slate-900 tracking-tight">{activeDay.label}</h2>
+                      <p className="text-slate-500 font-medium mt-1">{activeDay.date}</p>
+                    </div>
+                    <Button onClick={() => setEditingSession({ dayId: activeDay.id })} className="gap-2 shadow-md shadow-primary/20">
+                      <Plus className="w-4 h-4" /> Add Session
+                    </Button>
+                  </div>
+
+                  <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-6">
+                    {activeSessions.length === 0 ? (
+                      <div className="text-center py-16 border-2 border-dashed border-slate-200 rounded-xl">
+                        <p className="text-slate-500 font-medium">No sessions scheduled for this day.</p>
+                        <Button variant="link" onClick={() => setEditingSession({ dayId: activeDay.id })} className="mt-2 text-primary">
+                          Add your first session
+                        </Button>
+                      </div>
+                    ) : (
+                      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                        <SortableContext items={activeSessions.map(s => s.id)} strategy={verticalListSortingStrategy}>
+                          <div className="space-y-1">
+                            {activeSessions.map((session) => (
+                              <SortableSessionItem 
+                                key={session.id} 
+                                session={session} 
+                                onEdit={() => setEditingSession({ dayId: activeDay.id, session })}
+                                onDelete={() => confirm('Are you sure you want to delete this session?') && deleteSession.mutate({ sessionId: session.id })}
+                                onManageSpeakers={() => setManagingSpeakersFor(session)}
+                              />
+                            ))}
+                          </div>
+                        </SortableContext>
+                      </DndContext>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* --- Overlays (Modals & Sheets) --- */}
+      
+      {/* Day Form */}
+      {editingDay && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="text-lg font-bold text-slate-900">{editingDay === 'new' ? 'Create Day' : 'Edit Day'}</h3>
+              <button onClick={() => setEditingDay(null)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+            </div>
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                const data = { date: fd.get('date') as string, label: fd.get('label') as string };
+                if (editingDay === 'new') createDay.mutate({ data });
+                else updateDay.mutate({ dayId: editingDay.id, data });
+              }}
+              className="p-6 space-y-4"
+            >
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Label</label>
+                <input name="label" defaultValue={editingDay !== 'new' ? editingDay.label : ''} required placeholder="e.g., Day 1 — Monday, June 15" className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Date</label>
+                <input name="date" type="date" defaultValue={editingDay !== 'new' ? editingDay.date : ''} required className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+              </div>
+              <div className="pt-4 flex items-center justify-between">
+                {editingDay !== 'new' ? (
+                  <Button type="button" variant="destructive" onClick={() => { if(confirm('Delete entire day and all sessions?')) { deleteDay.mutate({ dayId: editingDay.id }); setEditingDay(null); }}}>Delete Day</Button>
+                ) : <div />}
+                <div className="flex gap-3">
+                  <Button type="button" variant="outline" onClick={() => setEditingDay(null)}>Cancel</Button>
+                  <Button type="submit" disabled={createDay.isPending || updateDay.isPending}>
+                    {createDay.isPending || updateDay.isPending ? 'Saving...' : 'Save Day'}
+                  </Button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Session Form (Slide-out Sheet style) */}
+      {editingSession && (
+        <>
+          <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 animate-in fade-in" onClick={() => setEditingSession(null)} />
+          <div className="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-300">
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <h3 className="text-xl font-bold text-slate-900">{editingSession.session ? 'Edit Session' : 'New Session'}</h3>
+              <button onClick={() => setEditingSession(null)} className="p-2 bg-white rounded-full text-slate-400 shadow-sm hover:text-slate-600 border border-slate-200"><X className="w-4 h-4" /></button>
+            </div>
+            
+            <div className="flex-1 overflow-y-auto p-6">
+              <form 
+                id="session-form"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const fd = new FormData(e.currentTarget);
+                  const data: CreateSessionInput = { 
+                    title: fd.get('title') as string,
+                    time: fd.get('time') as string,
+                    duration: fd.get('duration') as string,
+                    type: fd.get('type') as SessionType,
+                    room: fd.get('room') as string,
+                    description: fd.get('description') as string,
+                    tags: (fd.get('tags') as string).split(',').map(s => s.trim()).filter(Boolean)
+                  };
+                  if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
+                  else updateSession.mutate({ sessionId: editingSession.session.id, data });
+                }}
+                className="space-y-5"
+              >
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Session Title</label>
+                  <input name="title" defaultValue={editingSession.session?.title} required className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Time</label>
+                    <input name="time" placeholder="e.g. 9:00 AM" defaultValue={editingSession.session?.time} required className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Duration</label>
+                    <input name="duration" placeholder="e.g. 45 min" defaultValue={editingSession.session?.duration} required className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Type</label>
+                    <select name="type" defaultValue={editingSession.session?.type || 'talk'} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white">
+                      <option value="keynote">Keynote</option>
+                      <option value="talk">Talk</option>
+                      <option value="workshop">Workshop</option>
+                      <option value="panel">Panel</option>
+                      <option value="break">Break</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Room</label>
+                    <input name="room" defaultValue={editingSession.session?.room} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Tags (comma separated)</label>
+                  <input name="tags" placeholder="AI, Design, Leadership" defaultValue={editingSession.session?.tags?.join(', ')} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
+                  <textarea name="description" rows={5} defaultValue={editingSession.session?.description} className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none" />
+                </div>
+              </form>
+            </div>
+            
+            <div className="p-5 border-t border-slate-200 bg-slate-50 flex gap-3 justify-end">
+              <Button type="button" variant="outline" onClick={() => setEditingSession(null)}>Cancel</Button>
+              <Button type="submit" form="session-form" disabled={createSession.isPending || updateSession.isPending} className="gap-2">
+                <Save className="w-4 h-4" />
+                {createSession.isPending || updateSession.isPending ? 'Saving...' : 'Save Session'}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Speaker Form */}
+      {editingSpeaker && (
+        <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[60] flex items-center justify-center p-4 animate-in fade-in duration-200">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+              <h3 className="text-xl font-bold text-slate-900">{editingSpeaker.speaker ? 'Edit Speaker' : 'Add Speaker'}</h3>
+              <button onClick={() => setEditingSpeaker(null)} className="text-slate-400 hover:text-slate-600"><X className="w-5 h-5" /></button>
+            </div>
+            <form 
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                const data: CreateSpeakerInput = { 
+                  name: fd.get('name') as string,
+                  jobTitle: fd.get('jobTitle') as string,
+                  company: fd.get('company') as string,
+                  photo: fd.get('photo') as string,
+                  bio: fd.get('bio') as string,
+                };
+                if (!editingSpeaker.speaker) createSpeaker.mutate({ sessionId: editingSpeaker.sessionId, data });
+                else updateSpeaker.mutate({ speakerId: editingSpeaker.speaker.id, data });
+              }}
+              className="p-6 space-y-4"
+            >
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Full Name</label>
+                  <input name="name" defaultValue={editingSpeaker.speaker?.name} required className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Photo URL</label>
+                  <input name="photo" placeholder="https://..." defaultValue={editingSpeaker.speaker?.photo} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Job Title</label>
+                  <input name="jobTitle" defaultValue={editingSpeaker.speaker?.jobTitle} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                </div>
+                <div className="col-span-2 sm:col-span-1">
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Company</label>
+                  <input name="company" defaultValue={editingSpeaker.speaker?.company} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bio</label>
+                <textarea name="bio" rows={4} defaultValue={editingSpeaker.speaker?.bio} className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none" />
+              </div>
+              
+              <div className="pt-6 flex justify-end gap-3 border-t border-slate-100">
+                <Button type="button" variant="outline" onClick={() => setEditingSpeaker(null)}>Cancel</Button>
+                <Button type="submit" disabled={createSpeaker.isPending || updateSpeaker.isPending}>
+                  {createSpeaker.isPending || updateSpeaker.isPending ? 'Saving...' : 'Save Speaker'}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+}

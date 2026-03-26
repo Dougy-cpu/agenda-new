@@ -1,0 +1,45 @@
+import { pgTable, serial, text, integer, jsonb } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+
+export const daysTable = pgTable("days", {
+  id: serial("id").primaryKey(),
+  date: text("date").notNull(),
+  label: text("label").notNull(),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const sessionsTable = pgTable("sessions", {
+  id: serial("id").primaryKey(),
+  dayId: integer("day_id").notNull().references(() => daysTable.id, { onDelete: "cascade" }),
+  time: text("time").notNull(),
+  duration: text("duration").notNull(),
+  title: text("title").notNull(),
+  description: text("description").notNull().default(""),
+  type: text("type").notNull().default("talk"),
+  room: text("room").notNull().default(""),
+  tags: jsonb("tags").$type<string[]>().notNull().default([]),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const speakersTable = pgTable("speakers", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull().references(() => sessionsTable.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  jobTitle: text("job_title").notNull().default(""),
+  company: text("company").notNull().default(""),
+  photo: text("photo").notNull().default(""),
+  bio: text("bio").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const insertDaySchema = createInsertSchema(daysTable).omit({ id: true });
+export const insertSessionSchema = createInsertSchema(sessionsTable).omit({ id: true });
+export const insertSpeakerSchema = createInsertSchema(speakersTable).omit({ id: true });
+
+export type Day = typeof daysTable.$inferSelect;
+export type Session = typeof sessionsTable.$inferSelect;
+export type Speaker = typeof speakersTable.$inferSelect;
+export type InsertDay = z.infer<typeof insertDaySchema>;
+export type InsertSession = z.infer<typeof insertSessionSchema>;
+export type InsertSpeaker = z.infer<typeof insertSpeakerSchema>;

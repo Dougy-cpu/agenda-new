@@ -1,0 +1,235 @@
+import { Router, type IRouter } from "express";
+import { db } from "@workspace/db";
+import {
+  daysTable,
+  sessionsTable,
+  speakersTable,
+} from "@workspace/db/schema";
+import { eq, asc } from "drizzle-orm";
+
+const router: IRouter = Router();
+
+async function getDaysWithSessions() {
+  const days = await db
+    .select()
+    .from(daysTable)
+    .orderBy(asc(daysTable.sortOrder));
+
+  const sessions = await db
+    .select()
+    .from(sessionsTable)
+    .orderBy(asc(sessionsTable.sortOrder));
+
+  const speakers = await db
+    .select()
+    .from(speakersTable)
+    .orderBy(asc(speakersTable.sortOrder));
+
+  return days.map((day) => ({
+    ...day,
+    sessions: sessions
+      .filter((s) => s.dayId === day.id)
+      .map((session) => ({
+        ...session,
+        speakers: speakers.filter((sp) => sp.sessionId === session.id),
+      })),
+  }));
+}
+
+// GET /api/days
+router.get("/days", async (req, res) => {
+  try {
+    const data = await getDaysWithSessions();
+    res.json(data);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list days");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/days
+router.post("/days", async (req, res) => {
+  try {
+    const { date, label } = req.body;
+    const existing = await db.select().from(daysTable).orderBy(asc(daysTable.sortOrder));
+    const sortOrder = existing.length;
+    const [day] = await db
+      .insert(daysTable)
+      .values({ date, label, sortOrder })
+      .returning();
+    res.status(201).json({ ...day, sessions: [] });
+  } catch (err) {
+    req.log.error({ err }, "Failed to create day");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PUT /api/days/:dayId
+router.put("/days/:dayId", async (req, res) => {
+  try {
+    const dayId = Number(req.params.dayId);
+    const { date, label } = req.body;
+    const [day] = await db
+      .update(daysTable)
+      .set({ date, label })
+      .where(eq(daysTable.id, dayId))
+      .returning();
+    if (!day) return res.status(404).json({ error: "Day not found" });
+    const sessions = await db
+      .select()
+      .from(sessionsTable)
+      .where(eq(sessionsTable.dayId, dayId))
+      .orderBy(asc(sessionsTable.sortOrder));
+    const speakers = await db.select().from(speakersTable).orderBy(asc(speakersTable.sortOrder));
+    res.json({
+      ...day,
+      sessions: sessions.map((s) => ({
+        ...s,
+        speakers: speakers.filter((sp) => sp.sessionId === s.id),
+      })),
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to update day");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// DELETE /api/days/:dayId
+router.delete("/days/:dayId", async (req, res) => {
+  try {
+    const dayId = Number(req.params.dayId);
+    await db.delete(daysTable).where(eq(daysTable.id, dayId));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete day");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/days/:dayId/sessions
+router.post("/days/:dayId/sessions", async (req, res) => {
+  try {
+    const dayId = Number(req.params.dayId);
+    const { time, duration, title, description, type, room, tags } = req.body;
+    const existing = await db
+      .select()
+      .from(sessionsTable)
+      .where(eq(sessionsTable.dayId, dayId));
+    const sortOrder = existing.length;
+    const [session] = await db
+      .insert(sessionsTable)
+      .values({ dayId, time, duration, title, description, type, room, tags: tags ?? [], sortOrder })
+      .returning();
+    res.status(201).json({ ...session, speakers: [] });
+  } catch (err) {
+    req.log.error({ err }, "Failed to create session");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PUT /api/sessions/:sessionId
+router.put("/sessions/:sessionId", async (req, res) => {
+  try {
+    const sessionId = Number(req.params.sessionId);
+    const { time, duration, title, description, type, room, tags } = req.body;
+    const [session] = await db
+      .update(sessionsTable)
+      .set({ time, duration, title, description, type, room, tags: tags ?? [] })
+      .where(eq(sessionsTable.id, sessionId))
+      .returning();
+    if (!session) return res.status(404).json({ error: "Session not found" });
+    const speakers = await db
+      .select()
+      .from(speakersTable)
+      .where(eq(speakersTable.sessionId, sessionId))
+      .orderBy(asc(speakersTable.sortOrder));
+    res.json({ ...session, speakers });
+  } catch (err) {
+    req.log.error({ err }, "Failed to update session");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// DELETE /api/sessions/:sessionId
+router.delete("/sessions/:sessionId", async (req, res) => {
+  try {
+    const sessionId = Number(req.params.sessionId);
+    await db.delete(sessionsTable).where(eq(sessionsTable.id, sessionId));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete session");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/sessions/reorder
+router.post("/sessions/reorder", async (req, res) => {
+  try {
+    const { dayId, sessionIds } = req.body as { dayId: number; sessionIds: number[] };
+    await Promise.all(
+      sessionIds.map((id, index) =>
+        db
+          .update(sessionsTable)
+          .set({ sortOrder: index })
+          .where(eq(sessionsTable.id, id))
+      )
+    );
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to reorder sessions");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/sessions/:sessionId/speakers
+router.post("/sessions/:sessionId/speakers", async (req, res) => {
+  try {
+    const sessionId = Number(req.params.sessionId);
+    const { name, jobTitle, company, photo, bio } = req.body;
+    const existing = await db
+      .select()
+      .from(speakersTable)
+      .where(eq(speakersTable.sessionId, sessionId));
+    const sortOrder = existing.length;
+    const [speaker] = await db
+      .insert(speakersTable)
+      .values({ sessionId, name, jobTitle, company, photo, bio, sortOrder })
+      .returning();
+    res.status(201).json(speaker);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create speaker");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PUT /api/speakers/:speakerId
+router.put("/speakers/:speakerId", async (req, res) => {
+  try {
+    const speakerId = Number(req.params.speakerId);
+    const { name, jobTitle, company, photo, bio } = req.body;
+    const [speaker] = await db
+      .update(speakersTable)
+      .set({ name, jobTitle, company, photo, bio })
+      .where(eq(speakersTable.id, speakerId))
+      .returning();
+    if (!speaker) return res.status(404).json({ error: "Speaker not found" });
+    res.json(speaker);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update speaker");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// DELETE /api/speakers/:speakerId
+router.delete("/speakers/:speakerId", async (req, res) => {
+  try {
+    const speakerId = Number(req.params.speakerId);
+    await db.delete(speakersTable).where(eq(speakersTable.id, speakerId));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete speaker");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+export default router;

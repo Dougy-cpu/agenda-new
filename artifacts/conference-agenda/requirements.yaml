@@ -1,0 +1,14 @@
+packages:
+  "@dnd-kit/core": "Drag and drop functionality for sessions"
+  "@dnd-kit/sortable": "Sortable lists for drag and drop"
+  "@dnd-kit/utilities": "Utilities for dnd-kit"
+  "date-fns": "Date formatting"
+  "clsx": "Utility for constructing className strings conditionally"
+  "tailwind-merge": "Utility to merge tailwind classes"
+  "lucide-react": "Icons"
+
+images: []
+
+notes:
+  - "Assuming @workspace/api-client-react is available in the monorepo and exports the hooks listed in the prompt."
+  - "Conference info is kept in a static state as there are no API endpoints provided for it, but the UI is present in the admin panel."
