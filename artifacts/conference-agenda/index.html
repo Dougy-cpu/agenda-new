@@ -8,9 +8,36 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      html, body { margin: 0; padding: 0; overflow-x: hidden; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <!-- Auto-resize: reports full content height to parent so iframe needs no scrollbars -->
+    <script>
+      (function () {
+        function postHeight() {
+          var h = document.documentElement.scrollHeight;
+          window.parent.postMessage({ type: 'agenda-resize', height: h }, '*');
+        }
+
+        // Fire on every DOM/layout change
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(postHeight).observe(document.body);
+        }
+
+        // Also poll briefly after load to catch React hydration
+        window.addEventListener('load', function () {
+          postHeight();
+          [100, 300, 600, 1000, 2000].forEach(function (ms) {
+            setTimeout(postHeight, ms);
+          });
+        });
+
+        postHeight();
+      })();
+    </script>
   </body>
 </html>
