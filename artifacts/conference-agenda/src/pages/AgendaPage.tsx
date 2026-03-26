@@ -246,10 +246,12 @@ export default function AgendaPage() {
             <Clock className="w-4 h-4 text-indigo-500" />
             {conferenceInfo.dates}
           </span>
-          <span className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100">
-            <MapPin className="w-4 h-4 text-indigo-500" />
-            {conferenceInfo.venue}
-          </span>
+          {conferenceInfo.venue && (
+            <span className="flex items-center gap-2 bg-white px-4 py-2 rounded-full shadow-sm border border-slate-100">
+              <MapPin className="w-4 h-4 text-indigo-500" />
+              {conferenceInfo.venue}
+            </span>
+          )}
         </div>
       </header>
 
