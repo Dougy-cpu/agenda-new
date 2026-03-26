@@ -15,29 +15,7 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    <!-- Auto-resize: reports full content height to parent so iframe needs no scrollbars -->
-    <script>
-      (function () {
-        function postHeight() {
-          var h = document.documentElement.scrollHeight;
-          window.parent.postMessage({ type: 'agenda-resize', height: h }, '*');
-        }
-
-        // Fire on every DOM/layout change
-        if (typeof ResizeObserver !== 'undefined') {
-          new ResizeObserver(postHeight).observe(document.body);
-        }
-
-        // Also poll briefly after load to catch React hydration
-        window.addEventListener('load', function () {
-          postHeight();
-          [100, 300, 600, 1000, 2000].forEach(function (ms) {
-            setTimeout(postHeight, ms);
-          });
-        });
-
-        postHeight();
-      })();
-    </script>
+    <!-- iFrameResizer content-window script: lets the parent page auto-size this iframe -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.contentWindow.min.js"></script>
   </body>
 </html>
