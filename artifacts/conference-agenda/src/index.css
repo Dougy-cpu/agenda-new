@@ -75,7 +75,7 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  /* HR Analytics Summit Brand Theme */
+  /* AI Experience Live Brand Theme */
   --background: 30 33% 99%;
   --foreground: 0 0% 4%;
   --border: 30 10% 88%;
@@ -86,17 +86,17 @@
   --sidebar: 0 0% 100%;
   --sidebar-foreground: 0 0% 4%;
   --sidebar-border: 30 10% 88%;
-  --sidebar-primary: 6 78% 57%;
+  --sidebar-primary: 302 62% 34%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 30 20% 96%;
   --sidebar-accent-foreground: 0 0% 4%;
-  --sidebar-ring: 6 78% 57%;
+  --sidebar-ring: 302 62% 34%;
   
   --popover: 0 0% 100%;
   --popover-foreground: 0 0% 4%;
   --popover-border: 30 10% 88%;
   
-  --primary: 6 78% 57%;
+  --primary: 302 62% 34%;
   --primary-foreground: 0 0% 100%;
   
   --secondary: 30 20% 96%;
@@ -112,9 +112,9 @@
   --destructive-foreground: 0 0% 100%;
   
   --input: 30 10% 88%;
-  --ring: 6 78% 57%;
+  --ring: 302 62% 34%;
   
-  --chart-1: 6 78% 57%;
+  --chart-1: 302 62% 34%;
   --chart-2: 50 91% 67%;
   --chart-3: 20 80% 50%;
   --chart-4: 0 0% 20%;

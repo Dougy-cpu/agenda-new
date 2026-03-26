@@ -5,15 +5,15 @@ import { ChevronDown, MapPin, Clock, Users, Mic, Layout, Coffee, MessageSquare, 
 import type { Session, Day } from "@workspace/api-client-react/src/generated/api.schemas";
 
 // Brand colours
-const BRAND_RED = "#E74F3E";
+const BRAND_PURPLE = "#8D2189";
 const BRAND_YELLOW = "#F7E25E";
 
 const SESSION_TYPE_STYLES: Record<Session["type"], { label: string; color: string; bg: string; border: string; icon: React.ReactNode }> = {
   keynote: {
     label: "Keynote",
     color: "text-white",
-    bg: "bg-[#E74F3E]",
-    border: "border-[#E74F3E]",
+    bg: "bg-[#8D2189]",
+    border: "border-[#8D2189]",
     icon: <Mic className="w-3.5 h-3.5" />,
   },
   talk: {
@@ -48,11 +48,11 @@ const SESSION_TYPE_STYLES: Record<Session["type"], { label: string; color: strin
 
 // Track header colours for parallel breakout columns
 const TRACK_COLORS: Record<string, { header: string }> = {
-  "Readiness & Capability Track": { header: "bg-[#E74F3E]" },
-  "Work Redesign Track":          { header: "bg-[#c43828]" },
+  "Readiness & Capability Track": { header: "bg-[#8D2189]" },
+  "Work Redesign Track":          { header: "bg-[#6b1868]" },
   "Governance & Trust Track":     { header: "bg-stone-800" },
 };
-const DEFAULT_TRACK_COLOR = { header: "bg-[#E74F3E]" };
+const DEFAULT_TRACK_COLOR = { header: "bg-[#8D2189]" };
 
 function SessionTypeBadge({ type }: { type: Session["type"] }) {
   const s = SESSION_TYPE_STYLES[type] || SESSION_TYPE_STYLES.talk;
@@ -68,7 +68,7 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
   return (
     <div className="flex items-start gap-3 p-3 rounded bg-white border border-stone-100 shadow-sm">
       <img
-        src={speaker.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=E74F3E&fontFamily=Arial`}
+        src={speaker.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=8D2189&fontFamily=Arial`}
         alt={speaker.name}
         className="w-12 h-12 rounded-full object-cover flex-shrink-0 border-2 border-stone-100 shadow-sm bg-stone-100"
       />
@@ -94,7 +94,7 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
     <div className={`rounded border transition-all duration-300 ${
       isBreak
         ? "border-stone-100 bg-stone-50/80"
-        : `border-stone-200 bg-white shadow-sm hover:shadow-md hover:border-[${BRAND_RED}]/20`
+        : `border-stone-200 bg-white shadow-sm hover:shadow-md hover:border-[${BRAND_PURPLE}]/20`
     } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}>
       <button
         onClick={() => canExpand && setOpen((v) => !v)}
@@ -116,7 +116,7 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
         {!hideTime && (
           <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
             <div className={`w-3 h-3 rounded-full border-[3px] shadow-sm ${
-              isBreak ? "border-stone-300 bg-stone-50" : "border-[#E74F3E] bg-white"
+              isBreak ? "border-stone-300 bg-stone-50" : "border-[#8D2189] bg-white"
             }`} />
           </div>
         )}
@@ -143,7 +143,7 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
               <div className="flex -space-x-2">
                 {session.speakers.slice(0, 4).map((sp) => (
                   <img key={sp.id}
-                    src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`}
+                    src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`}
                     alt={sp.name}
                     className="w-7 h-7 rounded-full border-2 border-white object-cover bg-stone-100 shadow-sm" />
                 ))}
@@ -155,7 +155,7 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
 
         {canExpand && (
           <div className="flex-shrink-0 pt-1.5">
-            <div className={`p-1 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}>
+            <div className={`p-1 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}>
               <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
             </div>
           </div>
@@ -213,7 +213,7 @@ function TrackCard({ session }: { session: Session }) {
             ))}
           </div>
           {canExpand && (
-            <div className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "text-stone-300 hover:text-stone-500"}`}>
+            <div className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "text-stone-300 hover:text-stone-500"}`}>
               <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
             </div>
           )}
@@ -226,7 +226,7 @@ function TrackCard({ session }: { session: Session }) {
             <div className="flex -space-x-1.5">
               {session.speakers.slice(0, 3).map((sp) => (
                 <img key={sp.id}
-                  src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`}
+                  src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`}
                   alt={sp.name}
                   className="w-6 h-6 rounded-full border-2 border-white object-cover bg-stone-100" />
               ))}
@@ -271,7 +271,7 @@ function ParallelTrackGroup({ time, duration, sessions }: { time: string; durati
         </span>
       </div>
       <div className="flex-shrink-0 flex flex-col items-center pt-4">
-        <div className="w-3 h-3 rounded-full border-[3px] border-[#E74F3E] bg-white shadow-sm" />
+        <div className="w-3 h-3 rounded-full border-[3px] border-[#8D2189] bg-white shadow-sm" />
       </div>
       <div className="flex-1 min-w-0">
         <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))` }}>
@@ -304,7 +304,7 @@ function DayTab({ day, active, onClick }: { day: Day; active: boolean; onClick: 
     <button
       onClick={onClick}
       className={`px-6 py-3 rounded text-sm font-semibold transition-all duration-200 ${
-        active ? "bg-[#E74F3E] text-white shadow-md" : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
+        active ? "bg-[#8D2189] text-white shadow-md" : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
       }`}
     >
       {day.label}
@@ -333,9 +333,12 @@ export default function AgendaPage() {
   return (
     <div className="min-h-screen" style={{ backgroundColor: "#FCFBFA", fontFamily: "'Figtree', sans-serif" }}>
       {/* Header */}
-      <header className="relative pt-16 pb-12 px-4 text-center overflow-hidden">
-        <div className="absolute inset-0 -z-10" style={{ background: "linear-gradient(135deg, rgba(231,79,62,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)" }} />
-        <p className="text-xs font-bold tracking-widest uppercase mb-4" style={{ color: BRAND_RED }}>
+      <header className="relative pt-12 pb-12 px-4 text-center overflow-hidden">
+        <div className="absolute inset-0 -z-10" style={{ background: "linear-gradient(135deg, rgba(141,33,137,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)" }} />
+        <div className="flex justify-center mb-6">
+          <img src="/logo.webp" alt="AI Experience Live" className="h-20 w-20 object-contain" />
+        </div>
+        <p className="text-xs font-bold tracking-widest uppercase mb-4" style={{ color: BRAND_PURPLE }}>
           Conference Agenda
         </p>
         <h1 className="text-5xl sm:text-6xl font-black tracking-tight mb-4" style={{ color: "#000000" }}>
@@ -346,12 +349,12 @@ export default function AgendaPage() {
         </p>
         <div className="flex flex-wrap items-center justify-center gap-4 mt-6 text-sm font-medium" style={{ color: "#555" }}>
           <span className="flex items-center gap-2 bg-white px-4 py-2 rounded border border-stone-200 shadow-sm">
-            <Clock className="w-4 h-4" style={{ color: BRAND_RED }} />
+            <Clock className="w-4 h-4" style={{ color: BRAND_PURPLE }} />
             {conferenceInfo.dates}
           </span>
           {conferenceInfo.venue && (
             <span className="flex items-center gap-2 bg-white px-4 py-2 rounded border border-stone-200 shadow-sm">
-              <MapPin className="w-4 h-4" style={{ color: BRAND_RED }} />
+              <MapPin className="w-4 h-4" style={{ color: BRAND_PURPLE }} />
               {conferenceInfo.venue}
             </span>
           )}
@@ -362,7 +365,7 @@ export default function AgendaPage() {
 
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-32 space-y-4">
-          <Loader2 className="w-8 h-8 animate-spin" style={{ color: BRAND_RED }} />
+          <Loader2 className="w-8 h-8 animate-spin" style={{ color: BRAND_PURPLE }} />
           <p className="font-medium text-stone-500">Loading agenda…</p>
         </div>
       ) : error ? (
