@@ -584,6 +584,7 @@ export default function AgendaPage() {
   const day = sortedDays[activeDayIndex] ?? sortedDays[0];
   const groups = day ? groupByTime(day.sessions) : [];
   const isEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
+  const isProdDomain = window.location.hostname === "ai-experience-live-agenda.replit.app";
 
   return (
     <div
@@ -663,12 +664,14 @@ export default function AgendaPage() {
           <p>
             {conferenceInfo.name} · {conferenceInfo.dates}
           </p>
-          <a
-            href="/admin"
-            className="inline-block mt-3 text-xs text-stone-300 hover:text-stone-500 transition-colors"
-          >
-            Admin
-          </a>
+          {!isProdDomain && (
+            <a
+              href="/admin"
+              className="inline-block mt-3 text-xs text-stone-300 hover:text-stone-500 transition-colors"
+            >
+              Admin
+            </a>
+          )}
         </footer>
       )}
     </div>
