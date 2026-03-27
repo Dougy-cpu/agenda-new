@@ -633,7 +633,7 @@ export default function AgendaPage() {
             </div>
           )}
 
-          <main className="max-w-6xl mx-auto px-4 pb-24 space-y-4 relative">
+          <main className={`${isEmbed ? "w-full px-2" : "max-w-6xl mx-auto px-4"} pb-24 space-y-4 relative`}>
             {/* Vertical timeline line */}
             <div
               className="absolute top-4 bottom-4 w-px bg-stone-200 -z-10 hidden sm:block"
