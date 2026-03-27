@@ -135,16 +135,22 @@ function SessionItem({
   const showDuration = session.showDuration ?? true;
   const boxColor = session.boxColor || "";
   const dotColor = session.dotColor || "";
+  const cardBg = session.cardBg || "";
+  const titleColor = session.titleColor || "";
+  const textColor = session.textColor || "";
   const showTimeCol = !hideTime && (showTime || showDuration);
 
   return (
     <div
       className={`rounded border transition-all duration-300 overflow-hidden ${
         isBreak
-          ? "border-stone-100 bg-stone-50/80"
-          : `border-stone-200 bg-white shadow-sm hover:shadow-md`
+          ? `border-stone-100 ${cardBg ? "" : "bg-stone-50/80"}`
+          : `border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm hover:shadow-md`
       } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
-      style={boxColor ? { borderColor: boxColor } : undefined}
+      style={{
+        ...(boxColor ? { borderColor: boxColor } : undefined),
+        ...(cardBg ? { backgroundColor: cardBg } : undefined),
+      }}
     >
       {/* Session image — banner mode: full-width strip above content */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
@@ -161,12 +167,18 @@ function SessionItem({
         {showTimeCol && (
           <div className="flex-shrink-0 w-24 text-right pt-0.5">
             {showTime && (
-              <span className="text-sm font-semibold text-stone-800 block leading-tight">
+              <span
+                className="text-sm font-semibold text-stone-800 block leading-tight"
+                style={textColor ? { color: textColor } : undefined}
+              >
                 {session.time}
               </span>
             )}
             {showDuration && (
-              <span className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
+              <span
+                className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1"
+                style={textColor ? { color: textColor } : undefined}
+              >
                 <Clock className="w-3 h-3" />
                 {session.duration}
               </span>
@@ -205,12 +217,16 @@ function SessionItem({
           </div>
           <h3
             className="font-bold text-stone-500 text-[18px]"
+            style={titleColor ? { color: titleColor } : undefined}
           >
             {session.title}
           </h3>
           {session.room && (
-            <div className="flex items-center gap-1.5 mt-1.5 text-sm font-medium text-stone-500">
-              <MapPin className="w-3.5 h-3.5 text-stone-400 flex-shrink-0" />
+            <div
+              className="flex items-center gap-1.5 mt-1.5 text-sm font-medium text-stone-500"
+              style={textColor ? { color: textColor } : undefined}
+            >
+              <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={textColor ? { color: textColor } : { color: "#a8a29e" }} />
               {session.room}
             </div>
           )}
@@ -229,7 +245,10 @@ function SessionItem({
                   />
                 ))}
               </div>
-              <span className="font-medium text-stone-500 text-[16px]">
+              <span
+                className="font-medium text-stone-500 text-[16px]"
+                style={textColor ? { color: textColor } : undefined}
+              >
                 {session.speakers.map((s) => s.name).join(", ")}
               </span>
             </div>
@@ -295,10 +314,14 @@ function TrackCard({ session }: { session: Session }) {
   const canExpand = !!session.description || hasSpeakers;
   const trackColor = TRACK_COLORS[session.room] ?? DEFAULT_TRACK_COLOR;
   const headerColor = session.boxColor || "";
+  const cardBg = session.cardBg || "";
+  const titleColor = session.titleColor || "";
+  const textColor = session.textColor || "";
 
   return (
     <div
-      className={`rounded border border-stone-200 bg-white shadow-sm flex flex-col transition-all duration-300 hover:shadow-md overflow-hidden ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+      className={`rounded border border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 hover:shadow-md overflow-hidden ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+      style={cardBg ? { backgroundColor: cardBg } : undefined}
     >
       {/* Track header strip */}
       <div
@@ -360,7 +383,10 @@ function TrackCard({ session }: { session: Session }) {
           )}
         </div>
 
-        <h3 className="font-bold text-stone-900 text-base leading-snug">
+        <h3
+          className="font-bold text-stone-900 text-base leading-snug"
+          style={titleColor ? { color: titleColor } : undefined}
+        >
           {session.title}
         </h3>
 
@@ -379,7 +405,10 @@ function TrackCard({ session }: { session: Session }) {
                 />
               ))}
             </div>
-            <span className="text-xs font-medium text-stone-500 truncate">
+            <span
+              className="text-xs font-medium text-stone-500 truncate"
+              style={textColor ? { color: textColor } : undefined}
+            >
               {session.speakers.map((s) => s.name).join(", ")}
             </span>
           </div>

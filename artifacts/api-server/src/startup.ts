@@ -45,7 +45,10 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS session_image text NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS session_image_format text NOT NULL DEFAULT 'landscape',
       ADD COLUMN IF NOT EXISTS session_image_size text NOT NULL DEFAULT 'small',
-      ADD COLUMN IF NOT EXISTS session_image_fit text NOT NULL DEFAULT 'cover';
+      ADD COLUMN IF NOT EXISTS session_image_fit text NOT NULL DEFAULT 'cover',
+      ADD COLUMN IF NOT EXISTS card_bg text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS title_color text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS text_color text NOT NULL DEFAULT '';
   `);
 }
 

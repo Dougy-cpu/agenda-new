@@ -474,6 +474,9 @@ export default function AdminPage() {
   const [sessionImageFormat, setSessionImageFormat] = useState<"landscape" | "square">("landscape");
   const [sessionImageSize, setSessionImageSize] = useState<"small" | "medium" | "large" | "banner">("small");
   const [sessionImageFit, setSessionImageFit] = useState<"cover" | "contain">("cover");
+  const [sessionCardBg, setSessionCardBg] = useState("");
+  const [sessionTitleColor, setSessionTitleColor] = useState("");
+  const [sessionTextColor, setSessionTextColor] = useState("");
 
   useEffect(() => {
     if (editingSession) {
@@ -485,6 +488,9 @@ export default function AdminPage() {
       setSessionImageFormat((editingSession.session?.sessionImageFormat as "landscape" | "square") ?? "landscape");
       setSessionImageSize((editingSession.session?.sessionImageSize as "small" | "medium" | "large" | "banner") ?? "small");
       setSessionImageFit((editingSession.session?.sessionImageFit as "cover" | "contain") ?? "cover");
+      setSessionCardBg(editingSession.session?.cardBg ?? "");
+      setSessionTitleColor(editingSession.session?.titleColor ?? "");
+      setSessionTextColor(editingSession.session?.textColor ?? "");
     }
   }, [editingSession]);
 
@@ -793,6 +799,9 @@ export default function AdminPage() {
                     sessionImageFormat: sessionImageFormat,
                     sessionImageSize: sessionImageSize,
                     sessionImageFit: sessionImageFit,
+                    cardBg: sessionCardBg,
+                    titleColor: sessionTitleColor,
+                    textColor: sessionTextColor,
                   };
                   if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
                   else updateSession.mutate({ sessionId: editingSession.session.id, data });
@@ -871,6 +880,9 @@ export default function AdminPage() {
                       <span className="text-sm text-slate-600">Show Duration</span>
                     </label>
                   </div>
+                  <ColorPicker label="Card Background" value={sessionCardBg} onChange={setSessionCardBg} />
+                  <ColorPicker label="Title Text Color" value={sessionTitleColor} onChange={setSessionTitleColor} />
+                  <ColorPicker label="Secondary Text Color (time, room, duration)" value={sessionTextColor} onChange={setSessionTextColor} />
                   <ColorPicker label="Accent Color (border on regular cards · header on track cards)" value={sessionBoxColor} onChange={setSessionBoxColor} />
                   <ColorPicker label="Timeline Dot Color" value={sessionDotColor} onChange={setSessionDotColor} />
                 </div>

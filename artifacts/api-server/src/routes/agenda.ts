@@ -110,7 +110,7 @@ router.delete("/days/:dayId", async (req, res) => {
 router.post("/days/:dayId/sessions", async (req, res) => {
   try {
     const dayId = Number(req.params.dayId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, cardBg, titleColor, textColor } = req.body;
     const existing = await db
       .select()
       .from(sessionsTable)
@@ -129,6 +129,9 @@ router.post("/days/:dayId/sessions", async (req, res) => {
         sessionImageFormat: sessionImageFormat ?? "landscape",
         sessionImageSize: sessionImageSize ?? "small",
         sessionImageFit: sessionImageFit ?? "cover",
+        cardBg: cardBg ?? "",
+        titleColor: titleColor ?? "",
+        textColor: textColor ?? "",
       })
       .returning();
     res.status(201).json({ ...session, speakers: [] });
@@ -142,7 +145,7 @@ router.post("/days/:dayId/sessions", async (req, res) => {
 router.put("/sessions/:sessionId", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, cardBg, titleColor, textColor } = req.body;
     const [session] = await db
       .update(sessionsTable)
       .set({
@@ -156,6 +159,9 @@ router.put("/sessions/:sessionId", async (req, res) => {
         sessionImageFormat: sessionImageFormat ?? "landscape",
         sessionImageSize: sessionImageSize ?? "small",
         sessionImageFit: sessionImageFit ?? "cover",
+        cardBg: cardBg ?? "",
+        titleColor: titleColor ?? "",
+        textColor: textColor ?? "",
       })
       .where(eq(sessionsTable.id, sessionId))
       .returning();

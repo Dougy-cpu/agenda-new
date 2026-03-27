@@ -389,6 +389,12 @@ components:
           type: string
         sessionImageFit:
           type: string
+        cardBg:
+          type: string
+        titleColor:
+          type: string
+        textColor:
+          type: string
         speakers:
           type: array
           items:
@@ -412,6 +418,9 @@ components:
         - sessionImageFormat
         - sessionImageSize
         - sessionImageFit
+        - cardBg
+        - titleColor
+        - textColor
         - speakers
 
     Day:
@@ -482,6 +491,12 @@ components:
         sessionImageSize:
           type: string
         sessionImageFit:
+          type: string
+        cardBg:
+          type: string
+        titleColor:
+          type: string
+        textColor:
           type: string
       required:
         - time
