@@ -190,14 +190,19 @@ function SessionItem({
         {showTimeCol && (
           <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
             <div className="relative">
-              {/* Pulse ring (Effect 3) */}
+              {/* Pulse ring (Effect 3) — starts 4px outside the dot edge */}
               {!isBreak && (
                 <div
-                  className="absolute inset-0 rounded-full agenda-dot-ring"
+                  className="absolute rounded-full agenda-dot-ring"
                   style={{
+                    width: "20px",
+                    height: "20px",
+                    top: "-4px",
+                    left: "-4px",
                     borderWidth: "2px",
                     borderStyle: "solid",
                     borderColor: dotColor || "#8D2189",
+                    pointerEvents: "none",
                   }}
                 />
               )}
