@@ -625,7 +625,7 @@ export default function AdminPage() {
                       <span className="text-sm text-slate-600">Show Duration</span>
                     </label>
                   </div>
-                  <ColorPicker label="Card Border Color" value={sessionBoxColor} onChange={setSessionBoxColor} />
+                  <ColorPicker label="Accent Color (border on regular cards · header on track cards)" value={sessionBoxColor} onChange={setSessionBoxColor} />
                   <ColorPicker label="Timeline Dot Color" value={sessionDotColor} onChange={setSessionDotColor} />
                 </div>
               </form>

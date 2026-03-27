@@ -275,6 +275,7 @@ function TrackCard({ session }: { session: Session }) {
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
   const trackColor = TRACK_COLORS[session.room] ?? DEFAULT_TRACK_COLOR;
+  const headerColor = session.boxColor || "";
 
   return (
     <div
@@ -282,7 +283,8 @@ function TrackCard({ session }: { session: Session }) {
     >
       {/* Track header strip */}
       <div
-        className={`${trackColor.header} rounded-t px-4 py-2.5 flex items-center gap-2`}
+        className={`${headerColor ? "" : trackColor.header} rounded-t px-4 py-2.5 flex items-center gap-2`}
+        style={headerColor ? { backgroundColor: headerColor } : undefined}
       >
         <div className="w-2 h-2 rounded-full bg-white/50" />
         <span className="text-xs font-bold text-white tracking-wide uppercase truncate">
