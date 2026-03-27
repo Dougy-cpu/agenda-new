@@ -142,7 +142,7 @@ function SessionItem({
 
   return (
     <div
-      className={`rounded border transition-all duration-300 overflow-hidden ${
+      className={`rounded border transition-all duration-300 ${
         isBreak
           ? `border-stone-100 ${cardBg ? "" : "bg-stone-50/80"}`
           : `border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm agenda-card`
@@ -154,7 +154,7 @@ function SessionItem({
     >
       {/* Session image — banner mode: full-width strip above content */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
-        <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
+        <div className={`w-full overflow-hidden rounded-t ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
           <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`} />
         </div>
       )}
