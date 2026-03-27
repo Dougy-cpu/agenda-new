@@ -451,30 +451,35 @@ function ParallelTrackGroup({
   sessions: Session[];
 }) {
   return (
-    <div className="flex items-start gap-5">
-      <div className="flex-shrink-0 w-24 text-right pt-3">
-        <span className="text-sm font-semibold text-stone-800 block leading-tight">
-          {time}
-        </span>
-        <span className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
-          <Clock className="w-3 h-3" />
-          {duration}
-        </span>
-      </div>
-      <div className="flex-shrink-0 flex flex-col items-center pt-4">
-        <div className="w-3 h-3 rounded-full border-[3px] border-[#8D2189] bg-white shadow-sm" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <div
-          className="grid gap-3"
-          style={{
-            gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))`,
-          }}
-        >
-          {sessions.map((session) => (
-            <TrackCard key={session.id} session={session} />
-          ))}
+    <div className="space-y-2.5">
+      {/* Time + dot header row — same visual language as single sessions */}
+      <div className="flex items-center gap-5">
+        <div className="flex-shrink-0 w-24 text-right">
+          <span className="text-sm font-semibold text-stone-800 block leading-tight">
+            {time}
+          </span>
+          <span className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
+            <Clock className="w-3 h-3" />
+            {duration}
+          </span>
         </div>
+        <div className="flex-shrink-0 flex items-center">
+          <div className="w-3 h-3 rounded-full border-[3px] border-[#8D2189] bg-white shadow-sm" />
+        </div>
+        {/* Thin rule extending to the right — ties the row into the timeline */}
+        <div className="flex-1 h-px bg-stone-200" />
+      </div>
+
+      {/* Track cards — full container width */}
+      <div
+        className="grid gap-3"
+        style={{
+          gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {sessions.map((session) => (
+          <TrackCard key={session.id} session={session} />
+        ))}
       </div>
     </div>
   );
