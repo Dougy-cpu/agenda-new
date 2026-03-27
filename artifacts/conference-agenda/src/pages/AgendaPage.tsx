@@ -103,7 +103,7 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
         <p className="font-semibold text-stone-900 leading-tight text-sm">
           {speaker.name}
         </p>
-        <p className="text-stone-500 mt-0.5 text-[14px]">
+        <p className="text-stone-500 mt-0.5 text-[15px]">
           {speaker.jobTitle}
           {speaker.company ? (
             <> · <span className="font-bold text-stone-700">{speaker.company}</span></>
