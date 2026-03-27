@@ -1,14 +1,36 @@
 import { useState } from "react";
 import { conferenceInfo } from "@/data/config";
 import { useListDays } from "@workspace/api-client-react";
-import { ChevronDown, MapPin, Clock, Users, Mic, Layout, Coffee, MessageSquare, Loader2 } from "lucide-react";
-import type { Session, Day } from "@workspace/api-client-react/src/generated/api.schemas";
+import {
+  ChevronDown,
+  MapPin,
+  Clock,
+  Users,
+  Mic,
+  Layout,
+  Coffee,
+  MessageSquare,
+  Loader2,
+} from "lucide-react";
+import type {
+  Session,
+  Day,
+} from "@workspace/api-client-react/src/generated/api.schemas";
 
 // Brand colours
 const BRAND_PURPLE = "#8D2189";
 const BRAND_YELLOW = "#F7E25E";
 
-const SESSION_TYPE_STYLES: Record<Session["type"], { label: string; color: string; bg: string; border: string; icon: React.ReactNode }> = {
+const SESSION_TYPE_STYLES: Record<
+  Session["type"],
+  {
+    label: string;
+    color: string;
+    bg: string;
+    border: string;
+    icon: React.ReactNode;
+  }
+> = {
   keynote: {
     label: "Keynote",
     color: "text-white",
@@ -49,15 +71,17 @@ const SESSION_TYPE_STYLES: Record<Session["type"], { label: string; color: strin
 // Track header colours for parallel breakout columns
 const TRACK_COLORS: Record<string, { header: string }> = {
   "Readiness & Capability Track": { header: "bg-[#8D2189]" },
-  "Work Redesign Track":          { header: "bg-[#6b1868]" },
-  "Governance & Trust Track":     { header: "bg-stone-800" },
+  "Work Redesign Track": { header: "bg-[#6b1868]" },
+  "Governance & Trust Track": { header: "bg-stone-800" },
 };
 const DEFAULT_TRACK_COLOR = { header: "bg-[#8D2189]" };
 
 function SessionTypeBadge({ type }: { type: Session["type"] }) {
   const s = SESSION_TYPE_STYLES[type] || SESSION_TYPE_STYLES.talk;
   return (
-    <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold border ${s.bg} ${s.border} ${s.color}`}>
+    <span
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold border ${s.bg} ${s.border} ${s.color}`}
+    >
       {s.icon}
       {s.label}
     </span>
@@ -68,34 +92,52 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
   return (
     <div className="flex items-start gap-3 p-3 rounded bg-white border border-stone-100 shadow-sm">
       <img
-        src={speaker.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=8D2189&fontFamily=Arial`}
+        src={
+          speaker.photo ||
+          `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=8D2189&fontFamily=Arial`
+        }
         alt={speaker.name}
         className="w-12 h-12 rounded-full object-cover flex-shrink-0 border-2 border-stone-100 shadow-sm bg-stone-100"
       />
       <div className="min-w-0">
-        <p className="font-semibold text-stone-900 leading-tight text-sm">{speaker.name}</p>
-        <p className="text-xs text-stone-500 mt-0.5 leading-tight">
-          {speaker.jobTitle}{speaker.company ? ` · ${speaker.company}` : ""}
+        <p className="font-semibold text-stone-900 leading-tight text-sm">
+          {speaker.name}
         </p>
-        {speaker.bio && <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">{speaker.bio}</p>}
+        <p className="text-xs text-stone-500 mt-0.5 leading-tight">
+          {speaker.jobTitle}
+          {speaker.company ? ` · ${speaker.company}` : ""}
+        </p>
+        {speaker.bio && (
+          <p className="text-xs text-stone-600 mt-1.5 leading-relaxed">
+            {speaker.bio}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
 /* ─── Single session row ─────────────────────────────────────────────────── */
-function SessionItem({ session, hideTime = false }: { session: Session; hideTime?: boolean }) {
+function SessionItem({
+  session,
+  hideTime = false,
+}: {
+  session: Session;
+  hideTime?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const isBreak = session.type === "break";
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
 
   return (
-    <div className={`rounded border transition-all duration-300 ${
-      isBreak
-        ? "border-stone-100 bg-stone-50/80"
-        : `border-stone-200 bg-white shadow-sm hover:shadow-md hover:border-[${BRAND_PURPLE}]/20`
-    } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}>
+    <div
+      className={`rounded border transition-all duration-300 ${
+        isBreak
+          ? "border-stone-100 bg-stone-50/80"
+          : `border-stone-200 bg-white shadow-sm hover:shadow-md hover:border-[${BRAND_PURPLE}]/20`
+      } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+    >
       <button
         onClick={() => canExpand && setOpen((v) => !v)}
         className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
@@ -104,7 +146,9 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
         {/* Time column */}
         {!hideTime && (
           <div className="flex-shrink-0 w-24 text-right pt-0.5">
-            <span className="text-sm font-semibold text-stone-800 block leading-tight">{session.time}</span>
+            <span className="text-sm font-semibold text-stone-800 block leading-tight">
+              {session.time}
+            </span>
             <span className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
               <Clock className="w-3 h-3" />
               {session.duration}
@@ -115,9 +159,13 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
         {/* Timeline dot */}
         {!hideTime && (
           <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
-            <div className={`w-3 h-3 rounded-full border-[3px] shadow-sm ${
-              isBreak ? "border-stone-300 bg-stone-50" : "border-[#8D2189] bg-white"
-            }`} />
+            <div
+              className={`w-3 h-3 rounded-full border-[3px] shadow-sm ${
+                isBreak
+                  ? "border-stone-300 bg-stone-50"
+                  : "border-[#8D2189] bg-white"
+              }`}
+            />
           </div>
         )}
 
@@ -126,10 +174,17 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <SessionTypeBadge type={session.type} />
             {session.tags?.map((tag) => (
-              <span key={tag} className="text-xs px-2.5 py-0.5 rounded bg-stone-100 text-stone-600 font-medium border border-stone-200">{tag}</span>
+              <span
+                key={tag}
+                className="text-xs px-2.5 py-0.5 rounded bg-stone-100 text-stone-600 font-medium border border-stone-200"
+              >
+                {tag}
+              </span>
             ))}
           </div>
-          <h3 className={`font-bold leading-snug ${isBreak ? "text-stone-500 text-base" : "text-stone-900 text-lg"}`}>
+          <h3
+            className={`font-bold leading-snug ${isBreak ? "text-stone-500 text-base" : "text-stone-900 text-lg"}`}
+          >
             {session.title}
           </h3>
           {session.room && (
@@ -142,30 +197,44 @@ function SessionItem({ session, hideTime = false }: { session: Session; hideTime
             <div className="flex items-center gap-2 mt-3">
               <div className="flex -space-x-2">
                 {session.speakers.slice(0, 4).map((sp) => (
-                  <img key={sp.id}
-                    src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`}
+                  <img
+                    key={sp.id}
+                    src={
+                      sp.photo ||
+                      `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`
+                    }
                     alt={sp.name}
-                    className="w-7 h-7 rounded-full border-2 border-white object-cover bg-stone-100 shadow-sm" />
+                    className="w-7 h-7 rounded-full border-2 border-white object-cover bg-stone-100 shadow-sm"
+                  />
                 ))}
               </div>
-              <span className="text-sm font-medium text-stone-500">{session.speakers.map((s) => s.name).join(", ")}</span>
+              <span className="font-medium text-stone-500 text-[16px]">
+                {session.speakers.map((s) => s.name).join(", ")}
+              </span>
             </div>
           )}
         </div>
 
         {canExpand && (
           <div className="flex-shrink-0 pt-1.5">
-            <div className={`p-1 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}>
-              <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+            <div
+              className={`p-1 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}
+            >
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+              />
             </div>
           </div>
         )}
       </button>
-
       {open && canExpand && (
-        <div className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${!hideTime ? "ml-[120px]" : ""}`}>
+        <div
+          className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${!hideTime ? "ml-[120px]" : ""}`}
+        >
           {session.description && (
-            <p className="text-base text-stone-600 leading-relaxed max-w-2xl">{session.description}</p>
+            <p className="text-base text-stone-600 leading-relaxed max-w-2xl">
+              {session.description}
+            </p>
           )}
           {hasSpeakers && (
             <div className="pt-1">
@@ -193,11 +262,17 @@ function TrackCard({ session }: { session: Session }) {
   const trackColor = TRACK_COLORS[session.room] ?? DEFAULT_TRACK_COLOR;
 
   return (
-    <div className={`rounded border border-stone-200 bg-white shadow-sm flex flex-col transition-all duration-300 hover:shadow-md ${open ? "shadow-md ring-1 ring-black/5" : ""}`}>
+    <div
+      className={`rounded border border-stone-200 bg-white shadow-sm flex flex-col transition-all duration-300 hover:shadow-md ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+    >
       {/* Track header strip */}
-      <div className={`${trackColor.header} rounded-t px-4 py-2.5 flex items-center gap-2`}>
+      <div
+        className={`${trackColor.header} rounded-t px-4 py-2.5 flex items-center gap-2`}
+      >
         <div className="w-2 h-2 rounded-full bg-white/50" />
-        <span className="text-xs font-bold text-white tracking-wide uppercase truncate">{session.room}</span>
+        <span className="text-xs font-bold text-white tracking-wide uppercase truncate">
+          {session.room}
+        </span>
       </div>
 
       <button
@@ -208,30 +283,50 @@ function TrackCard({ session }: { session: Session }) {
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             <SessionTypeBadge type={session.type} />
-            {session.tags?.filter(t => !t.includes("Track")).map((tag) => (
-              <span key={tag} className="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-600 font-medium border border-stone-200">{tag}</span>
-            ))}
+            {session.tags
+              ?.filter((t) => !t.includes("Track"))
+              .map((tag) => (
+                <span
+                  key={tag}
+                  className="text-xs px-2 py-0.5 rounded bg-stone-100 text-stone-600 font-medium border border-stone-200"
+                >
+                  {tag}
+                </span>
+              ))}
           </div>
           {canExpand && (
-            <div className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "text-stone-300 hover:text-stone-500"}`}>
-              <ChevronDown className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} />
+            <div
+              className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "text-stone-300 hover:text-stone-500"}`}
+            >
+              <ChevronDown
+                className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+              />
             </div>
           )}
         </div>
 
-        <h3 className="font-bold text-stone-900 text-base leading-snug">{session.title}</h3>
+        <h3 className="font-bold text-stone-900 text-base leading-snug">
+          {session.title}
+        </h3>
 
         {hasSpeakers && !open && (
           <div className="flex items-center gap-2 mt-auto pt-1">
             <div className="flex -space-x-1.5">
               {session.speakers.slice(0, 3).map((sp) => (
-                <img key={sp.id}
-                  src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`}
+                <img
+                  key={sp.id}
+                  src={
+                    sp.photo ||
+                    `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`
+                  }
                   alt={sp.name}
-                  className="w-6 h-6 rounded-full border-2 border-white object-cover bg-stone-100" />
+                  className="w-6 h-6 rounded-full border-2 border-white object-cover bg-stone-100"
+                />
               ))}
             </div>
-            <span className="text-xs font-medium text-stone-500 truncate">{session.speakers.map((s) => s.name).join(", ")}</span>
+            <span className="text-xs font-medium text-stone-500 truncate">
+              {session.speakers.map((s) => s.name).join(", ")}
+            </span>
           </div>
         )}
       </button>
@@ -239,7 +334,9 @@ function TrackCard({ session }: { session: Session }) {
       {open && canExpand && (
         <div className="px-4 pb-4 border-t border-stone-100 pt-3 space-y-4 animate-in slide-in-from-top-2 duration-200 fade-in">
           {session.description && (
-            <p className="text-sm text-stone-600 leading-relaxed">{session.description}</p>
+            <p className="text-sm text-stone-600 leading-relaxed">
+              {session.description}
+            </p>
           )}
           {hasSpeakers && (
             <div>
@@ -260,11 +357,21 @@ function TrackCard({ session }: { session: Session }) {
 }
 
 /* ─── Parallel track row ─────────────────────────────────────────────────── */
-function ParallelTrackGroup({ time, duration, sessions }: { time: string; duration: string; sessions: Session[] }) {
+function ParallelTrackGroup({
+  time,
+  duration,
+  sessions,
+}: {
+  time: string;
+  duration: string;
+  sessions: Session[];
+}) {
   return (
     <div className="flex items-start gap-5">
       <div className="flex-shrink-0 w-24 text-right pt-3">
-        <span className="text-sm font-semibold text-stone-800 block leading-tight">{time}</span>
+        <span className="text-sm font-semibold text-stone-800 block leading-tight">
+          {time}
+        </span>
         <span className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
           <Clock className="w-3 h-3" />
           {duration}
@@ -274,7 +381,12 @@ function ParallelTrackGroup({ time, duration, sessions }: { time: string; durati
         <div className="w-3 h-3 rounded-full border-[3px] border-[#8D2189] bg-white shadow-sm" />
       </div>
       <div className="flex-1 min-w-0">
-        <div className="grid gap-3" style={{ gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))` }}>
+        <div
+          className="grid gap-3"
+          style={{
+            gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))`,
+          }}
+        >
           {sessions.map((session) => (
             <TrackCard key={session.id} session={session} />
           ))}
@@ -285,7 +397,9 @@ function ParallelTrackGroup({ time, duration, sessions }: { time: string; durati
 }
 
 /* ─── Group sessions by timeslot ─────────────────────────────────────────── */
-function groupByTime(sessions: Session[]): Array<{ time: string; duration: string; sessions: Session[] }> {
+function groupByTime(
+  sessions: Session[],
+): Array<{ time: string; duration: string; sessions: Session[] }> {
   const map = new Map<string, Session[]>();
   for (const s of sessions) {
     const existing = map.get(s.time) ?? [];
@@ -299,12 +413,22 @@ function groupByTime(sessions: Session[]): Array<{ time: string; duration: strin
   }));
 }
 
-function DayTab({ day, active, onClick }: { day: Day; active: boolean; onClick: () => void }) {
+function DayTab({
+  day,
+  active,
+  onClick,
+}: {
+  day: Day;
+  active: boolean;
+  onClick: () => void;
+}) {
   return (
     <button
       onClick={onClick}
       className={`px-6 py-3 rounded text-sm font-semibold transition-all duration-200 ${
-        active ? "bg-[#8D2189] text-white shadow-md" : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
+        active
+          ? "bg-[#8D2189] text-white shadow-md"
+          : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
       }`}
     >
       {day.label}
@@ -316,38 +440,72 @@ export default function AgendaPage() {
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const { data: days, isLoading, error } = useListDays();
 
-  const sortedDays = days
-    ?.slice()
-    .sort((a, b) => a.sortOrder - b.sortOrder)
-    .map((day) => ({
-      ...day,
-      sessions: day.sessions
-        .slice()
-        .sort((a, b) => a.sortOrder - b.sortOrder)
-        .map((s) => ({ ...s, speakers: s.speakers?.slice().sort((a, b) => a.sortOrder - b.sortOrder) ?? [] })),
-    })) ?? [];
+  const sortedDays =
+    days
+      ?.slice()
+      .sort((a, b) => a.sortOrder - b.sortOrder)
+      .map((day) => ({
+        ...day,
+        sessions: day.sessions
+          .slice()
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((s) => ({
+            ...s,
+            speakers:
+              s.speakers?.slice().sort((a, b) => a.sortOrder - b.sortOrder) ??
+              [],
+          })),
+      })) ?? [];
 
   const day = sortedDays[activeDayIndex] ?? sortedDays[0];
   const groups = day ? groupByTime(day.sessions) : [];
 
   return (
-    <div className="min-h-screen" style={{ backgroundColor: "#FCFBFA", fontFamily: "'Figtree', sans-serif" }}>
+    <div
+      className="min-h-screen"
+      style={{
+        backgroundColor: "#FCFBFA",
+        fontFamily: "'Figtree', sans-serif",
+      }}
+    >
       {/* Header */}
       <header className="relative pt-12 pb-12 px-4 text-center overflow-hidden">
-        <div className="absolute inset-0 -z-10" style={{ background: "linear-gradient(135deg, rgba(141,33,137,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)" }} />
+        <div
+          className="absolute inset-0 -z-10"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(141,33,137,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)",
+          }}
+        />
         <div className="flex justify-center mb-6">
-          <img src="/logo.webp" alt="AI Experience Live" className="h-20 w-20 object-contain" />
+          <img
+            src="/logo.webp"
+            alt="AI Experience Live"
+            className="h-20 w-20 object-contain"
+          />
         </div>
-        <p className="text-xs font-bold tracking-widest uppercase mb-4" style={{ color: BRAND_PURPLE }}>
+        <p
+          className="text-xs font-bold tracking-widest uppercase mb-4"
+          style={{ color: BRAND_PURPLE }}
+        >
           Conference Agenda
         </p>
-        <h1 className="text-5xl sm:text-6xl font-black tracking-tight mb-4" style={{ color: "#000000" }}>
+        <h1
+          className="text-5xl sm:text-6xl font-black tracking-tight mb-4"
+          style={{ color: "#000000" }}
+        >
           {conferenceInfo.name}
         </h1>
-        <p className="text-lg max-w-2xl mx-auto font-medium" style={{ color: "#555" }}>
+        <p
+          className="text-lg max-w-2xl mx-auto font-medium"
+          style={{ color: "#555" }}
+        >
           {conferenceInfo.tagline}
         </p>
-        <div className="flex flex-wrap items-center justify-center gap-4 mt-6 text-sm font-medium" style={{ color: "#555" }}>
+        <div
+          className="flex flex-wrap items-center justify-center gap-4 mt-6 text-sm font-medium"
+          style={{ color: "#555" }}
+        >
           <span className="flex items-center gap-2 bg-white px-4 py-2 rounded border border-stone-200 shadow-sm">
             <Clock className="w-4 h-4" style={{ color: BRAND_PURPLE }} />
             {conferenceInfo.dates}
@@ -360,21 +518,33 @@ export default function AgendaPage() {
           )}
         </div>
         {/* Yellow accent bar */}
-        <div className="w-16 h-1 mx-auto mt-8 rounded-full" style={{ backgroundColor: BRAND_YELLOW }} />
+        <div
+          className="w-16 h-1 mx-auto mt-8 rounded-full"
+          style={{ backgroundColor: BRAND_YELLOW }}
+        />
       </header>
 
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-32 space-y-4">
-          <Loader2 className="w-8 h-8 animate-spin" style={{ color: BRAND_PURPLE }} />
+          <Loader2
+            className="w-8 h-8 animate-spin"
+            style={{ color: BRAND_PURPLE }}
+          />
           <p className="font-medium text-stone-500">Loading agenda…</p>
         </div>
       ) : error ? (
-        <div className="text-center py-20 text-red-500">Failed to load agenda. Please try again later.</div>
+        <div className="text-center py-20 text-red-500">
+          Failed to load agenda. Please try again later.
+        </div>
       ) : sortedDays.length === 0 ? (
         <div className="text-center py-32">
           <Clock className="w-12 h-12 text-stone-300 mx-auto mb-4" />
-          <h3 className="text-xl font-bold text-stone-900 mb-2">No schedule yet</h3>
-          <p className="text-stone-500">The agenda is currently being finalized. Check back soon!</p>
+          <h3 className="text-xl font-bold text-stone-900 mb-2">
+            No schedule yet
+          </h3>
+          <p className="text-stone-500">
+            The agenda is currently being finalized. Check back soon!
+          </p>
         </div>
       ) : (
         <>
@@ -382,7 +552,12 @@ export default function AgendaPage() {
             <div className="flex justify-center px-4 mb-10 sticky top-4 z-10">
               <div className="flex items-center gap-1 p-1.5 bg-white/90 backdrop-blur-md border border-stone-200 shadow-sm rounded">
                 {sortedDays.map((d, i) => (
-                  <DayTab key={d.id} day={d} active={activeDayIndex === i} onClick={() => setActiveDayIndex(i)} />
+                  <DayTab
+                    key={d.id}
+                    day={d}
+                    active={activeDayIndex === i}
+                    onClick={() => setActiveDayIndex(i)}
+                  />
                 ))}
               </div>
             </div>
@@ -390,7 +565,10 @@ export default function AgendaPage() {
 
           <main className="max-w-6xl mx-auto px-4 pb-24 space-y-4 relative">
             {/* Vertical timeline line */}
-            <div className="absolute top-4 bottom-4 w-px bg-stone-200 -z-10 hidden sm:block" style={{ left: "124px" }} />
+            <div
+              className="absolute top-4 bottom-4 w-px bg-stone-200 -z-10 hidden sm:block"
+              style={{ left: "124px" }}
+            />
 
             {groups.map((group) =>
               group.sessions.length > 1 ? (
@@ -401,16 +579,24 @@ export default function AgendaPage() {
                   sessions={group.sessions}
                 />
               ) : (
-                <SessionItem key={group.sessions[0].id} session={group.sessions[0]} />
-              )
+                <SessionItem
+                  key={group.sessions[0].id}
+                  session={group.sessions[0]}
+                />
+              ),
             )}
           </main>
         </>
       )}
 
       <footer className="text-center py-10 bg-white border-t border-stone-100 text-sm font-medium text-stone-400">
-        <p>{conferenceInfo.name} · {conferenceInfo.dates}</p>
-        <a href="/admin" className="inline-block mt-3 text-xs text-stone-300 hover:text-stone-500 transition-colors">
+        <p>
+          {conferenceInfo.name} · {conferenceInfo.dates}
+        </p>
+        <a
+          href="/admin"
+          className="inline-block mt-3 text-xs text-stone-300 hover:text-stone-500 transition-colors"
+        >
           Admin
         </a>
       </footer>
