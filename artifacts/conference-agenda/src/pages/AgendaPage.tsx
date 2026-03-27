@@ -155,7 +155,7 @@ function SessionItem({
       {/* Session image — banner mode: full-width strip above content */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden rounded-t ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`} />
+          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`} />
         </div>
       )}
       <button
@@ -281,7 +281,7 @@ function SessionItem({
             <img
               src={session.sessionImage}
               alt=""
-              className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`}
+              className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`}
             />
           </div>
         )}
@@ -355,7 +355,7 @@ function TrackCard({ session }: { session: Session }) {
       {/* Session image — banner mode */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`} />
+          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`} />
         </div>
       )}
 
@@ -386,7 +386,7 @@ function TrackCard({ session }: { session: Session }) {
               <img
                 src={session.sessionImage}
                 alt=""
-                className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`}
+                className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`}
               />
             </div>
           )}
