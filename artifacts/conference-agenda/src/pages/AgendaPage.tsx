@@ -608,12 +608,6 @@ export default function AgendaPage() {
             className="h-20 w-20 object-contain"
           />
         </div>
-        <p
-          className="text-xs font-bold tracking-widest uppercase mb-4"
-          style={{ color: BRAND_PURPLE }}
-        >
-          Conference Agenda
-        </p>
         <h1
           className="text-5xl sm:text-6xl font-black tracking-tight mb-4"
           style={{ color: "#000000" }}
