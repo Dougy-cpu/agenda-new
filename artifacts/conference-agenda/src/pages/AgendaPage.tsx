@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { conferenceInfo } from "@/data/config";
 import { useListDays } from "@workspace/api-client-react";
 import {
@@ -115,44 +115,6 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
           </p>
         )}
       </div>
-    </div>
-  );
-}
-
-/* ─── Scroll-in wrapper (Effect 1) ──────────────────────────────────────── */
-function InViewWrapper({
-  children,
-  delay = "0ms",
-}: {
-  children: React.ReactNode;
-  delay?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          io.disconnect();
-        }
-      },
-      { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
-    );
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  return (
-    <div
-      ref={ref}
-      className={visible ? "agenda-enter" : ""}
-      style={visible ? { animationDelay: delay } : { opacity: 0 }}
-    >
-      {children}
     </div>
   );
 }
@@ -716,22 +678,21 @@ export default function AgendaPage() {
               style={{ left: "124px" }}
             />
 
-            {groups.map((group, i) => {
-              const delay = `${Math.min(i * 40, 160)}ms`;
-              return group.sessions.length > 1 ? (
-                <InViewWrapper key={group.time} delay={delay}>
-                  <ParallelTrackGroup
-                    time={group.time}
-                    duration={group.duration}
-                    sessions={group.sessions}
-                  />
-                </InViewWrapper>
+            {groups.map((group) =>
+              group.sessions.length > 1 ? (
+                <ParallelTrackGroup
+                  key={group.time}
+                  time={group.time}
+                  duration={group.duration}
+                  sessions={group.sessions}
+                />
               ) : (
-                <InViewWrapper key={group.sessions[0].id} delay={delay}>
-                  <SessionItem session={group.sessions[0]} />
-                </InViewWrapper>
-              );
-            })}
+                <SessionItem
+                  key={group.sessions[0].id}
+                  session={group.sessions[0]}
+                />
+              ),
+            )}
           </main>
         </>
       )}

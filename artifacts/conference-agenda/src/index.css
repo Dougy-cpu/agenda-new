@@ -187,21 +187,11 @@
     0 4px  10px -4px rgba(141, 33, 137, 0.08);
 }
 
-/* 1. Scroll-in entrance */
-@keyframes agenda-fade-up {
-  from { opacity: 0; transform: translateY(22px); }
-  to   { opacity: 1; transform: translateY(0);    }
-}
-.agenda-enter {
-  animation: agenda-fade-up 0.55s ease-out both;
-}
-
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .agenda-hero-aurora { animation: none !important; }
   .agenda-dot-ring    { animation: none !important; }
   .agenda-card:hover  { transform: none !important; }
-  .agenda-enter       { animation: none !important; opacity: 1 !important; }
 }
 
 @layer base {
