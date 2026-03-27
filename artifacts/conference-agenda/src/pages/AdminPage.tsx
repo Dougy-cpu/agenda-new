@@ -152,17 +152,15 @@ function SortableSessionItem({
         <h4 className="font-bold text-slate-900 truncate">{session.title}</h4>
         <div className="flex items-center gap-4 mt-1">
           <p className="text-sm text-slate-500 truncate">{session.room || 'No room'}</p>
-          <button 
-            onClick={onManageSpeakers}
-            className="flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-primary transition-colors"
-          >
-            <Users className="w-3.5 h-3.5" />
-            {session.speakers?.length || 0} Speakers
-          </button>
+          <span className="text-xs text-slate-400">{session.speakers?.length || 0} speaker{session.speakers?.length !== 1 ? 's' : ''}</span>
         </div>
       </div>
 
       <div className="flex items-center gap-1">
+        <Button variant="outline" size="sm" onClick={onManageSpeakers} className="h-8 text-xs font-medium text-slate-600 hover:text-primary hover:border-primary gap-1.5">
+          <Users className="w-3.5 h-3.5" />
+          Speakers
+        </Button>
         <Button variant="ghost" size="icon" onClick={onEdit} className="h-8 w-8 text-slate-500 hover:text-indigo-600">
           <Edit2 className="w-4 h-4" />
         </Button>
