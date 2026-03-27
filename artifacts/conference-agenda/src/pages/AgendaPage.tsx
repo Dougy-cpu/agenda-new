@@ -183,7 +183,7 @@ function SessionItem({
             ))}
           </div>
           <h3
-            className={`font-bold leading-snug ${isBreak ? "text-stone-500 text-base" : "text-stone-900 text-lg"}`}
+            className="font-bold text-stone-500 text-[18px]"
           >
             {session.title}
           </h3>
