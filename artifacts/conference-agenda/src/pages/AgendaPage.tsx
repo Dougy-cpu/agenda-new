@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { conferenceInfo } from "@/data/config";
 import { useListDays } from "@workspace/api-client-react";
 import {
@@ -119,6 +119,44 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
   );
 }
 
+/* ─── Scroll-in wrapper (Effect 1) ──────────────────────────────────────── */
+function InViewWrapper({
+  children,
+  delay = "0ms",
+}: {
+  children: React.ReactNode;
+  delay?: string;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { threshold: 0.05, rootMargin: "0px 0px -20px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={ref}
+      className={visible ? "agenda-enter" : "opacity-0"}
+      style={visible ? { animationDelay: delay } : undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
 /* ─── Single session row ─────────────────────────────────────────────────── */
 function SessionItem({
   session,
@@ -145,7 +183,7 @@ function SessionItem({
       className={`rounded border transition-all duration-300 overflow-hidden ${
         isBreak
           ? `border-stone-100 ${cardBg ? "" : "bg-stone-50/80"}`
-          : `border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm hover:shadow-md`
+          : `border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm agenda-card`
       } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
       style={{
         ...(boxColor ? { borderColor: boxColor } : undefined),
@@ -189,16 +227,28 @@ function SessionItem({
         {/* Timeline dot */}
         {showTimeCol && (
           <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
-            <div
-              className="w-3 h-3 rounded-full border-[3px] shadow-sm"
-              style={
-                dotColor
-                  ? { borderColor: dotColor, backgroundColor: "white" }
-                  : isBreak
-                  ? { borderColor: "#d6d3d1", backgroundColor: "#fafaf9" }
-                  : { borderColor: "#8D2189", backgroundColor: "white" }
-              }
-            />
+            <div className="relative">
+              {/* Pulse ring (Effect 3) */}
+              {!isBreak && (
+                <div
+                  className="absolute inset-0 rounded-full agenda-dot-ring"
+                  style={{
+                    borderColor: dotColor || "#8D2189",
+                    border: "2px solid",
+                  }}
+                />
+              )}
+              <div
+                className="relative w-3 h-3 rounded-full border-[3px] shadow-sm"
+                style={
+                  dotColor
+                    ? { borderColor: dotColor, backgroundColor: "white" }
+                    : isBreak
+                    ? { borderColor: "#d6d3d1", backgroundColor: "#fafaf9" }
+                    : { borderColor: "#8D2189", backgroundColor: "white" }
+                }
+              />
+            </div>
           </div>
         )}
 
@@ -320,7 +370,7 @@ function TrackCard({ session }: { session: Session }) {
 
   return (
     <div
-      className={`rounded border border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 hover:shadow-md overflow-hidden ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+      className={`rounded border border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 agenda-card overflow-hidden ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
       style={cardBg ? { backgroundColor: cardBg } : undefined}
     >
       {/* Track header strip */}
@@ -559,13 +609,52 @@ export default function AgendaPage() {
     >
       {/* Header */}
       <header className="relative pt-12 pb-12 px-4 text-center overflow-hidden">
-        <div
-          className="absolute inset-0 -z-10"
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(141,33,137,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)",
-          }}
-        />
+        {/* Animated hero background (Effect 2) */}
+        <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden>
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                "linear-gradient(135deg, rgba(141,33,137,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)",
+            }}
+          />
+          {/* Purple orb — top-left */}
+          <div
+            className="absolute agenda-orb-a rounded-full"
+            style={{
+              width: 640,
+              height: 640,
+              top: -220,
+              left: -140,
+              background:
+                "radial-gradient(circle, rgba(141,33,137,0.13) 0%, transparent 70%)",
+            }}
+          />
+          {/* Yellow orb — bottom-right */}
+          <div
+            className="absolute agenda-orb-b rounded-full"
+            style={{
+              width: 420,
+              height: 420,
+              bottom: -130,
+              right: -100,
+              background:
+                "radial-gradient(circle, rgba(247,226,94,0.22) 0%, transparent 70%)",
+            }}
+          />
+          {/* Small purple orb — mid-right */}
+          <div
+            className="absolute agenda-orb-c rounded-full"
+            style={{
+              width: 280,
+              height: 280,
+              top: "40%",
+              right: "8%",
+              background:
+                "radial-gradient(circle, rgba(141,33,137,0.09) 0%, transparent 70%)",
+            }}
+          />
+        </div>
         <div className="flex justify-center mb-6">
           <img
             src="/logo.webp"
@@ -659,21 +748,22 @@ export default function AgendaPage() {
               style={{ left: "124px" }}
             />
 
-            {groups.map((group) =>
-              group.sessions.length > 1 ? (
-                <ParallelTrackGroup
-                  key={group.time}
-                  time={group.time}
-                  duration={group.duration}
-                  sessions={group.sessions}
-                />
+            {groups.map((group, i) => {
+              const delay = `${Math.min(i * 55, 380)}ms`;
+              return group.sessions.length > 1 ? (
+                <InViewWrapper key={group.time} delay={delay}>
+                  <ParallelTrackGroup
+                    time={group.time}
+                    duration={group.duration}
+                    sessions={group.sessions}
+                  />
+                </InViewWrapper>
               ) : (
-                <SessionItem
-                  key={group.sessions[0].id}
-                  session={group.sessions[0]}
-                />
-              ),
-            )}
+                <InViewWrapper key={group.sessions[0].id} delay={delay}>
+                  <SessionItem session={group.sessions[0]} />
+                </InViewWrapper>
+              );
+            })}
           </main>
         </>
       )}

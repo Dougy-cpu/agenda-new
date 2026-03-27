@@ -155,6 +155,58 @@
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
 }
 
+/* ─── Agenda page: dynamic effects ──────────────────────────────────────── */
+
+/* 2. Hero animated orbs */
+@keyframes agenda-orb-a {
+  0%, 100% { transform: translate(0px,   0px)  scale(1);    }
+  33%       { transform: translate(40px, -30px) scale(1.08); }
+  66%       { transform: translate(-20px, 18px) scale(0.96); }
+}
+@keyframes agenda-orb-b {
+  0%, 100% { transform: translate(0px,  0px)  scale(1);    }
+  40%      { transform: translate(-45px, 35px) scale(1.06); }
+  75%      { transform: translate(25px, -22px) scale(0.93); }
+}
+.agenda-orb-a { animation: agenda-orb-a 16s ease-in-out infinite; }
+.agenda-orb-b { animation: agenda-orb-b 20s ease-in-out infinite; }
+.agenda-orb-c { animation: agenda-orb-a 26s ease-in-out infinite reverse; }
+
+/* 3. Timeline dot pulse ring */
+@keyframes agenda-dot-ring {
+  0%   { transform: scale(1);   opacity: 0.5; }
+  65%  { transform: scale(2.8); opacity: 0;   }
+  100% { transform: scale(2.8); opacity: 0;   }
+}
+.agenda-dot-ring {
+  animation: agenda-dot-ring 3s ease-out infinite;
+}
+
+/* 4. Card hover — lift + brand purple shadow */
+.agenda-card:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 10px 32px -6px rgba(141, 33, 137, 0.14),
+    0 4px  10px -4px rgba(141, 33, 137, 0.08);
+}
+
+/* 1. Scroll-in entrance */
+@keyframes agenda-fade-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0);    }
+}
+.agenda-enter {
+  animation: agenda-fade-up 0.45s ease both;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .agenda-orb-a, .agenda-orb-b, .agenda-orb-c { animation: none !important; }
+  .agenda-dot-ring  { animation: none !important; }
+  .agenda-card:hover { transform: none !important; }
+  .agenda-enter { animation: none !important; opacity: 1 !important; }
+}
+
 @layer base {
   * {
     @apply border-border;
