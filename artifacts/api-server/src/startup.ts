@@ -36,8 +36,11 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
   `);
 }
 
+function avatar(name: string) {
+  return `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(name)}&backgroundColor=8D2189&fontFamily=Figtree&textColor=ffffff`;
+}
+
 async function seedData(client: Awaited<ReturnType<typeof pool.connect>>) {
-  // Insert the one conference day
   const dayResult = await client.query(`
     INSERT INTO days (date, label, sort_order)
     VALUES ('2026-06-16', 'Tuesday, 16th June 2026', 0)
@@ -45,38 +48,37 @@ async function seedData(client: Awaited<ReturnType<typeof pool.connect>>) {
   `);
   const dayId: number = dayResult.rows[0].id;
 
-  // All 27 sessions
   const sessions: Array<{
     time: string; duration: string; title: string; description: string;
     type: string; room: string; tags: string[]; sortOrder: number;
   }> = [
-    { time: "08:30", duration: "30 min", title: "Registration", description: "Registration opens — badge collection, breakfast and networking", type: "break", room: "Main Lobby", tags: [], sortOrder: 0 },
-    { time: "09:00", duration: "10 min", title: "Welcome to AI Experience Live", description: "Opening remarks for the event", type: "talk", room: "Main Stage", tags: ["Welcome"], sortOrder: 1 },
-    { time: "09:10", duration: "30 min", title: "Leadership in the Age of Intelligent Systems", description: "Capabilities senior leaders need for AI-driven organizations", type: "keynote", room: "Main Stage", tags: [], sortOrder: 2 },
-    { time: "09:40", duration: "30 min", title: "Workforce Readiness Is the New Differentiator", description: "Readiness across leadership, manager confidence and workforce capability", type: "talk", room: "Main Stage", tags: [], sortOrder: 3 },
-    { time: "10:10", duration: "30 min", title: "Fireside Chat: From AI Tools to Workforce Capability", description: "Moving from isolated tools to enterprise capability", type: "talk", room: "Main Stage", tags: ["Fireside Chat"], sortOrder: 4 },
-    { time: "10:40", duration: "30 min", title: "Coffee and Networking", description: "Networking break with coffee and snacks", type: "break", room: "Foyer", tags: [], sortOrder: 5 },
-    { time: "11:10", duration: "30 min", title: "Diagnosing Workforce Readiness Gaps", description: "Identifying barriers across skills, leadership and culture", type: "talk", room: "Readiness & Capability Track", tags: ["Readiness & Capability"], sortOrder: 6 },
-    { time: "11:10", duration: "30 min", title: "Designing Human-AI Workflows for Real Work", description: "Designing workflows where humans and AI each play the right role", type: "talk", room: "Work Redesign Track", tags: ["Work Redesign"], sortOrder: 7 },
-    { time: "11:10", duration: "30 min", title: "From AI Principles to Workplace Policy", description: "Translating responsible AI principles into practical workplace policy", type: "talk", room: "Governance & Trust Track", tags: ["Governance & Trust"], sortOrder: 8 },
-    { time: "11:40", duration: "30 min", title: "Panel: From Awareness to Workforce Fluency", description: "Building practical AI fluency across teams", type: "panel", room: "Readiness & Capability Track", tags: ["Readiness & Capability"], sortOrder: 9 },
-    { time: "11:40", duration: "30 min", title: "Panel: From Roles to Tasks to Work Redesign", description: "Shifting from fixed roles to flexible work design", type: "panel", room: "Work Redesign Track", tags: ["Work Redesign"], sortOrder: 10 },
-    { time: "11:40", duration: "30 min", title: "Governing AI at Scale", description: "HR role in governing AI at work and policy", type: "talk", room: "Governance & Trust Track", tags: ["Governance & Trust"], sortOrder: 11 },
-    { time: "12:10", duration: "30 min", title: "Leading Through AI-Driven Change", description: "Leadership behaviors for navigating AI-driven change", type: "talk", room: "Readiness & Capability Track", tags: ["Readiness & Capability"], sortOrder: 12 },
-    { time: "12:10", duration: "30 min", title: "Accountability in AI-Augmented Decisions", description: "Defining decision rights and manager responsibilities", type: "talk", room: "Work Redesign Track", tags: ["Work Redesign"], sortOrder: 13 },
-    { time: "12:10", duration: "30 min", title: "Panel: HR Leaders, AI Risk, Policy and Regulation", description: "Practical steps for HR leaders on policy and training", type: "panel", room: "Governance & Trust Track", tags: ["Governance & Trust"], sortOrder: 14 },
-    { time: "12:40", duration: "60 min", title: "Networking Lunch", description: "Lunch and networking", type: "break", room: "Dining Area", tags: [], sortOrder: 15 },
-    { time: "13:40", duration: "40 min", title: "Panel: Governing AI Without Slowing the Business", description: "Balancing innovation, risk, trust and speed in AI governance", type: "panel", room: "Main Stage", tags: [], sortOrder: 16 },
-    { time: "14:20", duration: "30 min", title: "Employee Trust as Infrastructure for AI Adoption", description: "Building trust in AI through transparency and explainability", type: "talk", room: "Main Stage", tags: [], sortOrder: 17 },
-    { time: "14:50", duration: "30 min", title: "Coffee and Networking", description: "Networking break", type: "break", room: "Foyer", tags: [], sortOrder: 18 },
-    { time: "15:20", duration: "20 min", title: "Designing for Human Judgment and Manager Decisions", description: "Where human judgment adds value in AI-driven work", type: "talk", room: "Main Stage", tags: [], sortOrder: 19 },
-    { time: "15:40", duration: "30 min", title: "Measuring Workforce Impact Not Just AI Activity", description: "Measuring adoption, time saved and productivity", type: "talk", room: "Main Stage", tags: [], sortOrder: 20 },
-    { time: "16:10", duration: "20 min", title: "Redesigning Work for AI at Scale", description: "Redesigning workflows, team structures and manager roles", type: "talk", room: "Main Stage", tags: [], sortOrder: 21 },
-    { time: "16:30", duration: "20 min", title: "Scaling Workplace AI Without Losing Employee Trust", description: "Expanding AI adoption while maintaining safeguards", type: "talk", room: "Main Stage", tags: [], sortOrder: 22 },
-    { time: "16:50", duration: "20 min", title: "New AI Interfaces and the Employee Experience", description: "Generative AI in voice, video, image and real-time interaction", type: "talk", room: "Main Stage", tags: [], sortOrder: 23 },
-    { time: "17:10", duration: "20 min", title: "Closing Keynote: Proving the Workforce Value of AI", description: "Moving from experimentation to measurable impact", type: "keynote", room: "Main Stage", tags: [], sortOrder: 24 },
-    { time: "17:30", duration: "10 min", title: "Closing Thoughts from AI Experience Live 2026", description: "Event wrap-up", type: "talk", room: "Main Stage", tags: ["Closing"], sortOrder: 25 },
-    { time: "17:40", duration: "80 min", title: "Networking Drinks", description: "Evening networking and drinks reception", type: "break", room: "Drinks Area", tags: [], sortOrder: 26 },
+    { time: "08:30", duration: "30 min", title: "Registration", description: "Registration opens, be sure to arrive early to collect your badge, enjoy a selection of hot and cold breakfast items, gourmet coffee and begin networking!", type: "break", room: "Main Lobby", tags: [], sortOrder: 0 },
+    { time: "09:00", duration: "10 min", title: "Welcome to AI Experience Live", description: "", type: "talk", room: "Main Stage", tags: ["Welcome"], sortOrder: 1 },
+    { time: "09:10", duration: "30 min", title: "Leadership in the Age of Intelligent Systems", description: "As AI becomes part of everyday work, HR leaders are being asked to lead differently. This opening session explores the capabilities senior leaders now need to build: judgment, trust, clear guardrails, and the ability to redesign work without losing the human core of the organisation. Expect a practical view of what responsible leadership looks like when AI starts to shape decisions, workflows and performance.", type: "keynote", room: "Main Stage", tags: [], sortOrder: 2 },
+    { time: "09:40", duration: "30 min", title: "Workforce Readiness Is the New Differentiator", description: "AI success depends less on the tools themselves and more on whether the organisation is ready to adopt them well. This session explores readiness across leadership alignment, manager confidence, workforce capability, culture and operating discipline. Learn how HR can spot readiness gaps early and build the conditions for faster adoption, stronger trust and better long-term outcomes.", type: "talk", room: "Main Stage", tags: [], sortOrder: 3 },
+    { time: "10:10", duration: "30 min", title: "Fireside Chat: From AI Tools to Workforce Capability", description: "Too many organisations treat AI as a series of disconnected experiments. This fireside chat looks at how HR leaders can move from isolated tools to enterprise capability, embedding AI into workflows, manager routines, learning, job design and decision-making. The focus is not technology for its own sake, but building sustainable capability that improves performance while strengthening human judgment.", type: "talk", room: "Main Stage", tags: ["Fireside Chat"], sortOrder: 4 },
+    { time: "10:40", duration: "30 min", title: "Coffee and Networking", description: "Take a well-earned break in our dedicated networking space, where gourmet coffee and a curated selection of snacks await.", type: "break", room: "Foyer", tags: [], sortOrder: 5 },
+    { time: "11:10", duration: "30 min", title: "From Awareness to Workforce Fluency", description: "Moving from curiosity to confident use is now a leadership challenge, not just a learning challenge. This panel explores how HR leaders can build practical AI fluency across teams without overwhelming the business. The discussion will cover manager enablement, learning design, behavioural adoption, and the difference between awareness, experimentation and real capability.", type: "panel", room: "Readiness & Capability Track", tags: ["Readiness & Capability"], sortOrder: 6 },
+    { time: "11:10", duration: "30 min", title: "Designing Human-AI Workflows for Real Work", description: "AI is starting to execute work, not just support it. This session looks at how HR, operations and business leaders should design workflows where humans and AI each play the right role. It will cover oversight, escalation, decision rights and the points where manager judgment still matters most. Better workflow design is essential to trust, accountability and day-to-day performance.", type: "talk", room: "Work Redesign Track", tags: ["Work Redesign"], sortOrder: 7 },
+    { time: "11:10", duration: "30 min", title: "From AI Principles to Workplace Policy", description: "Many organisations have principles for responsible AI, but fewer have workable policy. This session shows how HR leaders can translate intent into practical guardrails for employees, managers and the wider business. Expect a focus on acceptable use, permissions, oversight, escalation and how to set rules that enable adoption without losing control.", type: "talk", room: "Governance & Trust Track", tags: ["Governance & Trust"], sortOrder: 8 },
+    { time: "11:40", duration: "30 min", title: "Diagnosing Workforce Readiness Gaps", description: "AI programmes often stall for people reasons, not technical ones. This session explores how to identify hidden barriers across skills, leadership behaviour, communication, culture and manager confidence before they slow progress. Learn how HR can diagnose where readiness is weak, prioritise interventions and create the conditions for stronger adoption.", type: "panel", room: "Readiness & Capability Track", tags: ["Readiness & Capability"], sortOrder: 9 },
+    { time: "11:40", duration: "30 min", title: "From Roles to Tasks to Work Redesign", description: "AI is accelerating the shift from fixed roles to more flexible work design. This panel explores what that means for job architecture, task allocation, internal mobility and workforce agility. Learn how HR leaders can rethink work in a way that improves adaptability without creating confusion over accountability, performance or ownership.", type: "panel", room: "Work Redesign Track", tags: ["Work Redesign"], sortOrder: 10 },
+    { time: "11:40", duration: "30 min", title: "Governing AI at Scale", description: "As adoption grows, governance can no longer sit only in IT or risk. This session explores the role HR leaders need to play in governing AI at work across policy, workforce impact, vendor exposure, model change, accountability and employee trust. Learn how governance needs to evolve once AI moves from pilot activity to everyday use across the organisation.", type: "talk", room: "Governance & Trust Track", tags: ["Governance & Trust"], sortOrder: 11 },
+    { time: "12:10", duration: "30 min", title: "Leading Through AI-Driven Change", description: "AI adoption creates uncertainty, resistance and mixed confidence across the workforce. This session looks at the leadership behaviours that help people move through change with clarity. Topics include communication, psychological safety, manager capability and trust. Learn how HR leaders can shape the human side of AI transformation so adoption sticks.", type: "talk", room: "Readiness & Capability Track", tags: ["Readiness & Capability"], sortOrder: 12 },
+    { time: "12:10", duration: "30 min", title: "Accountability in AI-Augmented Decisions", description: "When AI influences or executes work, accountability can become blurred very quickly. This session explores how HR leaders can help define decision rights, manager responsibilities, escalation paths and clear ownership. Learn how to avoid diffusion of accountability and build confidence in how AI-supported decisions are made.", type: "talk", room: "Work Redesign Track", tags: ["Work Redesign"], sortOrder: 13 },
+    { time: "12:10", duration: "30 min", title: "What HR Leaders Need to Do Now on AI Risk, Policy and Regulation", description: "Regulatory expectations are rising, but HR cannot wait for legal teams to solve everything. This panel explores what HR leaders need to put in place now across policy, documentation, training, governance and workforce safeguards. The focus is practical: how to stay ready, reduce risk and support responsible adoption without slowing the business.", type: "panel", room: "Governance & Trust Track", tags: ["Governance & Trust"], sortOrder: 14 },
+    { time: "12:40", duration: "60 min", title: "Networking Lunch", description: "Enjoy a generous spread of great food while catching up with peers and continuing the day's conversations in a relaxed, social setting. It's the perfect moment to meet our sponsors, connect with new faces, and build relationships that last beyond the event.", type: "break", room: "Dining Area", tags: [], sortOrder: 15 },
+    { time: "13:40", duration: "40 min", title: "Governing AI Without Slowing the Business", description: "The challenge is not whether to govern AI, but how to do it without killing momentum. This panel looks at the real tensions leaders face between innovation, risk, trust and speed. Hear how organisations are handling those trade-offs in practice, and where HR has a critical role in setting guardrails, building confidence and keeping the business moving.", type: "panel", room: "Main Stage", tags: [], sortOrder: 16 },
+    { time: "14:20", duration: "30 min", title: "Employee Trust as Infrastructure for AI Adoption", description: "Trust is not a communications issue, it is an operating requirement. This session explores how organisations earn trust in AI through transparency, explainability, human oversight and consistent decision-making. Learn what HR leaders can do to build confidence among employees and managers, and why trust is essential to sustained adoption.", type: "talk", room: "Main Stage", tags: [], sortOrder: 17 },
+    { time: "14:50", duration: "30 min", title: "Measuring Workforce Impact Not Just AI Activity", description: "Too many AI programmes report activity instead of value. This session explores how HR leaders can measure the impact that matters: adoption, time saved, manager effectiveness, productivity, capability growth, workforce risk and business outcomes. Better measurement supports clearer decision-making, stronger investment cases and more disciplined scaling.", type: "talk", room: "Main Stage", tags: [], sortOrder: 18 },
+    { time: "15:20", duration: "20 min", title: "Designing for Human Judgment and Manager Decision-Making", description: "As AI gets more capable, the value of human judgment becomes more important, not less. This session explores where leaders, managers and experts still add distinctive value, and how work should be designed to protect those moments. Learn how to combine automation with judgment in a way that improves decisions rather than weakening them.", type: "talk", room: "Main Stage", tags: [], sortOrder: 19 },
+    { time: "15:40", duration: "30 min", title: "Coffee and Networking", description: "Grab a fresh coffee and a sweet treat as you take a moment to recharge, reconnect with peers, and explore sponsor stands.\n\nThis is your final chance to network before the Power Pulse Sessions begin, refuel now for a high-energy finale packed with sharp insights and bold ideas.", type: "break", room: "Foyer", tags: [], sortOrder: 20 },
+    { time: "16:10", duration: "20 min", title: "New AI Interfaces and the Employee Experience", description: "Generative AI is moving beyond chat into voice, video, image and real-time interaction. This session explores what that means for employee experience, learning, collaboration and manager workflows. Learn where new interfaces could improve access and productivity, and where HR leaders need to think carefully about authenticity, consent and trust.", type: "talk", room: "Main Stage", tags: ["Power Pulse"], sortOrder: 21 },
+    { time: "16:30", duration: "20 min", title: "Scaling Workplace AI Without Losing Employee Trust", description: "Scaling AI is not just a technical challenge, it is a leadership and trust challenge. This session explores how organisations expand adoption while keeping safeguards, transparency and employee confidence intact. Learn how to pace rollout, communicate clearly and avoid the trust gaps that often appear when early pilots become enterprise programmes.", type: "talk", room: "Main Stage", tags: ["Power Pulse"], sortOrder: 22 },
+    { time: "16:50", duration: "20 min", title: "Redesigning Work for AI at Scale: Productivity, Performance, and Accountability", description: "Moving from pilots to scale means redesigning real work, not just adding tools on top. This session examines workflows, team structures, manager roles and decision rights as AI becomes embedded in everyday operations. Learn why many investments fail to translate into measurable productivity, and how intentional work design helps unlock performance, accountability and lasting value.", type: "talk", room: "Main Stage", tags: ["Power Pulse"], sortOrder: 23 },
+    { time: "17:10", duration: "20 min", title: "Closing Keynote: Proving the Workforce Value of AI in 2026", description: "Boards are now asking harder questions about value, and HR leaders need sharper answers. This closing keynote explores how to move from experimentation to measurable impact across productivity, capability, cost, risk and business performance. Learn why AI investments often underperform, what strong value cases look like, and how to link AI strategy to outcomes the executive team actually cares about.", type: "keynote", room: "Main Stage", tags: [], sortOrder: 24 },
+    { time: "17:30", duration: "10 min", title: "Closing Thoughts from AI Experience Live 2026", description: "", type: "talk", room: "Main Stage", tags: ["Closing"], sortOrder: 25 },
+    { time: "17:40", duration: "80 min", title: "Networking Drinks", description: "Unwind and celebrate the day's insights with a well-earned drink and great company. Enjoy a curated selection of beverages and lively conversation as you connect with peers, speakers, and sponsors in a relaxed, sociable atmosphere. It's the perfect way to wrap up the summit and spark lasting connections.", type: "break", room: "Drinks Area", tags: [], sortOrder: 26 },
   ];
 
   const sessionIds: number[] = [];
@@ -89,32 +91,34 @@ async function seedData(client: Awaited<ReturnType<typeof pool.connect>>) {
     sessionIds.push(res.rows[0].id);
   }
 
-  // sessionIds[index] maps to sessions array position (0-based)
-  // Speakers keyed by session index (0-based)
-  const speakers: Array<{ sessionIdx: number; name: string; jobTitle: string; company: string; photo: string; sortOrder: number }> = [
-    // session index 1: Welcome to AI Experience Live
-    { sessionIdx: 1, name: "Douglas Leach", jobTitle: "Host", company: "AI Experience Live", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Douglas+Leach&backgroundColor=6366f1", sortOrder: 0 },
-    { sessionIdx: 1, name: "Enrique Rubio", jobTitle: "Host", company: "AI Experience Live", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Enrique+Rubio&backgroundColor=8b5cf6", sortOrder: 1 },
-    // session index 4: Fireside Chat
-    { sessionIdx: 4, name: "Frida Monsén", jobTitle: "Speaker", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Frida+Monsen&backgroundColor=06b6d4", sortOrder: 0 },
-    // session index 9: Panel: From Awareness to Workforce Fluency
-    { sessionIdx: 9, name: "Jo Macbeth", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Jo+Macbeth&backgroundColor=10b981", sortOrder: 0 },
-    { sessionIdx: 9, name: "Nicole DuBois", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Nicole+DuBois&backgroundColor=f59e0b", sortOrder: 1 },
-    { sessionIdx: 9, name: "Tina Boules", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Tina+Boules&backgroundColor=ef4444", sortOrder: 2 },
-    // session index 10: Panel: From Roles to Tasks to Work Redesign
-    { sessionIdx: 10, name: "Ari Lehavi", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Ari+Lehavi&backgroundColor=6366f1", sortOrder: 0 },
-    { sessionIdx: 10, name: "Tracy Lowe Sheppard", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Tracy+Lowe&backgroundColor=8b5cf6", sortOrder: 1 },
-    // session index 14: Panel: HR Leaders, AI Risk, Policy and Regulation
-    { sessionIdx: 14, name: "Clarissa Schuhmacher", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Clarissa+Schuhmacher&backgroundColor=06b6d4", sortOrder: 0 },
-    { sessionIdx: 14, name: "Julia Zavileyskaya", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Julia+Zavileyskaya&backgroundColor=10b981", sortOrder: 1 },
-    { sessionIdx: 14, name: "Anamaria Tudor", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Anamaria+Tudor&backgroundColor=f59e0b", sortOrder: 2 },
-    // session index 16: Panel: Governing AI Without Slowing the Business
-    { sessionIdx: 16, name: "Akhilesh Nair", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Akhilesh+Nair&backgroundColor=ef4444", sortOrder: 0 },
-    { sessionIdx: 16, name: "Bob De Caux", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Bob+De+Caux&backgroundColor=6366f1", sortOrder: 1 },
-    { sessionIdx: 16, name: "Ha Cole", jobTitle: "Panelist", company: "", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Ha+Cole&backgroundColor=8b5cf6", sortOrder: 2 },
-    // session index 25: Closing Thoughts
-    { sessionIdx: 25, name: "Douglas Leach", jobTitle: "Host", company: "AI Experience Live", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Douglas+Leach&backgroundColor=6366f1", sortOrder: 0 },
-    { sessionIdx: 25, name: "Enrique Rubio", jobTitle: "Host", company: "AI Experience Live", photo: "https://api.dicebear.com/9.x/initials/svg?seed=Enrique+Rubio&backgroundColor=8b5cf6", sortOrder: 1 },
+  // sessionIds index matches sessions array (0-based)
+  const speakers: Array<{ sessionIdx: number; name: string; jobTitle: string; company: string; sortOrder: number }> = [
+    // idx 1: Welcome
+    { sessionIdx: 1, name: "Douglas Leach", jobTitle: "Founder", company: "People Strategy Hub", sortOrder: 0 },
+    { sessionIdx: 1, name: "Enrique Rubio", jobTitle: "Founder", company: "Hacking HR", sortOrder: 1 },
+    // idx 4: Fireside Chat
+    { sessionIdx: 4, name: "Frida Monsén", jobTitle: "Global Head of L&D Strategy & Portfolio", company: "Vattenfall", sortOrder: 0 },
+    // idx 6: From Awareness to Workforce Fluency (panel)
+    { sessionIdx: 6, name: "Jo Macbeth", jobTitle: "(former) Head of Talent, Capability & EVP", company: "Linnaeus", sortOrder: 0 },
+    { sessionIdx: 6, name: "Nicole DuBois", jobTitle: "Chief Human Resources Officer", company: "Graham Windham", sortOrder: 1 },
+    { sessionIdx: 6, name: "Tina Boules", jobTitle: "Head of AI", company: "J.P. Morgan Private Bank", sortOrder: 2 },
+    // idx 10: From Roles to Tasks to Work Redesign (panel)
+    { sessionIdx: 10, name: "Ari Lehavi", jobTitle: "Head of Applied AI", company: "Moody's", sortOrder: 0 },
+    { sessionIdx: 10, name: "Tracy Lowe Sheppard", jobTitle: "Head of Human Resources", company: "2 Sisters Food Group", sortOrder: 1 },
+    // idx 12: Leading Through AI-Driven Change
+    { sessionIdx: 12, name: "Clarissa Schuhmacher", jobTitle: "Head of Capabilities, Leadership & Culture", company: "Imperial Brands", sortOrder: 0 },
+    { sessionIdx: 12, name: "Julia Zavileyskaya", jobTitle: "Chief People Officer", company: "DataArt", sortOrder: 1 },
+    { sessionIdx: 12, name: "Anamaria Tudor", jobTitle: "SVP - Global Human Resources Director", company: "Global Blue", sortOrder: 2 },
+    // idx 14: What HR Leaders Need to Do Now (panel)
+    { sessionIdx: 14, name: "Julia Zavileyskaya", jobTitle: "Chief People Officer", company: "DataArt", sortOrder: 0 },
+    { sessionIdx: 14, name: "Anamaria Tudor", jobTitle: "SVP - Global Human Resources Director", company: "Global Blue", sortOrder: 1 },
+    // idx 16: Governing AI Without Slowing the Business (panel)
+    { sessionIdx: 16, name: "Akhilesh Nair", jobTitle: "Senior Executive, Global Head of Talent Supply Chain", company: "NTT Data", sortOrder: 0 },
+    { sessionIdx: 16, name: "Bob De Caux", jobTitle: "Chief AI Officer", company: "IFS", sortOrder: 1 },
+    { sessionIdx: 16, name: "Ha Cole", jobTitle: "Chief AI Officer EMEA", company: "Microsoft Elevate", sortOrder: 2 },
+    // idx 25: Closing Thoughts
+    { sessionIdx: 25, name: "Douglas Leach", jobTitle: "Founder", company: "People Strategy Hub", sortOrder: 0 },
+    { sessionIdx: 25, name: "Enrique Rubio", jobTitle: "Founder", company: "Hacking HR", sortOrder: 1 },
   ];
 
   for (const sp of speakers) {
@@ -122,7 +126,7 @@ async function seedData(client: Awaited<ReturnType<typeof pool.connect>>) {
     await client.query(
       `INSERT INTO speakers (session_id, name, job_title, company, photo, bio, sort_order)
        VALUES ($1,$2,$3,$4,$5,'',$6)`,
-      [sessionId, sp.name, sp.jobTitle, sp.company, sp.photo, sp.sortOrder]
+      [sessionId, sp.name, sp.jobTitle, sp.company, avatar(sp.name), sp.sortOrder]
     );
   }
 }
@@ -133,7 +137,6 @@ export async function initializeDatabase(): Promise<void> {
     await createSchema(client);
     logger.info("Database schema ensured");
 
-    // Check if data already exists
     const { rows } = await client.query("SELECT COUNT(*) AS count FROM days");
     const count = parseInt(rows[0].count as string, 10);
 
