@@ -620,12 +620,6 @@ export default function AgendaPage() {
         >
           {conferenceInfo.name}
         </h1>
-        <p
-          className="text-lg max-w-2xl mx-auto font-medium"
-          style={{ color: "#555" }}
-        >
-          {conferenceInfo.tagline}
-        </p>
       </header>
 
       {isLoading ? (
