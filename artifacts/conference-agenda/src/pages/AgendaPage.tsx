@@ -583,6 +583,7 @@ export default function AgendaPage() {
 
   const day = sortedDays[activeDayIndex] ?? sortedDays[0];
   const groups = day ? groupByTime(day.sessions) : [];
+  const isEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
 
   return (
     <div
@@ -657,17 +658,19 @@ export default function AgendaPage() {
         </>
       )}
 
-      <footer className="text-center py-10 bg-white border-t border-stone-100 text-sm font-medium text-stone-400">
-        <p>
-          {conferenceInfo.name} · {conferenceInfo.dates}
-        </p>
-        <a
-          href="/admin"
-          className="inline-block mt-3 text-xs text-stone-300 hover:text-stone-500 transition-colors"
-        >
-          Admin
-        </a>
-      </footer>
+      {!isEmbed && (
+        <footer className="text-center py-10 bg-white border-t border-stone-100 text-sm font-medium text-stone-400">
+          <p>
+            {conferenceInfo.name} · {conferenceInfo.dates}
+          </p>
+          <a
+            href="/admin"
+            className="inline-block mt-3 text-xs text-stone-300 hover:text-stone-500 transition-colors"
+          >
+            Admin
+          </a>
+        </footer>
+      )}
     </div>
   );
 }
