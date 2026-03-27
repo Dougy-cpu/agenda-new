@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "wouter";
 import { useUpload } from "@workspace/object-storage-web";
 import { conferenceInfo } from "@/data/config";
@@ -117,37 +117,122 @@ const COLOR_PRESETS = [
   { label: "Slate", value: "#64748B" },
 ];
 
+function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return null;
+  return { r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16) };
+}
+
+function parseColorValue(value: string): { hex: string; alpha: number } {
+  if (!value) return { hex: "#8D2189", alpha: 100 };
+  const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
+  if (rgba) {
+    const [, r, g, b, a] = rgba;
+    const hex = "#" + [r, g, b].map((v) => parseInt(v).toString(16).padStart(2, "0")).join("");
+    return { hex, alpha: Math.round(parseFloat(a) * 100) };
+  }
+  if (/^#[0-9a-f]{6}$/i.test(value)) return { hex: value, alpha: 100 };
+  return { hex: "#8D2189", alpha: 100 };
+}
+
+function buildColorValue(hex: string, alpha: number): string {
+  if (alpha >= 100) return hex;
+  const rgb = hexToRgb(hex);
+  if (!rgb) return hex;
+  return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(alpha / 100).toFixed(2)})`;
+}
+
 function ColorPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const parsed = useMemo(() => parseColorValue(value), [value]);
+  const [alpha, setAlpha] = useState(parsed.alpha);
+
+  useEffect(() => {
+    setAlpha(parseColorValue(value).alpha);
+  }, [value]);
+
+  const currentHex = parsed.hex;
+
+  const applyColor = (hex: string, a = alpha) => onChange(buildColorValue(hex, a));
+  const applyAlpha = (a: number) => { setAlpha(a); onChange(buildColorValue(currentHex, a)); };
+
+  const isPreset = (hex: string) => parseColorValue(value).hex.toLowerCase() === hex.toLowerCase();
+
   return (
-    <div className="space-y-2">
+    <div className="space-y-2.5">
       <div className="flex items-center justify-between">
         <label className="text-sm font-semibold text-slate-700">{label}</label>
         {value && (
-          <button type="button" onClick={() => onChange("")} className="text-xs text-slate-400 hover:text-slate-600 underline">
+          <button type="button" onClick={() => { setAlpha(100); onChange(""); }} className="text-xs text-slate-400 hover:text-slate-600 underline">
             Clear
           </button>
         )}
       </div>
+
+      {/* Swatch row */}
       <div className="flex items-center gap-2 flex-wrap">
         {COLOR_PRESETS.map((p) => (
           <button
             key={p.value}
             type="button"
             title={p.label}
-            onClick={() => onChange(p.value)}
-            className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${value === p.value ? "border-slate-900 scale-110" : "border-white shadow-sm"}`}
+            onClick={() => applyColor(p.value)}
+            className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${value && isPreset(p.value) && alpha >= 100 ? "border-slate-900 scale-110" : "border-white shadow-sm"}`}
             style={{ backgroundColor: p.value }}
           />
         ))}
-        <label className="w-7 h-7 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-slate-400 overflow-hidden" title="Custom color">
-          {value && !COLOR_PRESETS.find(p => p.value === value) ? (
-            <span className="w-full h-full block rounded-full" style={{ backgroundColor: value }} />
+        {/* Custom colour picker */}
+        <label
+          className="w-7 h-7 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-slate-400 overflow-hidden flex-shrink-0"
+          title="Custom colour"
+        >
+          {value && !COLOR_PRESETS.find((p) => p.value.toLowerCase() === currentHex.toLowerCase()) ? (
+            <span className="w-full h-full block rounded-full" style={{ backgroundColor: currentHex }} />
           ) : (
-            <span className="text-slate-400 text-xs font-bold">+</span>
+            <span className="text-slate-400 text-xs font-bold leading-none">+</span>
           )}
-          <input type="color" value={value || "#000000"} onChange={(e) => onChange(e.target.value)} className="sr-only" />
+          <input
+            type="color"
+            value={currentHex}
+            onChange={(e) => applyColor(e.target.value)}
+            className="sr-only"
+          />
         </label>
       </div>
+
+      {/* Opacity slider — only shown when a colour is active */}
+      {value && (
+        <div className="space-y-1">
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-500">Opacity</span>
+            <span className="text-xs font-semibold text-slate-600 tabular-nums">{alpha}%</span>
+          </div>
+          <div className="relative h-4 flex items-center">
+            {/* Checkerboard background to show transparency */}
+            <div
+              className="absolute inset-0 rounded-full overflow-hidden"
+              style={{
+                backgroundImage:
+                  "repeating-conic-gradient(#e2e8f0 0% 25%, white 0% 50%) 0 0 / 8px 8px",
+              }}
+            />
+            {/* Colour gradient overlay */}
+            <div
+              className="absolute inset-0 rounded-full"
+              style={{
+                background: `linear-gradient(to right, transparent, ${currentHex})`,
+              }}
+            />
+            <input
+              type="range"
+              min={0}
+              max={100}
+              value={alpha}
+              onChange={(e) => applyAlpha(Number(e.target.value))}
+              className="relative w-full h-4 appearance-none bg-transparent cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-slate-400 [&::-webkit-slider-thumb]:shadow-md [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-slate-400 [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:border-none"
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
