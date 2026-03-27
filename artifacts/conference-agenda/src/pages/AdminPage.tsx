@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link } from "wouter";
 import { useUpload } from "@workspace/object-storage-web";
 import { conferenceInfo } from "@/data/config";
@@ -104,6 +104,54 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
   );
 }
 
+// --- Color Picker ---
+const COLOR_PRESETS = [
+  { label: "Brand Purple", value: "#8D2189" },
+  { label: "Brand Yellow", value: "#F7E25E" },
+  { label: "Blue", value: "#3B82F6" },
+  { label: "Green", value: "#10B981" },
+  { label: "Amber", value: "#F59E0B" },
+  { label: "Red", value: "#EF4444" },
+  { label: "Indigo", value: "#6366F1" },
+  { label: "Pink", value: "#EC4899" },
+  { label: "Slate", value: "#64748B" },
+];
+
+function ColorPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between">
+        <label className="text-sm font-semibold text-slate-700">{label}</label>
+        {value && (
+          <button type="button" onClick={() => onChange("")} className="text-xs text-slate-400 hover:text-slate-600 underline">
+            Clear
+          </button>
+        )}
+      </div>
+      <div className="flex items-center gap-2 flex-wrap">
+        {COLOR_PRESETS.map((p) => (
+          <button
+            key={p.value}
+            type="button"
+            title={p.label}
+            onClick={() => onChange(p.value)}
+            className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${value === p.value ? "border-slate-900 scale-110" : "border-white shadow-sm"}`}
+            style={{ backgroundColor: p.value }}
+          />
+        ))}
+        <label className="w-7 h-7 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-slate-400 overflow-hidden" title="Custom color">
+          {value && !COLOR_PRESETS.find(p => p.value === value) ? (
+            <span className="w-full h-full block rounded-full" style={{ backgroundColor: value }} />
+          ) : (
+            <span className="text-slate-400 text-xs font-bold">+</span>
+          )}
+          <input type="color" value={value || "#000000"} onChange={(e) => onChange(e.target.value)} className="sr-only" />
+        </label>
+      </div>
+    </div>
+  );
+}
+
 // --- Sortable Session Item ---
 function SortableSessionItem({ 
   session, 
@@ -182,6 +230,21 @@ export default function AdminPage() {
   const [editingSession, setEditingSession] = useState<{ dayId: number, session?: Session } | null>(null);
   const [managingSpeakersFor, setManagingSpeakersFor] = useState<Session | null>(null);
   const [editingSpeaker, setEditingSpeaker] = useState<{ sessionId: number, speaker?: Speaker } | null>(null);
+
+  // Session display option state (reset when editing session changes)
+  const [sessionShowTime, setSessionShowTime] = useState(true);
+  const [sessionShowDuration, setSessionShowDuration] = useState(true);
+  const [sessionBoxColor, setSessionBoxColor] = useState("");
+  const [sessionDotColor, setSessionDotColor] = useState("");
+
+  useEffect(() => {
+    if (editingSession) {
+      setSessionShowTime(editingSession.session?.showTime ?? true);
+      setSessionShowDuration(editingSession.session?.showDuration ?? true);
+      setSessionBoxColor(editingSession.session?.boxColor ?? "");
+      setSessionDotColor(editingSession.session?.dotColor ?? "");
+    }
+  }, [editingSession]);
 
   // Mutations
   const createDay = useCreateDay({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingDay(null); } }});
@@ -479,7 +542,11 @@ export default function AdminPage() {
                     type: fd.get('type') as SessionType,
                     room: fd.get('room') as string,
                     description: fd.get('description') as string,
-                    tags: (fd.get('tags') as string).split(',').map(s => s.trim()).filter(Boolean)
+                    tags: (fd.get('tags') as string).split(',').map(s => s.trim()).filter(Boolean),
+                    showTime: sessionShowTime,
+                    showDuration: sessionShowDuration,
+                    boxColor: sessionBoxColor,
+                    dotColor: sessionDotColor,
                   };
                   if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
                   else updateSession.mutate({ sessionId: editingSession.session.id, data });
@@ -527,6 +594,39 @@ export default function AdminPage() {
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
                   <textarea name="description" rows={5} defaultValue={editingSession.session?.description} className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none" />
+                </div>
+
+                {/* --- Display Options --- */}
+                <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
+                  <p className="text-sm font-bold text-slate-700">Display Options</p>
+                  <div className="flex items-center gap-6">
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={sessionShowTime}
+                        onClick={() => setSessionShowTime(v => !v)}
+                        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${sessionShowTime ? "bg-primary" : "bg-slate-300"}`}
+                      >
+                        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${sessionShowTime ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                      </button>
+                      <span className="text-sm text-slate-600">Show Time</span>
+                    </label>
+                    <label className="flex items-center gap-2 cursor-pointer select-none">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={sessionShowDuration}
+                        onClick={() => setSessionShowDuration(v => !v)}
+                        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${sessionShowDuration ? "bg-primary" : "bg-slate-300"}`}
+                      >
+                        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${sessionShowDuration ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                      </button>
+                      <span className="text-sm text-slate-600">Show Duration</span>
+                    </label>
+                  </div>
+                  <ColorPicker label="Card Border Color" value={sessionBoxColor} onChange={setSessionBoxColor} />
+                  <ColorPicker label="Timeline Dot Color" value={sessionDotColor} onChange={setSessionDotColor} />
                 </div>
               </form>
             </div>

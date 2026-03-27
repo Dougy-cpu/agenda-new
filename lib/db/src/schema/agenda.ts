@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, jsonb, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -20,6 +20,10 @@ export const sessionsTable = pgTable("sessions", {
   room: text("room").notNull().default(""),
   tags: jsonb("tags").$type<string[]>().notNull().default([]),
   sortOrder: integer("sort_order").notNull().default(0),
+  showTime: boolean("show_time").notNull().default(true),
+  showDuration: boolean("show_duration").notNull().default(true),
+  boxColor: text("box_color").notNull().default(""),
+  dotColor: text("dot_color").notNull().default(""),
 });
 
 export const speakersTable = pgTable("speakers", {

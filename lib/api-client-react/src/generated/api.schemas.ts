@@ -41,6 +41,10 @@ export interface Session {
   room: string;
   tags: string[];
   sortOrder: number;
+  showTime: boolean;
+  showDuration: boolean;
+  boxColor: string;
+  dotColor: string;
   speakers: Speaker[];
 }
 
@@ -76,6 +80,10 @@ export interface CreateSessionInput {
   type: CreateSessionInputType;
   room: string;
   tags: string[];
+  showTime?: boolean;
+  showDuration?: boolean;
+  boxColor?: string;
+  dotColor?: string;
 }
 
 export interface CreateSpeakerInput {

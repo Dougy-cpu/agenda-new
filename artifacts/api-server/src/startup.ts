@@ -34,6 +34,15 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       sort_order integer NOT NULL DEFAULT 0
     );
   `);
+
+  // Add display-control columns if they don't exist yet (idempotent migration)
+  await client.query(`
+    ALTER TABLE sessions
+      ADD COLUMN IF NOT EXISTS show_time boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS show_duration boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS box_color text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS dot_color text NOT NULL DEFAULT '';
+  `);
 }
 
 function avatar(name: string) {

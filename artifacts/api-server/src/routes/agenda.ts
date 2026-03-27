@@ -110,7 +110,7 @@ router.delete("/days/:dayId", async (req, res) => {
 router.post("/days/:dayId/sessions", async (req, res) => {
   try {
     const dayId = Number(req.params.dayId);
-    const { time, duration, title, description, type, room, tags } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor } = req.body;
     const existing = await db
       .select()
       .from(sessionsTable)
@@ -118,7 +118,14 @@ router.post("/days/:dayId/sessions", async (req, res) => {
     const sortOrder = existing.length;
     const [session] = await db
       .insert(sessionsTable)
-      .values({ dayId, time, duration, title, description, type, room, tags: tags ?? [], sortOrder })
+      .values({
+        dayId, time, duration, title, description, type, room,
+        tags: tags ?? [], sortOrder,
+        showTime: showTime ?? true,
+        showDuration: showDuration ?? true,
+        boxColor: boxColor ?? "",
+        dotColor: dotColor ?? "",
+      })
       .returning();
     res.status(201).json({ ...session, speakers: [] });
   } catch (err) {
@@ -131,10 +138,17 @@ router.post("/days/:dayId/sessions", async (req, res) => {
 router.put("/sessions/:sessionId", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { time, duration, title, description, type, room, tags } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor } = req.body;
     const [session] = await db
       .update(sessionsTable)
-      .set({ time, duration, title, description, type, room, tags: tags ?? [] })
+      .set({
+        time, duration, title, description, type, room,
+        tags: tags ?? [],
+        showTime: showTime ?? true,
+        showDuration: showDuration ?? true,
+        boxColor: boxColor ?? "",
+        dotColor: dotColor ?? "",
+      })
       .where(eq(sessionsTable.id, sessionId))
       .returning();
     if (!session) return res.status(404).json({ error: "Session not found" });

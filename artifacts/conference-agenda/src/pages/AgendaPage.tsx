@@ -131,14 +131,20 @@ function SessionItem({
   const isBreak = session.type === "break";
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
+  const showTime = session.showTime ?? true;
+  const showDuration = session.showDuration ?? true;
+  const boxColor = session.boxColor || "";
+  const dotColor = session.dotColor || "";
+  const showTimeCol = !hideTime && (showTime || showDuration);
 
   return (
     <div
       className={`rounded border transition-all duration-300 ${
         isBreak
           ? "border-stone-100 bg-stone-50/80"
-          : `border-stone-200 bg-white shadow-sm hover:shadow-md hover:border-[${BRAND_PURPLE}]/20`
+          : `border-stone-200 bg-white shadow-sm hover:shadow-md`
       } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+      style={boxColor ? { borderColor: boxColor } : undefined}
     >
       <button
         onClick={() => canExpand && setOpen((v) => !v)}
@@ -146,27 +152,34 @@ function SessionItem({
         aria-expanded={open}
       >
         {/* Time column */}
-        {!hideTime && (
+        {showTimeCol && (
           <div className="flex-shrink-0 w-24 text-right pt-0.5">
-            <span className="text-sm font-semibold text-stone-800 block leading-tight">
-              {session.time}
-            </span>
-            <span className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
-              <Clock className="w-3 h-3" />
-              {session.duration}
-            </span>
+            {showTime && (
+              <span className="text-sm font-semibold text-stone-800 block leading-tight">
+                {session.time}
+              </span>
+            )}
+            {showDuration && (
+              <span className="text-xs font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
+                <Clock className="w-3 h-3" />
+                {session.duration}
+              </span>
+            )}
           </div>
         )}
 
         {/* Timeline dot */}
-        {!hideTime && (
+        {showTimeCol && (
           <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
             <div
-              className={`w-3 h-3 rounded-full border-[3px] shadow-sm ${
-                isBreak
-                  ? "border-stone-300 bg-stone-50"
-                  : "border-[#8D2189] bg-white"
-              }`}
+              className="w-3 h-3 rounded-full border-[3px] shadow-sm"
+              style={
+                dotColor
+                  ? { borderColor: dotColor, backgroundColor: "white" }
+                  : isBreak
+                  ? { borderColor: "#d6d3d1", backgroundColor: "#fafaf9" }
+                  : { borderColor: "#8D2189", backgroundColor: "white" }
+              }
             />
           </div>
         )}
@@ -231,7 +244,7 @@ function SessionItem({
       </button>
       {open && canExpand && (
         <div
-          className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${!hideTime ? "ml-[120px]" : ""}`}
+          className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
         >
           {session.description && (
             <p className="text-base text-stone-600 leading-relaxed max-w-2xl">

@@ -373,6 +373,14 @@ components:
             type: string
         sortOrder:
           type: integer
+        showTime:
+          type: boolean
+        showDuration:
+          type: boolean
+        boxColor:
+          type: string
+        dotColor:
+          type: string
         speakers:
           type: array
           items:
@@ -388,6 +396,10 @@ components:
         - room
         - tags
         - sortOrder
+        - showTime
+        - showDuration
+        - boxColor
+        - dotColor
         - speakers
 
     Day:
@@ -443,6 +455,14 @@ components:
           type: array
           items:
             type: string
+        showTime:
+          type: boolean
+        showDuration:
+          type: boolean
+        boxColor:
+          type: string
+        dotColor:
+          type: string
       required:
         - time
         - duration
