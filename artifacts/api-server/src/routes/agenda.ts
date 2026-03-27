@@ -110,7 +110,7 @@ router.delete("/days/:dayId", async (req, res) => {
 router.post("/days/:dayId/sessions", async (req, res) => {
   try {
     const dayId = Number(req.params.dayId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat } = req.body;
     const existing = await db
       .select()
       .from(sessionsTable)
@@ -125,6 +125,8 @@ router.post("/days/:dayId/sessions", async (req, res) => {
         showDuration: showDuration ?? true,
         boxColor: boxColor ?? "",
         dotColor: dotColor ?? "",
+        sessionImage: sessionImage ?? "",
+        sessionImageFormat: sessionImageFormat ?? "landscape",
       })
       .returning();
     res.status(201).json({ ...session, speakers: [] });
@@ -138,7 +140,7 @@ router.post("/days/:dayId/sessions", async (req, res) => {
 router.put("/sessions/:sessionId", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat } = req.body;
     const [session] = await db
       .update(sessionsTable)
       .set({
@@ -148,6 +150,8 @@ router.put("/sessions/:sessionId", async (req, res) => {
         showDuration: showDuration ?? true,
         boxColor: boxColor ?? "",
         dotColor: dotColor ?? "",
+        sessionImage: sessionImage ?? "",
+        sessionImageFormat: sessionImageFormat ?? "landscape",
       })
       .where(eq(sessionsTable.id, sessionId))
       .returning();

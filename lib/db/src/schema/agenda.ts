@@ -24,6 +24,8 @@ export const sessionsTable = pgTable("sessions", {
   showDuration: boolean("show_duration").notNull().default(true),
   boxColor: text("box_color").notNull().default(""),
   dotColor: text("dot_color").notNull().default(""),
+  sessionImage: text("session_image").notNull().default(""),
+  sessionImageFormat: text("session_image_format").notNull().default("landscape"),
 });
 
 export const speakersTable = pgTable("speakers", {

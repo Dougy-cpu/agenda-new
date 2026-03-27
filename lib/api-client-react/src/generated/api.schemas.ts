@@ -45,6 +45,8 @@ export interface Session {
   showDuration: boolean;
   boxColor: string;
   dotColor: string;
+  sessionImage: string;
+  sessionImageFormat: string;
   speakers: Speaker[];
 }
 
@@ -84,6 +86,8 @@ export interface CreateSessionInput {
   showDuration?: boolean;
   boxColor?: string;
   dotColor?: string;
+  sessionImage?: string;
+  sessionImageFormat?: string;
 }
 
 export interface CreateSpeakerInput {

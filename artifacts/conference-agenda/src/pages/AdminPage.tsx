@@ -104,6 +104,64 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
   );
 }
 
+// --- Session Image Uploader ---
+function SessionImageUploader({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const [preview, setPreview] = useState(value ?? "");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => { setPreview(value); }, [value]);
+
+  const { uploadFile, isUploading, progress } = useUpload({
+    onSuccess: (res) => {
+      const url = `/api/storage${res.objectPath}`;
+      onChange(url);
+      setPreview(url);
+    },
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setPreview(URL.createObjectURL(file));
+    await uploadFile(file);
+  };
+
+  return (
+    <div className="space-y-2">
+      {preview && (
+        <div className="relative rounded-lg overflow-hidden border border-slate-200">
+          <img src={preview} alt="Session" className="w-full h-32 object-cover" />
+          <button
+            type="button"
+            onClick={() => { onChange(""); setPreview(""); }}
+            className="absolute top-2 right-2 bg-white/90 hover:bg-white text-slate-600 hover:text-red-500 rounded-full p-1 shadow-sm transition-colors"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          className="flex-1 px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
+        >
+          {isUploading ? `Uploading… ${progress}%` : preview ? "Replace image" : "Upload image"}
+        </button>
+        <input
+          type="text"
+          placeholder="or paste URL…"
+          value={preview && !preview.startsWith("blob:") ? preview : ""}
+          onChange={(e) => { onChange(e.target.value); setPreview(e.target.value); }}
+          className="flex-1 min-w-0 px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+        />
+      </div>
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+    </div>
+  );
+}
+
 // --- Color Picker ---
 const COLOR_PRESETS = [
   { label: "Brand Purple", value: "#8D2189" },
@@ -326,7 +384,19 @@ function SortableSessionItem({
             </div>
           )}
 
-          {/* Row 5: speakers */}
+          {/* Row 5: session image thumbnail */}
+          {session.sessionImage && (
+            <div className="flex items-center gap-2 pt-0.5">
+              <img
+                src={session.sessionImage}
+                alt="Session"
+                className={`rounded border border-slate-200 object-cover ${session.sessionImageFormat === "square" ? "w-10 h-10" : "w-16 h-10"}`}
+              />
+              <span className="text-xs text-slate-400">{session.sessionImageFormat === "square" ? "Square image" : "Landscape image"}</span>
+            </div>
+          )}
+
+          {/* Row 6: speakers */}
           {hasSpeakers && (
             <div className="flex items-center gap-2 pt-0.5">
               <div className="flex -space-x-1.5">
@@ -400,6 +470,8 @@ export default function AdminPage() {
   const [sessionShowDuration, setSessionShowDuration] = useState(true);
   const [sessionBoxColor, setSessionBoxColor] = useState("");
   const [sessionDotColor, setSessionDotColor] = useState("");
+  const [sessionImage, setSessionImage] = useState("");
+  const [sessionImageFormat, setSessionImageFormat] = useState<"landscape" | "square">("landscape");
 
   useEffect(() => {
     if (editingSession) {
@@ -407,6 +479,8 @@ export default function AdminPage() {
       setSessionShowDuration(editingSession.session?.showDuration ?? true);
       setSessionBoxColor(editingSession.session?.boxColor ?? "");
       setSessionDotColor(editingSession.session?.dotColor ?? "");
+      setSessionImage(editingSession.session?.sessionImage ?? "");
+      setSessionImageFormat((editingSession.session?.sessionImageFormat as "landscape" | "square") ?? "landscape");
     }
   }, [editingSession]);
 
@@ -711,6 +785,8 @@ export default function AdminPage() {
                     showDuration: sessionShowDuration,
                     boxColor: sessionBoxColor,
                     dotColor: sessionDotColor,
+                    sessionImage: sessionImage,
+                    sessionImageFormat: sessionImageFormat,
                   };
                   if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
                   else updateSession.mutate({ sessionId: editingSession.session.id, data });
@@ -791,6 +867,33 @@ export default function AdminPage() {
                   </div>
                   <ColorPicker label="Accent Color (border on regular cards · header on track cards)" value={sessionBoxColor} onChange={setSessionBoxColor} />
                   <ColorPicker label="Timeline Dot Color" value={sessionDotColor} onChange={setSessionDotColor} />
+                </div>
+
+                {/* --- Session Image --- */}
+                <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
+                  <p className="text-sm font-bold text-slate-700">Session Image</p>
+                  <SessionImageUploader value={sessionImage} onChange={setSessionImage} />
+                  {sessionImage && (
+                    <div>
+                      <label className="text-sm font-semibold text-slate-700 mb-2 block">Format</label>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setSessionImageFormat("landscape")}
+                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${sessionImageFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
+                        >
+                          Landscape (16:9)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setSessionImageFormat("square")}
+                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${sessionImageFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
+                        >
+                          Square (1:1)
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </form>
             </div>

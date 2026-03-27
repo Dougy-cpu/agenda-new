@@ -381,6 +381,10 @@ components:
           type: string
         dotColor:
           type: string
+        sessionImage:
+          type: string
+        sessionImageFormat:
+          type: string
         speakers:
           type: array
           items:
@@ -400,6 +404,8 @@ components:
         - showDuration
         - boxColor
         - dotColor
+        - sessionImage
+        - sessionImageFormat
         - speakers
 
     Day:
@@ -462,6 +468,10 @@ components:
         boxColor:
           type: string
         dotColor:
+          type: string
+        sessionImage:
+          type: string
+        sessionImageFormat:
           type: string
       required:
         - time

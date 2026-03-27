@@ -139,13 +139,19 @@ function SessionItem({
 
   return (
     <div
-      className={`rounded border transition-all duration-300 ${
+      className={`rounded border transition-all duration-300 overflow-hidden ${
         isBreak
           ? "border-stone-100 bg-stone-50/80"
           : `border-stone-200 bg-white shadow-sm hover:shadow-md`
       } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
       style={boxColor ? { borderColor: boxColor } : undefined}
     >
+      {/* Session image banner */}
+      {session.sessionImage && (
+        <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
+          <img src={session.sessionImage} alt="" className="w-full h-full object-cover" />
+        </div>
+      )}
       <button
         onClick={() => canExpand && setOpen((v) => !v)}
         className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
@@ -279,11 +285,11 @@ function TrackCard({ session }: { session: Session }) {
 
   return (
     <div
-      className={`rounded border border-stone-200 bg-white shadow-sm flex flex-col transition-all duration-300 hover:shadow-md ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+      className={`rounded border border-stone-200 bg-white shadow-sm flex flex-col transition-all duration-300 hover:shadow-md overflow-hidden ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
     >
       {/* Track header strip */}
       <div
-        className={`${headerColor ? "" : trackColor.header} rounded-t px-4 py-2.5 flex items-center gap-2`}
+        className={`${headerColor ? "" : trackColor.header} px-4 py-2.5 flex items-center gap-2`}
         style={headerColor ? { backgroundColor: headerColor } : undefined}
       >
         <div className="w-2 h-2 rounded-full bg-white/50" />
@@ -291,6 +297,13 @@ function TrackCard({ session }: { session: Session }) {
           {session.room}
         </span>
       </div>
+
+      {/* Session image */}
+      {session.sessionImage && (
+        <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
+          <img src={session.sessionImage} alt="" className="w-full h-full object-cover" />
+        </div>
+      )}
 
       <button
         onClick={() => canExpand && setOpen((v) => !v)}

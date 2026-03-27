@@ -41,7 +41,9 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS show_time boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS show_duration boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS box_color text NOT NULL DEFAULT '',
-      ADD COLUMN IF NOT EXISTS dot_color text NOT NULL DEFAULT '';
+      ADD COLUMN IF NOT EXISTS dot_color text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS session_image text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS session_image_format text NOT NULL DEFAULT 'landscape';
   `);
 }
 
