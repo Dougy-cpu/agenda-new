@@ -157,16 +157,6 @@
 
 /* ─── Agenda page: dynamic effects ──────────────────────────────────────── */
 
-/* 3. Timeline dot pulse ring */
-@keyframes agenda-dot-ring {
-  0%   { transform: scale(1);   opacity: 1; }
-  80%  { transform: scale(2.5); opacity: 0; }
-  100% { transform: scale(2.5); opacity: 0; }
-}
-.agenda-dot-ring {
-  animation: agenda-dot-ring 3s ease-out infinite;
-}
-
 /* 4. Card hover — lift + brand purple shadow */
 .agenda-card:hover {
   transform: translateY(-2px);
@@ -177,7 +167,6 @@
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .agenda-dot-ring   { animation: none !important; }
   .agenda-card:hover { transform: none !important; }
 }
 

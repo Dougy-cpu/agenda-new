@@ -190,10 +190,10 @@ function SessionItem({
         {showTimeCol && (
           <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
             <div className="relative">
-              {/* Pulse ring (Effect 3) — starts 4px outside the dot edge */}
+              {/* Pulse ring (Effect 3) — Tailwind animate-ping */}
               {!isBreak && (
                 <div
-                  className="absolute rounded-full agenda-dot-ring"
+                  className="absolute rounded-full animate-ping"
                   style={{
                     width: "20px",
                     height: "20px",
@@ -203,6 +203,7 @@ function SessionItem({
                     borderStyle: "solid",
                     borderColor: dotColor || "#8D2189",
                     pointerEvents: "none",
+                    animationDuration: "2s",
                   }}
                 />
               )}
