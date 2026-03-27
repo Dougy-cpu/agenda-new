@@ -608,12 +608,6 @@ export default function AgendaPage() {
             className="h-20 w-20 object-contain"
           />
         </div>
-        <h1
-          className="text-5xl sm:text-6xl font-black tracking-tight mb-4"
-          style={{ color: "#000000" }}
-        >
-          {conferenceInfo.name}
-        </h1>
       </header>
 
       {isLoading ? (
