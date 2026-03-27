@@ -157,18 +157,6 @@
 
 /* ─── Agenda page: dynamic effects ──────────────────────────────────────── */
 
-/* 2. Hero aurora — animated gradient that breathes across the header */
-@keyframes agenda-aurora-shift {
-  0%   { background-position: 0%   50%; }
-  33%  { background-position: 100% 50%; }
-  66%  { background-position: 50%  0%;  }
-  100% { background-position: 0%   50%; }
-}
-.agenda-hero-aurora {
-  background-size: 300% 300%;
-  animation: agenda-aurora-shift 14s ease-in-out infinite;
-}
-
 /* 3. Timeline dot pulse ring */
 @keyframes agenda-dot-ring {
   0%   { transform: scale(1);   opacity: 0.7; }
@@ -189,9 +177,8 @@
 
 /* Respect reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .agenda-hero-aurora { animation: none !important; }
-  .agenda-dot-ring    { animation: none !important; }
-  .agenda-card:hover  { transform: none !important; }
+  .agenda-dot-ring   { animation: none !important; }
+  .agenda-card:hover { transform: none !important; }
 }
 
 @layer base {

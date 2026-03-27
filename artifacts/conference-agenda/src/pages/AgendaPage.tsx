@@ -572,19 +572,13 @@ export default function AgendaPage() {
     >
       {/* Header */}
       <header className="relative pt-12 pb-12 px-4 text-center overflow-hidden">
-        {/* Animated hero background (Effect 2) — aurora gradient */}
-        <div className="absolute inset-0 pointer-events-none" aria-hidden>
-          <div
-            className="absolute inset-0 agenda-hero-aurora"
-            style={{
-              backgroundImage:
-                "radial-gradient(ellipse at 10% 30%, rgba(141,33,137,0.22) 0%, transparent 45%), " +
-                "radial-gradient(ellipse at 90% 70%, rgba(247,226,94,0.32) 0%, transparent 45%), " +
-                "radial-gradient(ellipse at 60% 10%, rgba(141,33,137,0.12) 0%, transparent 40%), " +
-                "linear-gradient(135deg, rgba(141,33,137,0.04) 0%, #FCFBFA 55%, rgba(247,226,94,0.06) 100%)",
-            }}
-          />
-        </div>
+        <div
+          className="absolute inset-0 -z-10"
+          style={{
+            background:
+              "linear-gradient(135deg, rgba(141,33,137,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)",
+          }}
+        />
         <div className="flex justify-center mb-6">
           <img
             src="/logo.webp"
