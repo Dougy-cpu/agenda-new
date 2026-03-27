@@ -149,8 +149,8 @@ function InViewWrapper({
   return (
     <div
       ref={ref}
-      className={visible ? "agenda-enter" : "opacity-0"}
-      style={visible ? { animationDelay: delay } : undefined}
+      className={visible ? "agenda-enter" : ""}
+      style={visible ? { animationDelay: delay } : { opacity: 0 }}
     >
       {children}
     </div>
@@ -233,8 +233,9 @@ function SessionItem({
                 <div
                   className="absolute inset-0 rounded-full agenda-dot-ring"
                   style={{
+                    borderWidth: "2px",
+                    borderStyle: "solid",
                     borderColor: dotColor || "#8D2189",
-                    border: "2px solid",
                   }}
                 />
               )}
@@ -609,49 +610,16 @@ export default function AgendaPage() {
     >
       {/* Header */}
       <header className="relative pt-12 pb-12 px-4 text-center overflow-hidden">
-        {/* Animated hero background (Effect 2) */}
-        <div className="absolute inset-0 -z-10 overflow-hidden pointer-events-none" aria-hidden>
+        {/* Animated hero background (Effect 2) — aurora gradient */}
+        <div className="absolute inset-0 pointer-events-none" aria-hidden>
           <div
-            className="absolute inset-0"
+            className="absolute inset-0 agenda-hero-aurora"
             style={{
-              background:
-                "linear-gradient(135deg, rgba(141,33,137,0.06) 0%, #FCFBFA 50%, rgba(247,226,94,0.08) 100%)",
-            }}
-          />
-          {/* Purple orb — top-left */}
-          <div
-            className="absolute agenda-orb-a rounded-full"
-            style={{
-              width: 640,
-              height: 640,
-              top: -220,
-              left: -140,
-              background:
-                "radial-gradient(circle, rgba(141,33,137,0.13) 0%, transparent 70%)",
-            }}
-          />
-          {/* Yellow orb — bottom-right */}
-          <div
-            className="absolute agenda-orb-b rounded-full"
-            style={{
-              width: 420,
-              height: 420,
-              bottom: -130,
-              right: -100,
-              background:
-                "radial-gradient(circle, rgba(247,226,94,0.22) 0%, transparent 70%)",
-            }}
-          />
-          {/* Small purple orb — mid-right */}
-          <div
-            className="absolute agenda-orb-c rounded-full"
-            style={{
-              width: 280,
-              height: 280,
-              top: "40%",
-              right: "8%",
-              background:
-                "radial-gradient(circle, rgba(141,33,137,0.09) 0%, transparent 70%)",
+              backgroundImage:
+                "radial-gradient(ellipse at 10% 30%, rgba(141,33,137,0.22) 0%, transparent 45%), " +
+                "radial-gradient(ellipse at 90% 70%, rgba(247,226,94,0.32) 0%, transparent 45%), " +
+                "radial-gradient(ellipse at 60% 10%, rgba(141,33,137,0.12) 0%, transparent 40%), " +
+                "linear-gradient(135deg, rgba(141,33,137,0.04) 0%, #FCFBFA 55%, rgba(247,226,94,0.06) 100%)",
             }}
           />
         </div>
@@ -749,7 +717,7 @@ export default function AgendaPage() {
             />
 
             {groups.map((group, i) => {
-              const delay = `${Math.min(i * 55, 380)}ms`;
+              const delay = `${Math.min(i * 40, 160)}ms`;
               return group.sessions.length > 1 ? (
                 <InViewWrapper key={group.time} delay={delay}>
                   <ParallelTrackGroup
