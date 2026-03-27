@@ -385,6 +385,10 @@ components:
           type: string
         sessionImageFormat:
           type: string
+        sessionImageSize:
+          type: string
+        sessionImageFit:
+          type: string
         speakers:
           type: array
           items:
@@ -406,6 +410,8 @@ components:
         - dotColor
         - sessionImage
         - sessionImageFormat
+        - sessionImageSize
+        - sessionImageFit
         - speakers
 
     Day:
@@ -472,6 +478,10 @@ components:
         sessionImage:
           type: string
         sessionImageFormat:
+          type: string
+        sessionImageSize:
+          type: string
+        sessionImageFit:
           type: string
       required:
         - time

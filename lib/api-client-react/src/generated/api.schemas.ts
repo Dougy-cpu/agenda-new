@@ -47,6 +47,8 @@ export interface Session {
   dotColor: string;
   sessionImage: string;
   sessionImageFormat: string;
+  sessionImageSize: string;
+  sessionImageFit: string;
   speakers: Speaker[];
 }
 
@@ -88,6 +90,8 @@ export interface CreateSessionInput {
   dotColor?: string;
   sessionImage?: string;
   sessionImageFormat?: string;
+  sessionImageSize?: string;
+  sessionImageFit?: string;
 }
 
 export interface CreateSpeakerInput {

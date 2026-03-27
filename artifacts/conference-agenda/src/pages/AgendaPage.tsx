@@ -103,7 +103,7 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
         <p className="font-semibold text-stone-900 leading-tight text-sm">
           {speaker.name}
         </p>
-        <p className="text-xs text-stone-500 mt-0.5 leading-tight">
+        <p className="text-stone-500 mt-0.5 text-[14px]">
           {speaker.jobTitle}
           {speaker.company ? (
             <> · <span className="font-bold text-stone-700">{speaker.company}</span></>
@@ -146,10 +146,10 @@ function SessionItem({
       } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
       style={boxColor ? { borderColor: boxColor } : undefined}
     >
-      {/* Session image banner */}
-      {session.sessionImage && (
+      {/* Session image — banner mode: full-width strip above content */}
+      {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={session.sessionImage} alt="" className="w-full h-full object-cover" />
+          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`} />
         </div>
       )}
       <button
@@ -236,6 +236,19 @@ function SessionItem({
           )}
         </div>
 
+        {/* Thumbnail (non-banner sizes) */}
+        {session.sessionImage && session.sessionImageSize !== "banner" && (
+          <div className={`flex-shrink-0 overflow-hidden rounded-md border border-stone-100 ${
+            session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+          } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-[130px]" : "w-[190px]"}`}>
+            <img
+              src={session.sessionImage}
+              alt=""
+              className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`}
+            />
+          </div>
+        )}
+
         {canExpand && (
           <div className="flex-shrink-0 pt-1.5">
             <div
@@ -298,10 +311,10 @@ function TrackCard({ session }: { session: Session }) {
         </span>
       </div>
 
-      {/* Session image */}
-      {session.sessionImage && (
+      {/* Session image — banner mode */}
+      {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={session.sessionImage} alt="" className="w-full h-full object-cover" />
+          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`} />
         </div>
       )}
 
@@ -311,7 +324,7 @@ function TrackCard({ session }: { session: Session }) {
         aria-expanded={open}
       >
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
             <SessionTypeBadge type={session.type} />
             {session.tags
               ?.filter((t) => !t.includes("Track"))
@@ -324,6 +337,18 @@ function TrackCard({ session }: { session: Session }) {
                 </span>
               ))}
           </div>
+          {/* Thumbnail (non-banner) — shown in the top-right of the button */}
+          {session.sessionImage && session.sessionImageSize !== "banner" && (
+            <div className={`flex-shrink-0 overflow-hidden rounded border border-stone-100 ${
+              session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+            } ${session.sessionImageSize === "small" ? "w-16" : session.sessionImageSize === "medium" ? "w-24" : "w-36"}`}>
+              <img
+                src={session.sessionImage}
+                alt=""
+                className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain bg-stone-50" : "object-cover"}`}
+              />
+            </div>
+          )}
           {canExpand && (
             <div
               className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "text-stone-300 hover:text-stone-500"}`}

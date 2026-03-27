@@ -392,7 +392,7 @@ function SortableSessionItem({
                 alt="Session"
                 className={`rounded border border-slate-200 object-cover ${session.sessionImageFormat === "square" ? "w-10 h-10" : "w-16 h-10"}`}
               />
-              <span className="text-xs text-slate-400">{session.sessionImageFormat === "square" ? "Square image" : "Landscape image"}</span>
+              <span className="text-xs text-slate-400 capitalize">{session.sessionImageSize ?? "small"} · {session.sessionImageFormat === "square" ? "square" : "landscape"}</span>
             </div>
           )}
 
@@ -472,6 +472,8 @@ export default function AdminPage() {
   const [sessionDotColor, setSessionDotColor] = useState("");
   const [sessionImage, setSessionImage] = useState("");
   const [sessionImageFormat, setSessionImageFormat] = useState<"landscape" | "square">("landscape");
+  const [sessionImageSize, setSessionImageSize] = useState<"small" | "medium" | "large" | "banner">("small");
+  const [sessionImageFit, setSessionImageFit] = useState<"cover" | "contain">("cover");
 
   useEffect(() => {
     if (editingSession) {
@@ -481,6 +483,8 @@ export default function AdminPage() {
       setSessionDotColor(editingSession.session?.dotColor ?? "");
       setSessionImage(editingSession.session?.sessionImage ?? "");
       setSessionImageFormat((editingSession.session?.sessionImageFormat as "landscape" | "square") ?? "landscape");
+      setSessionImageSize((editingSession.session?.sessionImageSize as "small" | "medium" | "large" | "banner") ?? "small");
+      setSessionImageFit((editingSession.session?.sessionImageFit as "cover" | "contain") ?? "cover");
     }
   }, [editingSession]);
 
@@ -787,6 +791,8 @@ export default function AdminPage() {
                     dotColor: sessionDotColor,
                     sessionImage: sessionImage,
                     sessionImageFormat: sessionImageFormat,
+                    sessionImageSize: sessionImageSize,
+                    sessionImageFit: sessionImageFit,
                   };
                   if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
                   else updateSession.mutate({ sessionId: editingSession.session.id, data });
@@ -874,25 +880,56 @@ export default function AdminPage() {
                   <p className="text-sm font-bold text-slate-700">Session Image</p>
                   <SessionImageUploader value={sessionImage} onChange={setSessionImage} />
                   {sessionImage && (
-                    <div>
-                      <label className="text-sm font-semibold text-slate-700 mb-2 block">Format</label>
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setSessionImageFormat("landscape")}
-                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${sessionImageFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
-                        >
-                          Landscape (16:9)
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSessionImageFormat("square")}
-                          className={`flex-1 py-2 px-3 rounded-lg text-sm font-medium border transition-colors ${sessionImageFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
-                        >
-                          Square (1:1)
-                        </button>
+                    <>
+                      {/* Size */}
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Size</label>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {(["small", "medium", "large", "banner"] as const).map(opt => (
+                            <button
+                              key={opt}
+                              type="button"
+                              onClick={() => setSessionImageSize(opt)}
+                              className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors capitalize ${sessionImageSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
+                            >
+                              {opt}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1.5">
+                          {sessionImageSize === "banner" ? "Full-width strip above the card content" : `Thumbnail shown inside the collapsed card (${sessionImageSize === "small" ? "80px" : sessionImageSize === "medium" ? "130px" : "190px"} wide)`}
+                        </p>
                       </div>
-                    </div>
+
+                      {/* Shape (aspect ratio) */}
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Shape</label>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => setSessionImageFormat("landscape")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                            Landscape (16:9)
+                          </button>
+                          <button type="button" onClick={() => setSessionImageFormat("square")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                            Square (1:1)
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Fit */}
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fit</label>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => setSessionImageFit("cover")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFit === "cover" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                            Cover (crop)
+                          </button>
+                          <button type="button" onClick={() => setSessionImageFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                            Contain (full)
+                          </button>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1.5">
+                          {sessionImageFit === "cover" ? "Fills the frame and crops the edges" : "Shows the whole image, may leave space"}
+                        </p>
+                      </div>
+                    </>
                   )}
                 </div>
               </form>

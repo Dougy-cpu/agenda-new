@@ -26,6 +26,8 @@ export const sessionsTable = pgTable("sessions", {
   dotColor: text("dot_color").notNull().default(""),
   sessionImage: text("session_image").notNull().default(""),
   sessionImageFormat: text("session_image_format").notNull().default("landscape"),
+  sessionImageSize: text("session_image_size").notNull().default("small"),
+  sessionImageFit: text("session_image_fit").notNull().default("cover"),
 });
 
 export const speakersTable = pgTable("speakers", {
