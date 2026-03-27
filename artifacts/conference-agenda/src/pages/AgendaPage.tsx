@@ -626,11 +626,6 @@ export default function AgendaPage() {
         >
           {conferenceInfo.tagline}
         </p>
-        {/* Yellow accent bar */}
-        <div
-          className="w-16 h-1 mx-auto mt-8 rounded-full"
-          style={{ backgroundColor: BRAND_YELLOW }}
-        />
       </header>
 
       {isLoading ? (
