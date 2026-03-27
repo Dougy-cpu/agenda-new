@@ -352,14 +352,12 @@ function TrackCard({ session }: { session: Session }) {
           {session.room}
         </span>
       </div>
-
       {/* Session image — banner mode */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
           <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`} />
         </div>
       )}
-
       <button
         onClick={() => canExpand && setOpen((v) => !v)}
         className={`flex-1 text-left p-4 flex flex-col gap-3 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
@@ -433,11 +431,10 @@ function TrackCard({ session }: { session: Session }) {
           </div>
         )}
       </button>
-
       {open && canExpand && (
         <div className="px-4 pb-4 border-t border-stone-100 pt-3 space-y-4 animate-in slide-in-from-top-2 duration-200 fade-in">
           {session.description && (
-            <p className="text-sm text-stone-600 leading-relaxed">
+            <p className="text-stone-600 text-[16px]">
               {session.description}
             </p>
           )}
