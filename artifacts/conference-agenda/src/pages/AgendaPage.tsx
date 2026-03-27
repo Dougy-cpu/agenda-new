@@ -626,21 +626,6 @@ export default function AgendaPage() {
         >
           {conferenceInfo.tagline}
         </p>
-        <div
-          className="flex flex-wrap items-center justify-center gap-4 mt-6 text-sm font-medium"
-          style={{ color: "#555" }}
-        >
-          <span className="flex items-center gap-2 bg-white px-4 py-2 rounded border border-stone-200 shadow-sm">
-            <Clock className="w-4 h-4" style={{ color: BRAND_PURPLE }} />
-            {conferenceInfo.dates}
-          </span>
-          {conferenceInfo.venue && (
-            <span className="flex items-center gap-2 bg-white px-4 py-2 rounded border border-stone-200 shadow-sm">
-              <MapPin className="w-4 h-4" style={{ color: BRAND_PURPLE }} />
-              {conferenceInfo.venue}
-            </span>
-          )}
-        </div>
         {/* Yellow accent bar */}
         <div
           className="w-16 h-1 mx-auto mt-8 rounded-full"
