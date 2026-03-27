@@ -329,7 +329,7 @@ function TrackCard({ session }: { session: Session }) {
         style={headerColor ? { backgroundColor: headerColor } : undefined}
       >
         <div className="w-2 h-2 rounded-full bg-white/50" />
-        <span className="text-xs font-bold text-white tracking-wide uppercase truncate">
+        <span className="text-xs font-bold text-white tracking-wide uppercase truncate" title={session.room}>
           {session.room}
         </span>
       </div>
