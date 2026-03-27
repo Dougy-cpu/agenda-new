@@ -204,7 +204,7 @@ function SessionItem({
                       `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`
                     }
                     alt={sp.name}
-                    className="w-7 h-7 rounded-full border-2 border-white object-cover bg-stone-100 shadow-sm"
+                    className="w-10 h-10 rounded-full border-2 border-white object-cover bg-stone-100 shadow-sm"
                   />
                 ))}
               </div>
