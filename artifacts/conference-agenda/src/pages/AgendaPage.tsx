@@ -483,7 +483,23 @@ function ParallelTrackGroup({
           </span>
         </div>
         <div className="flex-shrink-0 flex items-center">
-          <div className="w-3 h-3 rounded-full border-[3px] border-[#8D2189] bg-white shadow-sm" />
+          <div className="relative">
+            <div
+              className="absolute rounded-full animate-ping"
+              style={{
+                width: "20px",
+                height: "20px",
+                top: "-4px",
+                left: "-4px",
+                borderWidth: "2px",
+                borderStyle: "solid",
+                borderColor: "#8D2189",
+                pointerEvents: "none",
+                animationDuration: "2s",
+              }}
+            />
+            <div className="relative w-3 h-3 rounded-full border-[3px] border-[#8D2189] bg-white shadow-sm" />
+          </div>
         </div>
         {/* Thin rule extending to the right — ties the row into the timeline */}
         <div className="flex-1 h-px bg-stone-200" />
