@@ -894,29 +894,39 @@ export default function AdminPage() {
                         onChange={e => setTypeDraft(d => ({ ...d, iconEmoji: e.target.value }))}
                       />
                     </div>
-                    <div>
-                      <label className="block text-xs font-medium text-slate-500 mb-1">Icon Image (or leave blank for emoji)</label>
-                      <div className="flex gap-2">
-                        <input
-                          type="file"
-                          accept="image/*"
-                          onChange={async (e) => {
-                            const file = e.currentTarget.files?.[0];
-                            if (file) {
-                              const url = await uploadFile(file);
-                              setTypeDraft(d => ({ ...d, iconImage: url }));
-                            }
-                          }}
-                          className="flex-1"
-                        />
+                    <div className="col-span-2">
+                      <label className="block text-xs font-medium text-slate-500 mb-2">Icon Image (or leave blank for emoji)</label>
+                      <div className="flex gap-3">
+                        <div className="flex-1">
+                          <div className="flex gap-2">
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={async (e) => {
+                                const file = e.currentTarget.files?.[0];
+                                if (file) {
+                                  const url = await uploadFile(file);
+                                  setTypeDraft(d => ({ ...d, iconImage: url }));
+                                }
+                              }}
+                              className="flex-1"
+                            />
+                            {typeDraft.iconImage && (
+                              <button
+                                type="button"
+                                onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
+                                className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                              >
+                                Clear
+                              </button>
+                            )}
+                          </div>
+                        </div>
                         {typeDraft.iconImage && (
-                          <button
-                            type="button"
-                            onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
-                            className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                          >
-                            Clear
-                          </button>
+                          <div className="flex flex-col gap-1 items-center px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
+                            <span className="text-xs text-slate-400 font-medium">Preview</span>
+                            <img src={typeDraft.iconImage} alt="" className="w-6 h-6 object-contain" />
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1007,29 +1017,39 @@ export default function AdminPage() {
                             <label className="block text-xs font-medium text-slate-500 mb-1">Icon Emoji</label>
                             <input className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.iconEmoji} onChange={e => setTypeDraft(d => ({ ...d, iconEmoji: e.target.value }))} />
                           </div>
-                          <div>
-                            <label className="block text-xs font-medium text-slate-500 mb-1">Icon Image (or leave blank for emoji)</label>
-                            <div className="flex gap-2">
-                              <input
-                                type="file"
-                                accept="image/*"
-                                onChange={async (e) => {
-                                  const file = e.currentTarget.files?.[0];
-                                  if (file) {
-                                    const url = await uploadFile(file);
-                                    setTypeDraft(d => ({ ...d, iconImage: url }));
-                                  }
-                                }}
-                                className="flex-1"
-                              />
+                          <div className="col-span-2">
+                            <label className="block text-xs font-medium text-slate-500 mb-2">Icon Image (or leave blank for emoji)</label>
+                            <div className="flex gap-3">
+                              <div className="flex-1">
+                                <div className="flex gap-2">
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    onChange={async (e) => {
+                                      const file = e.currentTarget.files?.[0];
+                                      if (file) {
+                                        const url = await uploadFile(file);
+                                        setTypeDraft(d => ({ ...d, iconImage: url }));
+                                      }
+                                    }}
+                                    className="flex-1"
+                                  />
+                                  {typeDraft.iconImage && (
+                                    <button
+                                      type="button"
+                                      onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
+                                      className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                    >
+                                      Clear
+                                    </button>
+                                  )}
+                                </div>
+                              </div>
                               {typeDraft.iconImage && (
-                                <button
-                                  type="button"
-                                  onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
-                                  className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                >
-                                  Clear
-                                </button>
+                                <div className="flex flex-col gap-1 items-center px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
+                                  <span className="text-xs text-slate-400 font-medium">Preview</span>
+                                  <img src={typeDraft.iconImage} alt="" className="w-6 h-6 object-contain" />
+                                </div>
                               )}
                             </div>
                           </div>
