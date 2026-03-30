@@ -67,8 +67,8 @@ function SessionDescription({ text, bulletColor, className = "" }: { text: strin
       {bullets.length > 0 && (
         <ul className="space-y-1.5">
           {bullets.map((b, i) => (
-            <li key={i} className="flex items-start gap-2.5 text-stone-600">
-              <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: dotColor }} />
+            <li key={i} className="flex items-center gap-2.5 text-stone-600">
+              <span className="flex-shrink-0 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: dotColor }} />
               <span className="leading-relaxed">{b}</span>
             </li>
           ))}
