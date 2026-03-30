@@ -31,6 +31,8 @@ export const sessionsTable = pgTable("sessions", {
   cardBg: text("card_bg").notNull().default(""),
   titleColor: text("title_color").notNull().default(""),
   textColor: text("text_color").notNull().default(""),
+  bulletColor: text("bullet_color").notNull().default(""),
+  tagStyles: jsonb("tag_styles").$type<{ tag: string; textColor?: string; bgColor?: string; borderColor?: string; image?: string }[]>().notNull().default([]),
 });
 
 export const speakersTable = pgTable("speakers", {

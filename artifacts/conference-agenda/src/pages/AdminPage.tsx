@@ -17,13 +17,13 @@ import {
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
-  Calendar, LayoutDashboard, Plus, Settings, 
+  Calendar, LayoutDashboard, Plus,
   ExternalLink, Edit2, Trash2, GripVertical, 
-  Users, ChevronRight, X, Loader2, Save
+  Users, ChevronRight, X, Loader2, Save, Palette
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { Day, Session, Speaker, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType } from "@workspace/api-client-react/src/generated/api.schemas";
 import { 
   DndContext, closestCenter, KeyboardSensor, PointerSensor, 
   useSensor, useSensors, DragEndEvent 
@@ -287,6 +287,47 @@ function SessionImageUploader({ value, onChange }: { value: string; onChange: (u
   );
 }
 
+// --- Tag Icon Uploader (compact) ---
+function TagIconUploader({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const { uploadFile, isUploading } = useUpload({
+    onSuccess: (res) => { onChange(`/api/storage${res.objectPath}`); },
+  });
+  const handleFile = async (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    await uploadFile(file);
+  };
+  return (
+    <div className="flex items-center gap-2">
+      {value ? (
+        <div className="relative flex-shrink-0">
+          <img src={value} alt="" className="w-8 h-8 rounded border border-slate-200 object-contain bg-slate-50" />
+          <button type="button" onClick={() => onChange("")} className="absolute -top-1 -right-1 bg-white border border-slate-200 rounded-full p-0.5 shadow-sm text-slate-400 hover:text-red-500">
+            <X className="w-2.5 h-2.5" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => fileInputRef.current?.click()}
+          disabled={isUploading}
+          className="w-8 h-8 rounded border-2 border-dashed border-slate-200 flex items-center justify-center text-slate-400 hover:border-slate-400 transition-colors flex-shrink-0 text-xs"
+        >
+          {isUploading ? "…" : "+"}
+        </button>
+      )}
+      <input
+        type="text"
+        placeholder="or paste image URL…"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="flex-1 min-w-0 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+      />
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+    </div>
+  );
+}
+
 // --- Color Picker ---
 const COLOR_PRESETS = [
   { label: "Brand Red", value: "#E74F3E" },
@@ -438,12 +479,14 @@ function SortableSessionItem({
   session, 
   onEdit, 
   onDelete, 
-  onManageSpeakers 
+  onManageSpeakers,
+  onStyleSession,
 }: { 
   session: Session, 
   onEdit: () => void, 
   onDelete: () => void, 
-  onManageSpeakers: () => void 
+  onManageSpeakers: () => void,
+  onStyleSession: () => void,
 }) {
   const {
     attributes, listeners, setNodeRef, transform, transition, isDragging
@@ -582,10 +625,16 @@ function SortableSessionItem({
               <Trash2 className="w-4 h-4" />
             </Button>
           </div>
-          <Button variant="outline" size="sm" onClick={onManageSpeakers} className="h-7 text-xs font-medium text-slate-600 hover:text-primary hover:border-primary gap-1">
-            <Users className="w-3 h-3" />
-            Speakers
-          </Button>
+          <div className="flex gap-1">
+            <Button variant="outline" size="sm" onClick={onManageSpeakers} className="h-7 text-xs font-medium text-slate-600 hover:text-primary hover:border-primary gap-1">
+              <Users className="w-3 h-3" />
+              Speakers
+            </Button>
+            <Button variant="outline" size="sm" onClick={onStyleSession} className="h-7 text-xs font-medium text-slate-600 hover:text-violet-600 hover:border-violet-400 gap-1">
+              <Palette className="w-3 h-3" />
+              Style
+            </Button>
+          </div>
         </div>
       </div>
     </div>
@@ -603,34 +652,45 @@ export default function AdminPage() {
   const [managingSpeakersFor, setManagingSpeakersFor] = useState<Session | null>(null);
   const [editingSpeaker, setEditingSpeaker] = useState<{ sessionId: number, speaker?: Speaker } | null>(null);
 
-  // Session display option state (reset when editing session changes)
-  const [sessionShowTime, setSessionShowTime] = useState(true);
-  const [sessionShowDuration, setSessionShowDuration] = useState(true);
-  const [sessionBoxColor, setSessionBoxColor] = useState("");
-  const [sessionDotColor, setSessionDotColor] = useState("");
-  const [sessionImage, setSessionImage] = useState("");
-  const [sessionImageFormat, setSessionImageFormat] = useState<"landscape" | "square">("landscape");
-  const [sessionImageSize, setSessionImageSize] = useState<"small" | "medium" | "large" | "banner">("small");
-  const [sessionImageFit, setSessionImageFit] = useState<"cover" | "contain">("cover");
-  const [sessionCardBg, setSessionCardBg] = useState("");
-  const [sessionTitleColor, setSessionTitleColor] = useState("");
-  const [sessionTextColor, setSessionTextColor] = useState("");
+  // Style sheet state
+  const [stylingSession, setStylingSession] = useState<Session | null>(null);
+  const [styleShowTime, setStyleShowTime] = useState(true);
+  const [styleShowDuration, setStyleShowDuration] = useState(true);
+  const [styleBoxColor, setStyleBoxColor] = useState("");
+  const [styleDotColor, setStyleDotColor] = useState("");
+  const [styleImage, setStyleImage] = useState("");
+  const [styleImageFormat, setStyleImageFormat] = useState<"landscape" | "square">("landscape");
+  const [styleImageSize, setStyleImageSize] = useState<"small" | "medium" | "large" | "banner">("small");
+  const [styleImageFit, setStyleImageFit] = useState<"cover" | "contain">("cover");
+  const [styleCardBg, setStyleCardBg] = useState("");
+  const [styleTitleColor, setStyleTitleColor] = useState("");
+  const [styleTextColor, setStyleTextColor] = useState("");
+  const [styleBulletColor, setStyleBulletColor] = useState("");
+  const [styleTagStyles, setStyleTagStyles] = useState<{ tag: string; textColor: string; bgColor: string; image: string }[]>([]);
 
   useEffect(() => {
-    if (editingSession) {
-      setSessionShowTime(editingSession.session?.showTime ?? true);
-      setSessionShowDuration(editingSession.session?.showDuration ?? true);
-      setSessionBoxColor(editingSession.session?.boxColor ?? "");
-      setSessionDotColor(editingSession.session?.dotColor ?? "");
-      setSessionImage(editingSession.session?.sessionImage ?? "");
-      setSessionImageFormat((editingSession.session?.sessionImageFormat as "landscape" | "square") ?? "landscape");
-      setSessionImageSize((editingSession.session?.sessionImageSize as "small" | "medium" | "large" | "banner") ?? "small");
-      setSessionImageFit((editingSession.session?.sessionImageFit as "cover" | "contain") ?? "cover");
-      setSessionCardBg(editingSession.session?.cardBg ?? "");
-      setSessionTitleColor(editingSession.session?.titleColor ?? "");
-      setSessionTextColor(editingSession.session?.textColor ?? "");
+    if (stylingSession) {
+      setStyleShowTime(stylingSession.showTime ?? true);
+      setStyleShowDuration(stylingSession.showDuration ?? true);
+      setStyleBoxColor(stylingSession.boxColor ?? "");
+      setStyleDotColor(stylingSession.dotColor ?? "");
+      setStyleImage(stylingSession.sessionImage ?? "");
+      setStyleImageFormat((stylingSession.sessionImageFormat as "landscape" | "square") ?? "landscape");
+      setStyleImageSize((stylingSession.sessionImageSize as "small" | "medium" | "large" | "banner") ?? "small");
+      setStyleImageFit((stylingSession.sessionImageFit as "cover" | "contain") ?? "cover");
+      setStyleCardBg(stylingSession.cardBg ?? "");
+      setStyleTitleColor(stylingSession.titleColor ?? "");
+      setStyleTextColor(stylingSession.textColor ?? "");
+      setStyleBulletColor(stylingSession.bulletColor ?? "");
+      const existing = stylingSession.tagStyles ?? [];
+      setStyleTagStyles(
+        (stylingSession.tags ?? []).map(tag => {
+          const s = existing.find((x: TagStyle) => x.tag === tag);
+          return { tag, textColor: s?.textColor ?? "", bgColor: s?.bgColor ?? "", image: s?.image ?? "" };
+        })
+      );
     }
-  }, [editingSession]);
+  }, [stylingSession]);
 
   // Mutations
   const createDay = useCreateDay({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingDay(null); } }});
@@ -844,9 +904,10 @@ export default function AdminPage() {
                               <SortableSessionItem 
                                 key={session.id} 
                                 session={session} 
-                                onEdit={() => setEditingSession({ dayId: activeDay.id, session })}
+                                onEdit={() => { setStylingSession(null); setEditingSession({ dayId: activeDay.id, session }); }}
                                 onDelete={() => confirm('Are you sure you want to delete this session?') && deleteSession.mutate({ sessionId: session.id })}
                                 onManageSpeakers={() => setManagingSpeakersFor(session)}
+                                onStyleSession={() => { setEditingSession(null); setStylingSession(session); }}
                               />
                             ))}
                           </div>
@@ -929,17 +990,19 @@ export default function AdminPage() {
                     room: fd.get('room') as string,
                     description: fd.get('description') as string,
                     tags: (fd.get('tags') as string).split(',').map(s => s.trim()).filter(Boolean),
-                    showTime: sessionShowTime,
-                    showDuration: sessionShowDuration,
-                    boxColor: sessionBoxColor,
-                    dotColor: sessionDotColor,
-                    sessionImage: sessionImage,
-                    sessionImageFormat: sessionImageFormat,
-                    sessionImageSize: sessionImageSize,
-                    sessionImageFit: sessionImageFit,
-                    cardBg: sessionCardBg,
-                    titleColor: sessionTitleColor,
-                    textColor: sessionTextColor,
+                    showTime: editingSession.session?.showTime ?? true,
+                    showDuration: editingSession.session?.showDuration ?? true,
+                    boxColor: editingSession.session?.boxColor ?? "",
+                    dotColor: editingSession.session?.dotColor ?? "",
+                    sessionImage: editingSession.session?.sessionImage ?? "",
+                    sessionImageFormat: editingSession.session?.sessionImageFormat ?? "landscape",
+                    sessionImageSize: editingSession.session?.sessionImageSize ?? "small",
+                    sessionImageFit: editingSession.session?.sessionImageFit ?? "cover",
+                    cardBg: editingSession.session?.cardBg ?? "",
+                    titleColor: editingSession.session?.titleColor ?? "",
+                    textColor: editingSession.session?.textColor ?? "",
+                    bulletColor: editingSession.session?.bulletColor ?? "",
+                    tagStyles: editingSession.session?.tagStyles ?? [],
                   };
                   if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
                   else updateSession.mutate({ sessionId: editingSession.session.id, data });
@@ -989,99 +1052,6 @@ export default function AdminPage() {
                   <textarea name="description" rows={5} defaultValue={editingSession.session?.description} className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none" />
                 </div>
 
-                {/* --- Display Options --- */}
-                <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
-                  <p className="text-sm font-bold text-slate-700">Display Options</p>
-                  <div className="flex items-center gap-6">
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={sessionShowTime}
-                        onClick={() => setSessionShowTime(v => !v)}
-                        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${sessionShowTime ? "bg-primary" : "bg-slate-300"}`}
-                      >
-                        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${sessionShowTime ? "translate-x-4.5" : "translate-x-0.5"}`} />
-                      </button>
-                      <span className="text-sm text-slate-600">Show Time</span>
-                    </label>
-                    <label className="flex items-center gap-2 cursor-pointer select-none">
-                      <button
-                        type="button"
-                        role="switch"
-                        aria-checked={sessionShowDuration}
-                        onClick={() => setSessionShowDuration(v => !v)}
-                        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${sessionShowDuration ? "bg-primary" : "bg-slate-300"}`}
-                      >
-                        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${sessionShowDuration ? "translate-x-4.5" : "translate-x-0.5"}`} />
-                      </button>
-                      <span className="text-sm text-slate-600">Show Duration</span>
-                    </label>
-                  </div>
-                  <ColorPicker label="Card Background" value={sessionCardBg} onChange={setSessionCardBg} />
-                  <ColorPicker label="Title Text Color" value={sessionTitleColor} onChange={setSessionTitleColor} />
-                  <ColorPicker label="Secondary Text Color (time, room, duration)" value={sessionTextColor} onChange={setSessionTextColor} />
-                  <ColorPicker label="Accent Color (border on regular cards · header on track cards)" value={sessionBoxColor} onChange={setSessionBoxColor} />
-                  <ColorPicker label="Timeline Dot Color" value={sessionDotColor} onChange={setSessionDotColor} />
-                </div>
-
-                {/* --- Session Image --- */}
-                <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
-                  <p className="text-sm font-bold text-slate-700">Session Image</p>
-                  <SessionImageUploader value={sessionImage} onChange={setSessionImage} />
-                  {sessionImage && (
-                    <>
-                      {/* Size */}
-                      <div>
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Size</label>
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {(["small", "medium", "large", "banner"] as const).map(opt => (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() => setSessionImageSize(opt)}
-                              className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors capitalize ${sessionImageSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
-                            >
-                              {opt}
-                            </button>
-                          ))}
-                        </div>
-                        <p className="text-xs text-slate-400 mt-1.5">
-                          {sessionImageSize === "banner" ? "Full-width strip above the card content" : `Thumbnail shown inside the collapsed card (${sessionImageSize === "small" ? "80px" : sessionImageSize === "medium" ? "130px" : "190px"} wide)`}
-                        </p>
-                      </div>
-
-                      {/* Shape (aspect ratio) */}
-                      <div>
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Shape</label>
-                        <div className="flex gap-2">
-                          <button type="button" onClick={() => setSessionImageFormat("landscape")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                            Landscape (16:9)
-                          </button>
-                          <button type="button" onClick={() => setSessionImageFormat("square")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                            Square (1:1)
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Fit */}
-                      <div>
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fit</label>
-                        <div className="flex gap-2">
-                          <button type="button" onClick={() => setSessionImageFit("cover")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFit === "cover" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                            Cover (crop)
-                          </button>
-                          <button type="button" onClick={() => setSessionImageFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${sessionImageFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                            Contain (full)
-                          </button>
-                        </div>
-                        <p className="text-xs text-slate-400 mt-1.5">
-                          {sessionImageFit === "cover" ? "Fills the frame and crops the edges" : "Shows the whole image, may leave space"}
-                        </p>
-                      </div>
-                    </>
-                  )}
-                </div>
               </form>
             </div>
             
@@ -1090,6 +1060,169 @@ export default function AdminPage() {
               <Button type="submit" form="session-form" disabled={createSession.isPending || updateSession.isPending} className="gap-2">
                 <Save className="w-4 h-4" />
                 {createSession.isPending || updateSession.isPending ? 'Saving...' : 'Save Session'}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Style Sheet (Slide-out) */}
+      {stylingSession && (
+        <>
+          <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 animate-in fade-in" onClick={() => setStylingSession(null)} />
+          <div className="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-300">
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-violet-50/60">
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">Display &amp; Style</h3>
+                <p className="text-sm text-slate-500 truncate max-w-[280px] mt-0.5">{stylingSession.title}</p>
+              </div>
+              <button onClick={() => setStylingSession(null)} className="p-2 bg-white rounded-full text-slate-400 shadow-sm hover:text-slate-600 border border-slate-200"><X className="w-4 h-4" /></button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {/* Visibility toggles */}
+              <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/60">
+                <p className="text-sm font-bold text-slate-700">Visibility</p>
+                <div className="flex items-center gap-6">
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={styleShowTime}
+                      onClick={() => setStyleShowTime(v => !v)}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${styleShowTime ? "bg-primary" : "bg-slate-300"}`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${styleShowTime ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                    </button>
+                    <span className="text-sm text-slate-600">Show Time</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={styleShowDuration}
+                      onClick={() => setStyleShowDuration(v => !v)}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${styleShowDuration ? "bg-primary" : "bg-slate-300"}`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${styleShowDuration ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                    </button>
+                    <span className="text-sm text-slate-600">Show Duration</span>
+                  </label>
+                </div>
+              </div>
+
+              {/* Colours */}
+              <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
+                <p className="text-sm font-bold text-slate-700">Colours</p>
+                <ColorPicker label="Card Background" value={styleCardBg} onChange={setStyleCardBg} />
+                <ColorPicker label="Title Text Color" value={styleTitleColor} onChange={setStyleTitleColor} />
+                <ColorPicker label="Secondary Text Color" value={styleTextColor} onChange={setStyleTextColor} />
+                <ColorPicker label="Accent Color (card border / track header)" value={styleBoxColor} onChange={setStyleBoxColor} />
+                <ColorPicker label="Timeline Dot Color" value={styleDotColor} onChange={setStyleDotColor} />
+                <ColorPicker label="Bullet Point Color" value={styleBulletColor} onChange={setStyleBulletColor} />
+              </div>
+
+              {/* Session Image */}
+              <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
+                <p className="text-sm font-bold text-slate-700">Session Image</p>
+                <SessionImageUploader value={styleImage} onChange={setStyleImage} />
+                {styleImage && (
+                  <>
+                    <div>
+                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Size</label>
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {(["small", "medium", "large", "banner"] as const).map(opt => (
+                          <button key={opt} type="button" onClick={() => setStyleImageSize(opt)}
+                            className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors capitalize ${styleImageSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                      <p className="text-xs text-slate-400 mt-1.5">
+                        {styleImageSize === "banner" ? "Full-width strip above card content" : `Thumbnail in collapsed card (${styleImageSize === "small" ? "80px" : styleImageSize === "medium" ? "130px" : "190px"} wide)`}
+                      </p>
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Shape</label>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => setStyleImageFormat("landscape")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Landscape (16:9)</button>
+                        <button type="button" onClick={() => setStyleImageFormat("square")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Square (1:1)</button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fit</label>
+                      <div className="flex gap-2">
+                        <button type="button" onClick={() => setStyleImageFit("cover")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFit === "cover" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Cover (crop)</button>
+                        <button type="button" onClick={() => setStyleImageFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Contain (full)</button>
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              {/* Tag Styles */}
+              {(stylingSession.tags?.length ?? 0) > 0 && (
+                <div className="border border-slate-200 rounded-xl p-4 space-y-5 bg-slate-50/60">
+                  <p className="text-sm font-bold text-slate-700">Tag Styles</p>
+                  {styleTagStyles.map((ts, i) => (
+                    <div key={ts.tag} className="space-y-2.5">
+                      <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">{ts.tag}</p>
+                      <div className="grid grid-cols-2 gap-3">
+                        <ColorPicker label="Text" value={ts.textColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, textColor: val } : s))} />
+                        <ColorPicker label="Background" value={ts.bgColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, bgColor: val } : s))} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-500 mb-1.5">Icon / Image</p>
+                        <TagIconUploader value={ts.image} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, image: val } : s))} />
+                      </div>
+                      {i < styleTagStyles.length - 1 && <div className="border-b border-slate-100 pt-1" />}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="p-5 border-t border-slate-200 bg-slate-50 flex gap-3 justify-end">
+              <Button type="button" variant="outline" onClick={() => setStylingSession(null)}>Cancel</Button>
+              <Button
+                type="button"
+                disabled={updateSession.isPending}
+                className="gap-2"
+                onClick={() => {
+                  updateSession.mutate({
+                    sessionId: stylingSession.id,
+                    data: {
+                      title: stylingSession.title,
+                      time: stylingSession.time,
+                      duration: stylingSession.duration,
+                      type: stylingSession.type as SessionType,
+                      room: stylingSession.room,
+                      description: stylingSession.description,
+                      tags: stylingSession.tags,
+                      showTime: styleShowTime,
+                      showDuration: styleShowDuration,
+                      boxColor: styleBoxColor,
+                      dotColor: styleDotColor,
+                      sessionImage: styleImage,
+                      sessionImageFormat: styleImageFormat,
+                      sessionImageSize: styleImageSize,
+                      sessionImageFit: styleImageFit,
+                      cardBg: styleCardBg,
+                      titleColor: styleTitleColor,
+                      textColor: styleTextColor,
+                      bulletColor: styleBulletColor,
+                      tagStyles: styleTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.image),
+                    }
+                  }, {
+                    onSuccess: () => {
+                      queryClient.invalidateQueries({ queryKey: ['/api/days'] });
+                      setStylingSession(null);
+                    }
+                  });
+                }}
+              >
+                <Save className="w-4 h-4" />
+                {updateSession.isPending ? 'Saving...' : 'Save Style'}
               </Button>
             </div>
           </div>

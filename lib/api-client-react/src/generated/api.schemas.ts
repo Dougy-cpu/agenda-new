@@ -21,6 +21,14 @@ export interface Speaker {
   sortOrder: number;
 }
 
+export interface TagStyle {
+  tag: string;
+  textColor?: string;
+  bgColor?: string;
+  borderColor?: string;
+  image?: string;
+}
+
 export type SessionType = (typeof SessionType)[keyof typeof SessionType];
 
 export const SessionType = {
@@ -53,6 +61,8 @@ export interface Session {
   cardBg: string;
   titleColor: string;
   textColor: string;
+  bulletColor: string;
+  tagStyles: TagStyle[];
   speakers: Speaker[];
 }
 
@@ -99,6 +109,8 @@ export interface CreateSessionInput {
   cardBg?: string;
   titleColor?: string;
   textColor?: string;
+  bulletColor?: string;
+  tagStyles?: TagStyle[];
 }
 
 export interface CreateSpeakerInput {

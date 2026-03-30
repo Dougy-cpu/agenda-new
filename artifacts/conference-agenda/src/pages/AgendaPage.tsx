@@ -15,11 +15,16 @@ import {
 import type {
   Session,
   Day,
+  TagStyle,
 } from "@workspace/api-client-react/src/generated/api.schemas";
 
 // Brand colours
 const BRAND_RED = "#E74F3E";
 const BRAND_YELLOW = "#F7E25E";
+
+function getTagStyle(tag: string, tagStyles?: TagStyle[]) {
+  return tagStyles?.find((s) => s.tag === tag);
+}
 
 const SESSION_TYPE_STYLES: Record<
   string,
@@ -91,10 +96,11 @@ function SessionTypeBadge({ type }: { type: Session["type"] }) {
   );
 }
 
-function SessionDescription({ text, className = "" }: { text: string; className?: string }) {
+function SessionDescription({ text, bulletColor, className = "" }: { text: string; bulletColor?: string; className?: string }) {
   const parts = text.split(" | ").map((p) => p.trim()).filter(Boolean);
   const intro = parts[0]?.startsWith("•") ? null : parts[0];
   const bullets = parts.filter((p) => p.startsWith("•")).map((p) => p.replace(/^•\s*/, ""));
+  const dotColor = bulletColor || "#E74F3E";
 
   return (
     <div className={`space-y-3 ${className}`}>
@@ -105,7 +111,7 @@ function SessionDescription({ text, className = "" }: { text: string; className?
         <ul className="space-y-1.5">
           {bullets.map((b, i) => (
             <li key={i} className="flex items-start gap-2.5 text-stone-600">
-              <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-[#E74F3E]" />
+              <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full" style={{ backgroundColor: dotColor }} />
               <span className="leading-relaxed">{b}</span>
             </li>
           ))}
@@ -263,14 +269,23 @@ function SessionItem({
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <SessionTypeBadge type={session.type} />
-            {session.tags?.map((tag) => (
-              <span
-                key={tag}
-                className="text-sm px-2.5 py-0.5 rounded bg-stone-100 text-stone-600 font-medium border border-stone-200"
-              >
-                {tag}
-              </span>
-            ))}
+            {session.tags?.map((tag) => {
+              const ts = getTagStyle(tag, session.tagStyles);
+              return (
+                <span
+                  key={tag}
+                  className="text-sm px-2.5 py-0.5 rounded font-medium border inline-flex items-center gap-1.5"
+                  style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
+                    backgroundColor: ts.bgColor || "#f5f5f4",
+                    color: ts.textColor || "#57534e",
+                    borderColor: ts.borderColor || ts.bgColor || "#d6d3d1",
+                  } : { backgroundColor: "#f5f5f4", color: "#57534e", borderColor: "#d6d3d1" }}
+                >
+                  {ts?.image && <img src={ts.image} alt="" className="w-3.5 h-3.5 object-contain rounded-sm flex-shrink-0" />}
+                  {tag}
+                </span>
+              );
+            })}
           </div>
           <h3
             className="font-bold text-stone-900 text-[20px]"
@@ -342,7 +357,7 @@ function SessionItem({
           className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
         >
           {session.description && (
-            <SessionDescription text={session.description} className="text-[17px]" />
+            <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[17px]" />
           )}
           {hasSpeakers && (
             <div className="pt-1">
@@ -404,14 +419,23 @@ function TrackCard({ session }: { session: Session }) {
             <SessionTypeBadge type={session.type} />
             {session.tags
               ?.filter((t) => !t.includes("Track"))
-              .map((tag) => (
-                <span
-                  key={tag}
-                  className="text-sm px-2 py-0.5 rounded bg-stone-100 text-stone-600 font-medium border border-stone-200"
-                >
-                  {tag}
-                </span>
-              ))}
+              .map((tag) => {
+                const ts = getTagStyle(tag, session.tagStyles);
+                return (
+                  <span
+                    key={tag}
+                    className="text-sm px-2 py-0.5 rounded font-medium border inline-flex items-center gap-1.5"
+                    style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
+                      backgroundColor: ts.bgColor || "#f5f5f4",
+                      color: ts.textColor || "#57534e",
+                      borderColor: ts.borderColor || ts.bgColor || "#d6d3d1",
+                    } : { backgroundColor: "#f5f5f4", color: "#57534e", borderColor: "#d6d3d1" }}
+                  >
+                    {ts?.image && <img src={ts.image} alt="" className="w-3.5 h-3.5 object-contain rounded-sm flex-shrink-0" />}
+                    {tag}
+                  </span>
+                );
+              })}
           </div>
           {/* Thumbnail (non-banner) — shown in the top-right of the button */}
           {session.sessionImage && session.sessionImageSize !== "banner" && (
@@ -470,7 +494,7 @@ function TrackCard({ session }: { session: Session }) {
       {open && canExpand && (
         <div className="px-4 pb-4 border-t border-stone-100 pt-3 space-y-4 animate-in slide-in-from-top-2 duration-200 fade-in">
           {session.description && (
-            <SessionDescription text={session.description} className="text-[16px]" />
+            <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[16px]" />
           )}
           {hasSpeakers && (
             <div>
