@@ -97,7 +97,7 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
           `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=8D2189&fontFamily=Arial`
         }
         alt={speaker.name}
-        className="w-16 h-16 rounded-full object-cover flex-shrink-0 self-start border-2 border-stone-100 shadow-sm bg-stone-100"
+        className="w-16 h-16 rounded-full object-cover flex-shrink-0 self-start border-2 border-stone-100 shadow-sm bg-stone-100 mt-[20px] mb-[20px]"
       />
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-stone-900 leading-tight text-base">
