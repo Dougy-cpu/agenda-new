@@ -23,7 +23,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { 
   Calendar, LayoutDashboard, Plus,
   ExternalLink, Edit2, Trash2, GripVertical, 
-  Users, ChevronRight, X, Loader2, Save, Palette, Layers
+  Users, X, Loader2, Save, Palette, Layers
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -696,6 +696,14 @@ export default function AdminPage() {
     }
   }, [stylingSession]);
 
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setManagingSpeakersFor(null);
+    };
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
+
   // Mutations
   const createDay = useCreateDay({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingDay(null); } }});
   const updateDay = useUpdateDay({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingDay(null); } }});
@@ -1011,63 +1019,6 @@ export default function AdminPage() {
               </div>
             </div>
           </div>
-        ) : managingSpeakersFor ? (
-          // --- Speakers View ---
-          <div className="flex-1 overflow-y-auto p-8 animate-in slide-in-from-right-4 duration-300">
-            <div className="max-w-4xl mx-auto">
-              <button 
-                onClick={() => setManagingSpeakersFor(null)}
-                className="flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-slate-900 mb-6 transition-colors"
-              >
-                <ChevronRight className="w-4 h-4 rotate-180" />
-                Back to Sessions
-              </button>
-              
-              <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8">
-                <div className="flex items-start justify-between mb-8 pb-6 border-b border-slate-100">
-                  <div>
-                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Manage Speakers</h2>
-                    <p className="text-slate-500 mt-1">For session: <span className="font-semibold text-slate-700">{managingSpeakersFor.title}</span></p>
-                  </div>
-                  <Button onClick={() => setEditingSpeaker({ sessionId: managingSpeakersFor.id })} className="gap-2">
-                    <Plus className="w-4 h-4" /> Add Speaker
-                  </Button>
-                </div>
-
-                <div className="space-y-4">
-                  {managingSpeakersFor.speakers?.length === 0 ? (
-                    <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
-                      <Users className="w-8 h-8 text-slate-400 mx-auto mb-3" />
-                      <p className="text-slate-500 font-medium">No speakers added yet.</p>
-                    </div>
-                  ) : (
-                    managingSpeakersFor.speakers?.map(speaker => (
-                      <div key={speaker.id} className="flex items-start gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-white transition-colors group">
-                        <img 
-                          src={speaker.photo || "https://api.dicebear.com/9.x/avataaars/svg?seed=placeholder"} 
-                          alt={speaker.name} 
-                          className="w-12 h-12 rounded-full object-cover border border-slate-200"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-bold text-slate-900">{speaker.name}</h4>
-                          <p className="text-sm text-slate-500">{speaker.jobTitle} · {speaker.company}</p>
-                          {speaker.bio && <p className="text-sm text-slate-600 mt-2 line-clamp-2">{speaker.bio}</p>}
-                        </div>
-                        <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
-                          <Button variant="ghost" size="icon" onClick={() => setEditingSpeaker({ sessionId: managingSpeakersFor.id, speaker })} className="text-slate-400 hover:text-primary">
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" onClick={() => confirm('Delete speaker?') && deleteSpeaker.mutate({ speakerId: speaker.id })} className="text-slate-400 hover:text-destructive">
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
         ) : (
           // --- Sessions View ---
           <div className="flex-1 overflow-y-auto p-8 animate-in fade-in duration-300">
@@ -1124,6 +1075,73 @@ export default function AdminPage() {
           </div>
         )}
       </main>
+
+      {/* --- Speakers Side Drawer --- */}
+      {managingSpeakersFor && (
+        <>
+          {/* Backdrop */}
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-40 animate-in fade-in duration-200"
+            onClick={() => setManagingSpeakersFor(null)}
+          />
+          {/* Drawer panel */}
+          <div className="fixed inset-y-0 right-0 w-full max-w-lg bg-white shadow-2xl z-50 flex flex-col animate-in slide-in-from-right duration-300">
+            {/* Drawer header */}
+            <div className="flex items-start justify-between px-6 py-5 border-b border-slate-100">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900 tracking-tight">Manage Speakers</h2>
+                <p className="text-slate-500 text-sm mt-0.5">
+                  For session: <span className="font-semibold text-slate-700">{managingSpeakersFor.title}</span>
+                </p>
+              </div>
+              <div className="flex items-center gap-2 ml-4 flex-shrink-0">
+                <Button onClick={() => setEditingSpeaker({ sessionId: managingSpeakersFor.id })} className="gap-2">
+                  <Plus className="w-4 h-4" /> Add Speaker
+                </Button>
+                <button
+                  onClick={() => setManagingSpeakersFor(null)}
+                  className="text-slate-400 hover:text-slate-600 transition-colors p-1"
+                  aria-label="Close"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+            </div>
+            {/* Drawer body */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {managingSpeakersFor.speakers?.length === 0 ? (
+                <div className="text-center py-12 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+                  <Users className="w-8 h-8 text-slate-400 mx-auto mb-3" />
+                  <p className="text-slate-500 font-medium">No speakers added yet.</p>
+                </div>
+              ) : (
+                managingSpeakersFor.speakers?.map(speaker => (
+                  <div key={speaker.id} className="flex items-start gap-4 p-4 rounded-xl border border-slate-100 bg-slate-50/50 hover:bg-white transition-colors group">
+                    <img
+                      src={speaker.photo || "https://api.dicebear.com/9.x/avataaars/svg?seed=placeholder"}
+                      alt={speaker.name}
+                      className="w-12 h-12 rounded-full object-cover border border-slate-200 flex-shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <h4 className="font-bold text-slate-900">{speaker.name}</h4>
+                      <p className="text-sm text-slate-500">{speaker.jobTitle} · {speaker.company}</p>
+                      {speaker.bio && <p className="text-sm text-slate-600 mt-2 line-clamp-2">{speaker.bio}</p>}
+                    </div>
+                    <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <Button variant="ghost" size="icon" onClick={() => setEditingSpeaker({ sessionId: managingSpeakersFor.id, speaker })} className="text-slate-400 hover:text-primary">
+                        <Edit2 className="w-4 h-4" />
+                      </Button>
+                      <Button variant="ghost" size="icon" onClick={() => confirm('Delete speaker?') && deleteSpeaker.mutate({ speakerId: speaker.id })} className="text-slate-400 hover:text-destructive">
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
 
       {/* --- Overlays (Modals & Sheets) --- */}
       
