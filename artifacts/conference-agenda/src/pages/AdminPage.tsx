@@ -22,6 +22,7 @@ import {
   Users, ChevronRight, X, Loader2, Save
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import type { Day, Session, Speaker, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType } from "@workspace/api-client-react/src/generated/api.schemas";
 import { 
   DndContext, closestCenter, KeyboardSensor, PointerSensor, 
@@ -340,81 +341,94 @@ function ColorPicker({ label, value, onChange }: { label: string; value: string;
   const isPreset = (hex: string) => parseColorValue(value).hex.toLowerCase() === hex.toLowerCase();
 
   return (
-    <div className="space-y-2.5">
-      <div className="flex items-center justify-between">
-        <label className="text-sm font-semibold text-slate-700">{label}</label>
+    <div className="flex items-center justify-between gap-3">
+      <label className="text-sm font-semibold text-slate-700 flex-1 min-w-0 truncate">{label}</label>
+
+      <div className="flex items-center gap-2 flex-shrink-0">
         {value && (
           <button type="button" onClick={() => { setAlpha(100); onChange(""); }} className="text-xs text-slate-400 hover:text-slate-600 underline">
             Clear
           </button>
         )}
-      </div>
 
-      {/* Swatch row */}
-      <div className="flex items-center gap-2 flex-wrap">
-        {COLOR_PRESETS.map((p) => (
-          <button
-            key={p.value}
-            type="button"
-            title={p.label}
-            onClick={() => applyColor(p.value)}
-            className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${value && isPreset(p.value) && alpha >= 100 ? "border-slate-900 scale-110" : "border-white shadow-sm"}`}
-            style={{ backgroundColor: p.value }}
-          />
-        ))}
-        {/* Custom colour picker */}
-        <label
-          className="w-7 h-7 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-slate-400 overflow-hidden flex-shrink-0"
-          title="Custom colour"
-        >
-          {value && !COLOR_PRESETS.find((p) => p.value.toLowerCase() === currentHex.toLowerCase()) ? (
-            <span className="w-full h-full block rounded-full" style={{ backgroundColor: currentHex }} />
-          ) : (
-            <span className="text-slate-400 text-xs font-bold leading-none">+</span>
-          )}
-          <input
-            type="color"
-            value={currentHex}
-            onChange={(e) => applyColor(e.target.value)}
-            className="sr-only"
-          />
-        </label>
-      </div>
+        <Popover>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className="w-8 h-8 rounded-lg border-2 border-slate-200 shadow-sm hover:border-slate-400 transition-colors flex-shrink-0 overflow-hidden"
+              style={{ backgroundColor: value ? currentHex : "#f1f5f9" }}
+              title={value || "No colour set"}
+            >
+              {!value && <span className="text-slate-400 text-xs font-bold w-full h-full flex items-center justify-center">–</span>}
+            </button>
+          </PopoverTrigger>
+          <PopoverContent
+            className="w-64 p-3 space-y-3"
+            side="top"
+            align="end"
+            collisionPadding={12}
+          >
+            {/* Preset swatches */}
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {COLOR_PRESETS.map((p) => (
+                <button
+                  key={p.value}
+                  type="button"
+                  title={p.label}
+                  onClick={() => applyColor(p.value)}
+                  className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${value && isPreset(p.value) && alpha >= 100 ? "border-slate-900 scale-110" : "border-white shadow-sm"}`}
+                  style={{ backgroundColor: p.value }}
+                />
+              ))}
+              {/* Custom colour picker */}
+              <label
+                className="w-7 h-7 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-slate-400 overflow-hidden flex-shrink-0"
+                title="Custom colour"
+              >
+                {value && !COLOR_PRESETS.find((p) => p.value.toLowerCase() === currentHex.toLowerCase()) ? (
+                  <span className="w-full h-full block rounded-full" style={{ backgroundColor: currentHex }} />
+                ) : (
+                  <span className="text-slate-400 text-xs font-bold leading-none">+</span>
+                )}
+                <input
+                  type="color"
+                  value={currentHex}
+                  onChange={(e) => applyColor(e.target.value)}
+                  className="sr-only"
+                />
+              </label>
+            </div>
 
-      {/* Opacity slider — only shown when a colour is active */}
-      {value && (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between">
-            <span className="text-xs text-slate-500">Opacity</span>
-            <span className="text-xs font-semibold text-slate-600 tabular-nums">{alpha}%</span>
-          </div>
-          <div className="relative h-4 flex items-center">
-            {/* Checkerboard background to show transparency */}
-            <div
-              className="absolute inset-0 rounded-full overflow-hidden"
-              style={{
-                backgroundImage:
-                  "repeating-conic-gradient(#e2e8f0 0% 25%, white 0% 50%) 0 0 / 8px 8px",
-              }}
-            />
-            {/* Colour gradient overlay */}
-            <div
-              className="absolute inset-0 rounded-full"
-              style={{
-                background: `linear-gradient(to right, transparent, ${currentHex})`,
-              }}
-            />
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={alpha}
-              onChange={(e) => applyAlpha(Number(e.target.value))}
-              className="relative w-full h-4 appearance-none bg-transparent cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-slate-400 [&::-webkit-slider-thumb]:shadow-md [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-slate-400 [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:border-none"
-            />
-          </div>
-        </div>
-      )}
+            {/* Opacity slider */}
+            {value && (
+              <div className="space-y-1">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-slate-500">Opacity</span>
+                  <span className="text-xs font-semibold text-slate-600 tabular-nums">{alpha}%</span>
+                </div>
+                <div className="relative h-4 flex items-center">
+                  <div
+                    className="absolute inset-0 rounded-full overflow-hidden"
+                    style={{ backgroundImage: "repeating-conic-gradient(#e2e8f0 0% 25%, white 0% 50%) 0 0 / 8px 8px" }}
+                  />
+                  <div
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: `linear-gradient(to right, transparent, ${currentHex})` }}
+                  />
+                  <input
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={alpha}
+                    onChange={(e) => applyAlpha(Number(e.target.value))}
+                    className="relative w-full h-4 appearance-none bg-transparent cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-slate-400 [&::-webkit-slider-thumb]:shadow-md [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-slate-400 [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:border-none"
+                  />
+                </div>
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+      </div>
     </div>
   );
 }
