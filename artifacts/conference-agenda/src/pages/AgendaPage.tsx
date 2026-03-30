@@ -1,21 +1,17 @@
-import { useState } from "react";
+import { useState, createContext, useContext } from "react";
 import { conferenceInfo } from "@/data/config";
-import { useListDays } from "@workspace/api-client-react";
+import { useListDays, useListSessionTypes } from "@workspace/api-client-react";
 import {
   ChevronDown,
   MapPin,
   Clock,
-  Users,
-  Mic,
-  Layout,
-  Coffee,
-  MessageSquare,
   Loader2,
 } from "lucide-react";
 import type {
   Session,
   Day,
   TagStyle,
+  SessionTypeConfig,
 } from "@workspace/api-client-react/src/generated/api.schemas";
 
 // Brand colours
@@ -26,72 +22,33 @@ function getTagStyle(tag: string, tagStyles?: TagStyle[]) {
   return tagStyles?.find((s) => s.tag === tag);
 }
 
-const SESSION_TYPE_STYLES: Record<
-  string,
-  {
-    label: string;
-    color: string;
-    bg: string;
-    border: string;
-    icon: React.ReactNode;
-  }
-> = {
-  keynote: {
-    label: "Keynote",
-    color: "text-white",
-    bg: "bg-[#E74F3E]",
-    border: "border-[#E74F3E]",
-    icon: <Mic className="w-3.5 h-3.5" />,
-  },
-  talk: {
-    label: "Talk",
-    color: "text-stone-700",
-    bg: "bg-stone-100",
-    border: "border-stone-300",
-    icon: <MessageSquare className="w-3.5 h-3.5" />,
-  },
-  workshop: {
-    label: "Workshop",
-    color: "text-stone-900",
-    bg: "bg-[#F7E25E]/40",
-    border: "border-yellow-300",
-    icon: <Layout className="w-3.5 h-3.5" />,
-  },
-  panel: {
-    label: "Panel",
-    color: "text-stone-900",
-    bg: "bg-[#F7E25E]",
-    border: "border-yellow-300",
-    icon: <Users className="w-3.5 h-3.5" />,
-  },
-  break: {
-    label: "Break",
-    color: "text-stone-500",
-    bg: "bg-stone-50",
-    border: "border-stone-200",
-    icon: <Coffee className="w-3.5 h-3.5" />,
-  },
-  networking: {
-    label: "Networking",
-    color: "text-stone-900",
-    bg: "bg-[#F7E25E]",
-    border: "border-yellow-300",
-    icon: <Users className="w-3.5 h-3.5" />,
-  },
-};
+// Context for sharing session type configs through the component tree
+const SessionTypesCtx = createContext<SessionTypeConfig[]>([]);
 
-// Track header colours for parallel breakout columns
-const TRACK_COLORS: Record<string, { header: string }> = {};
-const DEFAULT_TRACK_COLOR = { header: "bg-[#E74F3E]" };
+function isHexDark(hex: string): boolean {
+  const h = (hex ?? "").replace("#", "");
+  if (h.length < 6) return false;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
 
-function SessionTypeBadge({ type }: { type: Session["type"] }) {
-  const s = SESSION_TYPE_STYLES[type] || SESSION_TYPE_STYLES.talk;
+function SessionTypeBadge({ type }: { type: string }) {
+  const sessionTypes = useContext(SessionTypesCtx);
+  const config = sessionTypes.find((t) => t.id === type);
+  const label = config?.label ?? (type ? type.charAt(0).toUpperCase() + type.slice(1) : "Session");
+  const bgColor = config?.bgColor ?? "#f5f5f4";
+  const textColor = config?.textColor || (isHexDark(bgColor) ? "#FFFFFF" : "#44403c");
+  const emoji = config?.iconEmoji;
+  const borderColor = isHexDark(bgColor) ? `${bgColor}bb` : `${bgColor}88`;
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-sm font-semibold border ${s.bg} ${s.border} ${s.color}`}
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-sm font-semibold border"
+      style={{ backgroundColor: bgColor, color: textColor, borderColor }}
     >
-      {s.icon}
-      {s.label}
+      {emoji && <span className="text-[13px] leading-none">{emoji}</span>}
+      {label}
     </span>
   );
 }
@@ -382,7 +339,7 @@ function TrackCard({ session }: { session: Session }) {
   const [open, setOpen] = useState(false);
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
-  const trackColor = TRACK_COLORS[session.room] ?? DEFAULT_TRACK_COLOR;
+  const trackColor = { header: "bg-[#E74F3E]" };
   const headerColor = session.boxColor || "";
   const cardBg = session.cardBg || "";
   const titleColor = session.titleColor || "";
@@ -618,6 +575,7 @@ function DayTab({
 export default function AgendaPage() {
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const { data: days, isLoading, error } = useListDays();
+  const { data: sessionTypes = [] } = useListSessionTypes();
 
   const sortedDays =
     days
@@ -642,6 +600,7 @@ export default function AgendaPage() {
   const isProdDomain = window.location.hostname.endsWith(".replit.app");
 
   return (
+    <SessionTypesCtx.Provider value={sessionTypes}>
     <div
       className="min-h-screen"
       style={{
@@ -738,5 +697,6 @@ export default function AgendaPage() {
         </footer>
       )}
     </div>
+    </SessionTypesCtx.Provider>
   );
 }

@@ -15,6 +15,8 @@ tags:
     description: Conference sessions
   - name: speakers
     description: Session speakers
+  - name: sessionTypes
+    description: Session type configuration
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
@@ -252,6 +254,76 @@ paths:
         "204":
           description: Deleted
 
+  /session-types:
+    get:
+      operationId: listSessionTypes
+      tags: [sessionTypes]
+      summary: List all session type configurations
+      responses:
+        "200":
+          description: List of session types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionTypeConfig"
+    post:
+      operationId: createSessionType
+      tags: [sessionTypes]
+      summary: Create a session type
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSessionTypeInput"
+      responses:
+        "201":
+          description: Created session type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionTypeConfig"
+
+  /session-types/{id}:
+    put:
+      operationId: updateSessionType
+      tags: [sessionTypes]
+      summary: Update a session type
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSessionTypeInput"
+      responses:
+        "200":
+          description: Updated session type
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionTypeConfig"
+    delete:
+      operationId: deleteSessionType
+      tags: [sessionTypes]
+      summary: Delete a session type
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
   /storage/uploads/request-url:
     post:
       tags: [Storage]
@@ -367,7 +439,6 @@ components:
           type: string
         type:
           type: string
-          enum: [keynote, talk, workshop, panel, break]
         room:
           type: string
         tags:
@@ -398,6 +469,12 @@ components:
           type: string
         textColor:
           type: string
+        bulletColor:
+          type: string
+        tagStyles:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagStyle"
         speakers:
           type: array
           items:
@@ -424,6 +501,8 @@ components:
         - cardBg
         - titleColor
         - textColor
+        - bulletColor
+        - tagStyles
         - speakers
 
     Day:
@@ -472,7 +551,6 @@ components:
           type: string
         type:
           type: string
-          enum: [keynote, talk, workshop, panel, break]
         room:
           type: string
         tags:
@@ -501,6 +579,12 @@ components:
           type: string
         textColor:
           type: string
+        bulletColor:
+          type: string
+        tagStyles:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagStyle"
       required:
         - time
         - duration
@@ -572,6 +656,78 @@ components:
           description: Normalized object path (e.g. `/objects/uploads/uuid`). Store this in your database.
         metadata:
           $ref: '#/components/schemas/UploadUrlRequest'
+    TagStyle:
+      type: object
+      properties:
+        tag:
+          type: string
+        textColor:
+          type: string
+        bgColor:
+          type: string
+        borderColor:
+          type: string
+        image:
+          type: string
+      required:
+        - tag
+
+    SessionTypeConfig:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        bgColor:
+          type: string
+        textColor:
+          type: string
+        iconEmoji:
+          type: string
+        sortOrder:
+          type: integer
+      required:
+        - id
+        - label
+        - bgColor
+        - textColor
+        - iconEmoji
+        - sortOrder
+
+    CreateSessionTypeInput:
+      type: object
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        bgColor:
+          type: string
+        textColor:
+          type: string
+        iconEmoji:
+          type: string
+        sortOrder:
+          type: integer
+      required:
+        - id
+        - label
+
+    UpdateSessionTypeInput:
+      type: object
+      properties:
+        label:
+          type: string
+        bgColor:
+          type: string
+        textColor:
+          type: string
+        iconEmoji:
+          type: string
+        sortOrder:
+          type: integer
+
     ErrorEnvelope:
       type: object
       required: [error]

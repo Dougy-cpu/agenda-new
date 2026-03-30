@@ -29,16 +29,6 @@ export interface TagStyle {
   image?: string;
 }
 
-export type SessionType = (typeof SessionType)[keyof typeof SessionType];
-
-export const SessionType = {
-  keynote: "keynote",
-  talk: "talk",
-  workshop: "workshop",
-  panel: "panel",
-  break: "break",
-} as const;
-
 export interface Session {
   id: number;
   dayId: number;
@@ -46,7 +36,7 @@ export interface Session {
   duration: string;
   title: string;
   description: string;
-  type: SessionType;
+  type: string;
   room: string;
   tags: string[];
   sortOrder: number;
@@ -79,23 +69,12 @@ export interface CreateDayInput {
   label: string;
 }
 
-export type CreateSessionInputType =
-  (typeof CreateSessionInputType)[keyof typeof CreateSessionInputType];
-
-export const CreateSessionInputType = {
-  keynote: "keynote",
-  talk: "talk",
-  workshop: "workshop",
-  panel: "panel",
-  break: "break",
-} as const;
-
 export interface CreateSessionInput {
   time: string;
   duration: string;
   title: string;
   description: string;
-  type: CreateSessionInputType;
+  type: string;
   room: string;
   tags: string[];
   showTime?: boolean;
@@ -118,7 +97,6 @@ export interface CreateSpeakerInput {
   jobTitle: string;
   company: string;
   photo: string;
-  companyLogo?: string;
   bio: string;
 }
 
@@ -151,6 +129,32 @@ export interface UploadUrlResponse {
   /** Normalized object path (e.g. `/objects/uploads/uuid`). Store this in your database. */
   objectPath: string;
   metadata?: UploadUrlRequest;
+}
+
+export interface SessionTypeConfig {
+  id: string;
+  label: string;
+  bgColor: string;
+  textColor: string;
+  iconEmoji: string;
+  sortOrder: number;
+}
+
+export interface CreateSessionTypeInput {
+  id: string;
+  label: string;
+  bgColor?: string;
+  textColor?: string;
+  iconEmoji?: string;
+  sortOrder?: number;
+}
+
+export interface UpdateSessionTypeInput {
+  label?: string;
+  bgColor?: string;
+  textColor?: string;
+  iconEmoji?: string;
+  sortOrder?: number;
 }
 
 export interface ErrorEnvelope {

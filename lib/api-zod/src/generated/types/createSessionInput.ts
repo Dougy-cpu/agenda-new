@@ -5,14 +5,27 @@
  * Conference Agenda API
  * OpenAPI spec version: 0.1.0
  */
-import type { CreateSessionInputType } from "./createSessionInputType";
+import type { TagStyle } from "./tagStyle";
 
 export interface CreateSessionInput {
   time: string;
   duration: string;
   title: string;
   description: string;
-  type: CreateSessionInputType;
+  type: string;
   room: string;
   tags: string[];
+  showTime?: boolean;
+  showDuration?: boolean;
+  boxColor?: string;
+  dotColor?: string;
+  sessionImage?: string;
+  sessionImageFormat?: string;
+  sessionImageSize?: string;
+  sessionImageFit?: string;
+  cardBg?: string;
+  titleColor?: string;
+  textColor?: string;
+  bulletColor?: string;
+  tagStyles?: TagStyle[];
 }

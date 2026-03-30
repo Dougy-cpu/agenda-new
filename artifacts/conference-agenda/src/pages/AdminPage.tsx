@@ -13,17 +13,21 @@ import {
   useReorderSessions,
   useCreateSpeaker,
   useUpdateSpeaker,
-  useDeleteSpeaker
+  useDeleteSpeaker,
+  useListSessionTypes,
+  useCreateSessionType,
+  useUpdateSessionType,
+  useDeleteSessionType,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
   Calendar, LayoutDashboard, Plus,
   ExternalLink, Edit2, Trash2, GripVertical, 
-  Users, ChevronRight, X, Loader2, Save, Palette
+  Users, ChevronRight, X, Loader2, Save, Palette, Layers
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType, SessionTypeConfig } from "@workspace/api-client-react/src/generated/api.schemas";
 import { 
   DndContext, closestCenter, KeyboardSensor, PointerSensor, 
   useSensor, useSensors, DragEndEvent 
@@ -706,6 +710,18 @@ export default function AdminPage() {
   const updateSpeaker = useUpdateSpeaker({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSpeaker(null); } }});
   const deleteSpeaker = useDeleteSpeaker({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
 
+  // Session types
+  const [adminView, setAdminView] = useState<"sessions" | "session-types">("sessions");
+  const { data: sessionTypes = [] } = useListSessionTypes();
+  const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
+  const [isAddingType, setIsAddingType] = useState(false);
+  const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "" });
+
+  const invalidateSessionTypes = () => queryClient.invalidateQueries({ queryKey: ['/api/session-types'] });
+  const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "" }); } }});
+  const updateSessionType = useUpdateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setEditingTypeId(null); } }});
+  const deleteSessionType = useDeleteSessionType({ mutation: { onSuccess: invalidateSessionTypes }});
+
   // Derived state
   const sortedDays = days?.slice().sort((a, b) => a.sortOrder - b.sortOrder) || [];
   const activeDay = sortedDays.find(d => d.id === activeDayId) || sortedDays[0];
@@ -775,7 +791,7 @@ export default function AdminPage() {
               {sortedDays.map(day => (
                 <div key={day.id} className="group flex items-center">
                   <button
-                    onClick={() => setActiveDayId(day.id)}
+                    onClick={() => { setActiveDayId(day.id); setAdminView("sessions"); }}
                     className={`flex-1 text-left flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
                       (activeDay?.id === day.id) ? 'bg-indigo-500/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white'
                     }`}
@@ -796,6 +812,21 @@ export default function AdminPage() {
               )}
             </div>
           </div>
+
+          <div>
+            <div className="px-2 mb-3">
+              <h2 className="text-xs font-bold text-slate-500 uppercase tracking-wider">Settings</h2>
+            </div>
+            <button
+              onClick={() => setAdminView("session-types")}
+              className={`w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                adminView === "session-types" ? 'bg-indigo-500/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white text-slate-300'
+              }`}
+            >
+              <Layers className="w-4 h-4 opacity-70" />
+              Session Types
+            </button>
+          </div>
         </div>
 
         <div className="p-4 border-t border-slate-800">
@@ -808,7 +839,179 @@ export default function AdminPage() {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden relative">
-        {managingSpeakersFor ? (
+        {adminView === "session-types" ? (
+          // --- Session Types View ---
+          <div className="flex-1 overflow-y-auto p-8 animate-in slide-in-from-right-4 duration-300">
+            <div className="max-w-2xl mx-auto">
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Session Types</h2>
+                  <p className="text-slate-500 mt-1">Manage labels, colours, and icons for each session type</p>
+                </div>
+                <Button onClick={() => { setIsAddingType(true); setEditingTypeId(null); }} disabled={isAddingType}>
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Type
+                </Button>
+              </div>
+
+              {isAddingType && (
+                <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 shadow-sm">
+                  <h3 className="font-semibold text-slate-800 mb-4 text-sm">New Session Type</h3>
+                  <div className="grid grid-cols-2 gap-3 mb-3">
+                    <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">ID (slug, e.g. "lightning")</label>
+                      <input
+                        className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        placeholder="my-type"
+                        value={typeDraft.id}
+                        onChange={e => setTypeDraft(d => ({ ...d, id: e.target.value.toLowerCase().replace(/\s+/g, "-") }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Label</label>
+                      <input
+                        className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        placeholder="My Type"
+                        value={typeDraft.label}
+                        onChange={e => setTypeDraft(d => ({ ...d, label: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Icon Emoji</label>
+                      <input
+                        className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        placeholder="🎤"
+                        value={typeDraft.iconEmoji}
+                        onChange={e => setTypeDraft(d => ({ ...d, iconEmoji: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Background Colour</label>
+                      <div className="flex items-center gap-2">
+                        <input type="color" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
+                        <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Text Colour</label>
+                      <div className="flex items-center gap-2">
+                        <input type="color" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
+                        <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} />
+                      </div>
+                    </div>
+                    <div className="flex items-end">
+                      <div
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
+                        style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
+                      >
+                        {typeDraft.iconEmoji && <span>{typeDraft.iconEmoji}</span>}
+                        <span>{typeDraft.label || "Preview"}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 justify-end pt-3 border-t border-slate-100">
+                    <Button variant="outline" size="sm" onClick={() => setIsAddingType(false)}>Cancel</Button>
+                    <Button
+                      size="sm"
+                      disabled={!typeDraft.id || !typeDraft.label || createSessionType.isPending}
+                      onClick={() => createSessionType.mutate({ data: { id: typeDraft.id, label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji } })}
+                    >
+                      {createSessionType.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1" />Add Type</>}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                {sessionTypes.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((type: SessionTypeConfig) => (
+                  <div key={type.id} className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                    {editingTypeId !== type.id ? (
+                      <div className="flex items-center gap-4 p-4">
+                        <span
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border shrink-0"
+                          style={{ backgroundColor: type.bgColor, color: type.textColor, borderColor: type.bgColor }}
+                        >
+                          {type.iconEmoji && <span>{type.iconEmoji}</span>}
+                          <span>{type.label}</span>
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-medium text-slate-800 text-sm">{type.label}</p>
+                          <p className="text-xs text-slate-400 font-mono">{type.id}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => { setEditingTypeId(type.id); setTypeDraft({ id: type.id, label: type.label, bgColor: type.bgColor, textColor: type.textColor, iconEmoji: type.iconEmoji }); setIsAddingType(false); }}
+                            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => { if (confirm(`Delete type "${type.label}"?`)) deleteSessionType.mutate({ id: type.id }); }}
+                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="p-5 bg-slate-50/60 space-y-3">
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Label</label>
+                            <input className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.label} onChange={e => setTypeDraft(d => ({ ...d, label: e.target.value }))} />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Icon Emoji</label>
+                            <input className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.iconEmoji} onChange={e => setTypeDraft(d => ({ ...d, iconEmoji: e.target.value }))} />
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Background Colour</label>
+                            <div className="flex items-center gap-2">
+                              <input type="color" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
+                              <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} />
+                            </div>
+                          </div>
+                          <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Text Colour</label>
+                            <div className="flex items-center gap-2">
+                              <input type="color" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
+                              <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} />
+                            </div>
+                          </div>
+                          <div className="flex items-end">
+                            <div
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
+                              style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
+                            >
+                              {typeDraft.iconEmoji && <span>{typeDraft.iconEmoji}</span>}
+                              <span>{typeDraft.label || "Preview"}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex gap-2 justify-end pt-3 border-t border-slate-200">
+                          <Button variant="outline" size="sm" onClick={() => setEditingTypeId(null)}>Cancel</Button>
+                          <Button
+                            size="sm"
+                            disabled={!typeDraft.label || updateSessionType.isPending}
+                            onClick={() => updateSessionType.mutate({ id: type.id, data: { label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji } })}
+                          >
+                            {updateSessionType.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" />Save</>}
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                ))}
+                {sessionTypes.length === 0 && (
+                  <div className="text-center py-16 text-slate-400">
+                    <Layers className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                    <p className="text-sm">No session types found.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : managingSpeakersFor ? (
           // --- Speakers View ---
           <div className="flex-1 overflow-y-auto p-8 animate-in slide-in-from-right-4 duration-300">
             <div className="max-w-4xl mx-auto">
@@ -1029,11 +1232,19 @@ export default function AdminPage() {
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-1.5">Type</label>
                     <select name="type" defaultValue={editingSession.session?.type || 'talk'} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white">
-                      <option value="keynote">Keynote</option>
-                      <option value="talk">Talk</option>
-                      <option value="workshop">Workshop</option>
-                      <option value="panel">Panel</option>
-                      <option value="break">Break</option>
+                      {sessionTypes.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((t: SessionTypeConfig) => (
+                        <option key={t.id} value={t.id}>{t.iconEmoji ? `${t.iconEmoji} ` : ""}{t.label}</option>
+                      ))}
+                      {sessionTypes.length === 0 && (
+                        <>
+                          <option value="keynote">Keynote</option>
+                          <option value="talk">Talk</option>
+                          <option value="workshop">Workshop</option>
+                          <option value="panel">Panel</option>
+                          <option value="break">Break</option>
+                          <option value="networking">Networking</option>
+                        </>
+                      )}
                     </select>
                   </div>
                   <div>

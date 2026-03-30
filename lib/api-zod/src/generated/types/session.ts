@@ -5,8 +5,8 @@
  * Conference Agenda API
  * OpenAPI spec version: 0.1.0
  */
-import type { SessionType } from "./sessionType";
 import type { Speaker } from "./speaker";
+import type { TagStyle } from "./tagStyle";
 
 export interface Session {
   id: number;
@@ -15,9 +15,22 @@ export interface Session {
   duration: string;
   title: string;
   description: string;
-  type: SessionType;
+  type: string;
   room: string;
   tags: string[];
   sortOrder: number;
+  showTime: boolean;
+  showDuration: boolean;
+  boxColor: string;
+  dotColor: string;
+  sessionImage: string;
+  sessionImageFormat: string;
+  sessionImageSize: string;
+  sessionImageFit: string;
+  cardBg: string;
+  titleColor: string;
+  textColor: string;
+  bulletColor: string;
+  tagStyles: TagStyle[];
   speakers: Speaker[];
 }

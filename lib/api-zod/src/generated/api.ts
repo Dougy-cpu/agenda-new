@@ -31,10 +31,31 @@ export const ListDaysResponseItem = zod.object({
       duration: zod.string(),
       title: zod.string(),
       description: zod.string(),
-      type: zod.enum(["keynote", "talk", "workshop", "panel", "break"]),
+      type: zod.string(),
       room: zod.string(),
       tags: zod.array(zod.string()),
       sortOrder: zod.number(),
+      showTime: zod.boolean(),
+      showDuration: zod.boolean(),
+      boxColor: zod.string(),
+      dotColor: zod.string(),
+      sessionImage: zod.string(),
+      sessionImageFormat: zod.string(),
+      sessionImageSize: zod.string(),
+      sessionImageFit: zod.string(),
+      cardBg: zod.string(),
+      titleColor: zod.string(),
+      textColor: zod.string(),
+      bulletColor: zod.string(),
+      tagStyles: zod.array(
+        zod.object({
+          tag: zod.string(),
+          textColor: zod.string().optional(),
+          bgColor: zod.string().optional(),
+          borderColor: zod.string().optional(),
+          image: zod.string().optional(),
+        }),
+      ),
       speakers: zod.array(
         zod.object({
           id: zod.number(),
@@ -43,6 +64,7 @@ export const ListDaysResponseItem = zod.object({
           jobTitle: zod.string(),
           company: zod.string(),
           photo: zod.string(),
+          companyLogo: zod.string(),
           bio: zod.string(),
           sortOrder: zod.number(),
         }),
@@ -85,10 +107,31 @@ export const UpdateDayResponse = zod.object({
       duration: zod.string(),
       title: zod.string(),
       description: zod.string(),
-      type: zod.enum(["keynote", "talk", "workshop", "panel", "break"]),
+      type: zod.string(),
       room: zod.string(),
       tags: zod.array(zod.string()),
       sortOrder: zod.number(),
+      showTime: zod.boolean(),
+      showDuration: zod.boolean(),
+      boxColor: zod.string(),
+      dotColor: zod.string(),
+      sessionImage: zod.string(),
+      sessionImageFormat: zod.string(),
+      sessionImageSize: zod.string(),
+      sessionImageFit: zod.string(),
+      cardBg: zod.string(),
+      titleColor: zod.string(),
+      textColor: zod.string(),
+      bulletColor: zod.string(),
+      tagStyles: zod.array(
+        zod.object({
+          tag: zod.string(),
+          textColor: zod.string().optional(),
+          bgColor: zod.string().optional(),
+          borderColor: zod.string().optional(),
+          image: zod.string().optional(),
+        }),
+      ),
       speakers: zod.array(
         zod.object({
           id: zod.number(),
@@ -97,6 +140,7 @@ export const UpdateDayResponse = zod.object({
           jobTitle: zod.string(),
           company: zod.string(),
           photo: zod.string(),
+          companyLogo: zod.string(),
           bio: zod.string(),
           sortOrder: zod.number(),
         }),
@@ -124,9 +168,32 @@ export const CreateSessionBody = zod.object({
   duration: zod.string(),
   title: zod.string(),
   description: zod.string(),
-  type: zod.enum(["keynote", "talk", "workshop", "panel", "break"]),
+  type: zod.string(),
   room: zod.string(),
   tags: zod.array(zod.string()),
+  showTime: zod.boolean().optional(),
+  showDuration: zod.boolean().optional(),
+  boxColor: zod.string().optional(),
+  dotColor: zod.string().optional(),
+  sessionImage: zod.string().optional(),
+  sessionImageFormat: zod.string().optional(),
+  sessionImageSize: zod.string().optional(),
+  sessionImageFit: zod.string().optional(),
+  cardBg: zod.string().optional(),
+  titleColor: zod.string().optional(),
+  textColor: zod.string().optional(),
+  bulletColor: zod.string().optional(),
+  tagStyles: zod
+    .array(
+      zod.object({
+        tag: zod.string(),
+        textColor: zod.string().optional(),
+        bgColor: zod.string().optional(),
+        borderColor: zod.string().optional(),
+        image: zod.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 /**
@@ -141,9 +208,32 @@ export const UpdateSessionBody = zod.object({
   duration: zod.string(),
   title: zod.string(),
   description: zod.string(),
-  type: zod.enum(["keynote", "talk", "workshop", "panel", "break"]),
+  type: zod.string(),
   room: zod.string(),
   tags: zod.array(zod.string()),
+  showTime: zod.boolean().optional(),
+  showDuration: zod.boolean().optional(),
+  boxColor: zod.string().optional(),
+  dotColor: zod.string().optional(),
+  sessionImage: zod.string().optional(),
+  sessionImageFormat: zod.string().optional(),
+  sessionImageSize: zod.string().optional(),
+  sessionImageFit: zod.string().optional(),
+  cardBg: zod.string().optional(),
+  titleColor: zod.string().optional(),
+  textColor: zod.string().optional(),
+  bulletColor: zod.string().optional(),
+  tagStyles: zod
+    .array(
+      zod.object({
+        tag: zod.string(),
+        textColor: zod.string().optional(),
+        bgColor: zod.string().optional(),
+        borderColor: zod.string().optional(),
+        image: zod.string().optional(),
+      }),
+    )
+    .optional(),
 });
 
 export const UpdateSessionResponse = zod.object({
@@ -153,10 +243,31 @@ export const UpdateSessionResponse = zod.object({
   duration: zod.string(),
   title: zod.string(),
   description: zod.string(),
-  type: zod.enum(["keynote", "talk", "workshop", "panel", "break"]),
+  type: zod.string(),
   room: zod.string(),
   tags: zod.array(zod.string()),
   sortOrder: zod.number(),
+  showTime: zod.boolean(),
+  showDuration: zod.boolean(),
+  boxColor: zod.string(),
+  dotColor: zod.string(),
+  sessionImage: zod.string(),
+  sessionImageFormat: zod.string(),
+  sessionImageSize: zod.string(),
+  sessionImageFit: zod.string(),
+  cardBg: zod.string(),
+  titleColor: zod.string(),
+  textColor: zod.string(),
+  bulletColor: zod.string(),
+  tagStyles: zod.array(
+    zod.object({
+      tag: zod.string(),
+      textColor: zod.string().optional(),
+      bgColor: zod.string().optional(),
+      borderColor: zod.string().optional(),
+      image: zod.string().optional(),
+    }),
+  ),
   speakers: zod.array(
     zod.object({
       id: zod.number(),
@@ -165,6 +276,7 @@ export const UpdateSessionResponse = zod.object({
       jobTitle: zod.string(),
       company: zod.string(),
       photo: zod.string(),
+      companyLogo: zod.string(),
       bio: zod.string(),
       sortOrder: zod.number(),
     }),
@@ -227,6 +339,7 @@ export const UpdateSpeakerResponse = zod.object({
   jobTitle: zod.string(),
   company: zod.string(),
   photo: zod.string(),
+  companyLogo: zod.string(),
   bio: zod.string(),
   sortOrder: zod.number(),
 });
@@ -236,6 +349,62 @@ export const UpdateSpeakerResponse = zod.object({
  */
 export const DeleteSpeakerParams = zod.object({
   speakerId: zod.coerce.number(),
+});
+
+/**
+ * @summary List all session type configurations
+ */
+export const ListSessionTypesResponseItem = zod.object({
+  id: zod.string(),
+  label: zod.string(),
+  bgColor: zod.string(),
+  textColor: zod.string(),
+  iconEmoji: zod.string(),
+  sortOrder: zod.number(),
+});
+export const ListSessionTypesResponse = zod.array(ListSessionTypesResponseItem);
+
+/**
+ * @summary Create a session type
+ */
+export const CreateSessionTypeBody = zod.object({
+  id: zod.string(),
+  label: zod.string(),
+  bgColor: zod.string().optional(),
+  textColor: zod.string().optional(),
+  iconEmoji: zod.string().optional(),
+  sortOrder: zod.number().optional(),
+});
+
+/**
+ * @summary Update a session type
+ */
+export const UpdateSessionTypeParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const UpdateSessionTypeBody = zod.object({
+  label: zod.string().optional(),
+  bgColor: zod.string().optional(),
+  textColor: zod.string().optional(),
+  iconEmoji: zod.string().optional(),
+  sortOrder: zod.number().optional(),
+});
+
+export const UpdateSessionTypeResponse = zod.object({
+  id: zod.string(),
+  label: zod.string(),
+  bgColor: zod.string(),
+  textColor: zod.string(),
+  iconEmoji: zod.string(),
+  sortOrder: zod.number(),
+});
+
+/**
+ * @summary Delete a session type
+ */
+export const DeleteSessionTypeParams = zod.object({
+  id: zod.coerce.string(),
 });
 
 /**

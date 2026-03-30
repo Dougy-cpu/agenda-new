@@ -1,4 +1,4 @@
-import { pgTable, serial, text, integer, jsonb, boolean } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, jsonb, boolean, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -47,13 +47,25 @@ export const speakersTable = pgTable("speakers", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
+export const sessionTypesTable = pgTable("session_types", {
+  id: varchar("id", { length: 50 }).primaryKey(),
+  label: text("label").notNull(),
+  bgColor: text("bg_color").notNull().default("#f5f5f4"),
+  textColor: text("text_color").notNull().default(""),
+  iconEmoji: text("icon_emoji").notNull().default(""),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
 export const insertDaySchema = createInsertSchema(daysTable).omit({ id: true });
 export const insertSessionSchema = createInsertSchema(sessionsTable).omit({ id: true });
 export const insertSpeakerSchema = createInsertSchema(speakersTable).omit({ id: true });
+export const insertSessionTypeSchema = createInsertSchema(sessionTypesTable);
 
 export type Day = typeof daysTable.$inferSelect;
 export type Session = typeof sessionsTable.$inferSelect;
 export type Speaker = typeof speakersTable.$inferSelect;
+export type SessionTypeConfig = typeof sessionTypesTable.$inferSelect;
 export type InsertDay = z.infer<typeof insertDaySchema>;
 export type InsertSession = z.infer<typeof insertSessionSchema>;
 export type InsertSpeaker = z.infer<typeof insertSpeakerSchema>;
+export type InsertSessionType = z.infer<typeof insertSessionTypeSchema>;

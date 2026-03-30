@@ -8,7 +8,7 @@
 
 export * from "./createDayInput";
 export * from "./createSessionInput";
-export * from "./createSessionInputType";
+export * from "./createSessionTypeInput";
 export * from "./createSpeakerInput";
 export * from "./day";
 export * from "./errorEnvelope";
@@ -16,7 +16,9 @@ export * from "./healthStatus";
 export * from "./reorderInput";
 export * from "./reorderSessions200";
 export * from "./session";
-export * from "./sessionType";
+export * from "./sessionTypeConfig";
 export * from "./speaker";
+export * from "./tagStyle";
+export * from "./updateSessionTypeInput";
 export * from "./uploadUrlRequest";
 export * from "./uploadUrlResponse";

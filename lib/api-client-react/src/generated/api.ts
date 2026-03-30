@@ -19,6 +19,7 @@ import type {
 import type {
   CreateDayInput,
   CreateSessionInput,
+  CreateSessionTypeInput,
   CreateSpeakerInput,
   Day,
   ErrorEnvelope,
@@ -26,7 +27,9 @@ import type {
   ReorderInput,
   ReorderSessions200,
   Session,
+  SessionTypeConfig,
   Speaker,
+  UpdateSessionTypeInput,
   UploadUrlRequest,
   UploadUrlResponse,
 } from "./api.schemas";
@@ -1038,6 +1041,338 @@ export const useDeleteSpeaker = <
   TContext
 > => {
   return useMutation(getDeleteSpeakerMutationOptions(options));
+};
+
+/**
+ * @summary List all session type configurations
+ */
+export const getListSessionTypesUrl = () => {
+  return `/api/session-types`;
+};
+
+export const listSessionTypes = async (
+  options?: RequestInit,
+): Promise<SessionTypeConfig[]> => {
+  return customFetch<SessionTypeConfig[]>(getListSessionTypesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListSessionTypesQueryKey = () => {
+  return [`/api/session-types`] as const;
+};
+
+export const getListSessionTypesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listSessionTypes>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSessionTypes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListSessionTypesQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof listSessionTypes>>
+  > = ({ signal }) => listSessionTypes({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listSessionTypes>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListSessionTypesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listSessionTypes>>
+>;
+export type ListSessionTypesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List all session type configurations
+ */
+
+export function useListSessionTypes<
+  TData = Awaited<ReturnType<typeof listSessionTypes>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listSessionTypes>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListSessionTypesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Create a session type
+ */
+export const getCreateSessionTypeUrl = () => {
+  return `/api/session-types`;
+};
+
+export const createSessionType = async (
+  createSessionTypeInput: CreateSessionTypeInput,
+  options?: RequestInit,
+): Promise<SessionTypeConfig> => {
+  return customFetch<SessionTypeConfig>(getCreateSessionTypeUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createSessionTypeInput),
+  });
+};
+
+export const getCreateSessionTypeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSessionType>>,
+    TError,
+    { data: BodyType<CreateSessionTypeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createSessionType>>,
+  TError,
+  { data: BodyType<CreateSessionTypeInput> },
+  TContext
+> => {
+  const mutationKey = ["createSessionType"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createSessionType>>,
+    { data: BodyType<CreateSessionTypeInput> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createSessionType(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateSessionTypeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createSessionType>>
+>;
+export type CreateSessionTypeMutationBody = BodyType<CreateSessionTypeInput>;
+export type CreateSessionTypeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Create a session type
+ */
+export const useCreateSessionType = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createSessionType>>,
+    TError,
+    { data: BodyType<CreateSessionTypeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createSessionType>>,
+  TError,
+  { data: BodyType<CreateSessionTypeInput> },
+  TContext
+> => {
+  return useMutation(getCreateSessionTypeMutationOptions(options));
+};
+
+/**
+ * @summary Update a session type
+ */
+export const getUpdateSessionTypeUrl = (id: string) => {
+  return `/api/session-types/${id}`;
+};
+
+export const updateSessionType = async (
+  id: string,
+  updateSessionTypeInput: UpdateSessionTypeInput,
+  options?: RequestInit,
+): Promise<SessionTypeConfig> => {
+  return customFetch<SessionTypeConfig>(getUpdateSessionTypeUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(updateSessionTypeInput),
+  });
+};
+
+export const getUpdateSessionTypeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSessionType>>,
+    TError,
+    { id: string; data: BodyType<UpdateSessionTypeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateSessionType>>,
+  TError,
+  { id: string; data: BodyType<UpdateSessionTypeInput> },
+  TContext
+> => {
+  const mutationKey = ["updateSessionType"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateSessionType>>,
+    { id: string; data: BodyType<UpdateSessionTypeInput> }
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return updateSessionType(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateSessionTypeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateSessionType>>
+>;
+export type UpdateSessionTypeMutationBody = BodyType<UpdateSessionTypeInput>;
+export type UpdateSessionTypeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Update a session type
+ */
+export const useUpdateSessionType = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateSessionType>>,
+    TError,
+    { id: string; data: BodyType<UpdateSessionTypeInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateSessionType>>,
+  TError,
+  { id: string; data: BodyType<UpdateSessionTypeInput> },
+  TContext
+> => {
+  return useMutation(getUpdateSessionTypeMutationOptions(options));
+};
+
+/**
+ * @summary Delete a session type
+ */
+export const getDeleteSessionTypeUrl = (id: string) => {
+  return `/api/session-types/${id}`;
+};
+
+export const deleteSessionType = async (
+  id: string,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getDeleteSessionTypeUrl(id), {
+    ...options,
+    method: "DELETE",
+  });
+};
+
+export const getDeleteSessionTypeMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSessionType>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof deleteSessionType>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  const mutationKey = ["deleteSessionType"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteSessionType>>,
+    { id: string }
+  > = (props) => {
+    const { id } = props ?? {};
+
+    return deleteSessionType(id, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type DeleteSessionTypeMutationResult = NonNullable<
+  Awaited<ReturnType<typeof deleteSessionType>>
+>;
+
+export type DeleteSessionTypeMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Delete a session type
+ */
+export const useDeleteSessionType = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteSessionType>>,
+    TError,
+    { id: string },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteSessionType>>,
+  TError,
+  { id: string },
+  TContext
+> => {
+  return useMutation(getDeleteSessionTypeMutationOptions(options));
 };
 
 /**

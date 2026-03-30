@@ -13,6 +13,7 @@ export interface Speaker {
   jobTitle: string;
   company: string;
   photo: string;
+  companyLogo: string;
   bio: string;
   sortOrder: number;
 }

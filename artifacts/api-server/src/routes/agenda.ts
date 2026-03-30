@@ -4,8 +4,25 @@ import {
   daysTable,
   sessionsTable,
   speakersTable,
+  sessionTypesTable,
 } from "@workspace/db/schema";
 import { eq, asc } from "drizzle-orm";
+
+const DEFAULT_SESSION_TYPES = [
+  { id: "keynote",    label: "Keynote",    bgColor: "#E74F3E", textColor: "#FFFFFF", iconEmoji: "🎤", sortOrder: 0 },
+  { id: "talk",       label: "Talk",       bgColor: "#f5f5f4", textColor: "#44403c", iconEmoji: "💬", sortOrder: 1 },
+  { id: "workshop",   label: "Workshop",   bgColor: "#fef9c3", textColor: "#1c1917", iconEmoji: "🛠️", sortOrder: 2 },
+  { id: "panel",      label: "Panel",      bgColor: "#F7E25E", textColor: "#1c1917", iconEmoji: "👥", sortOrder: 3 },
+  { id: "break",      label: "Break",      bgColor: "#fafaf9", textColor: "#78716c", iconEmoji: "☕", sortOrder: 4 },
+  { id: "networking", label: "Networking", bgColor: "#F7E25E", textColor: "#1c1917", iconEmoji: "🤝", sortOrder: 5 },
+];
+
+async function ensureDefaultSessionTypes() {
+  const existing = await db.select().from(sessionTypesTable);
+  if (existing.length === 0) {
+    await db.insert(sessionTypesTable).values(DEFAULT_SESSION_TYPES);
+  }
+}
 
 const router: IRouter = Router();
 
@@ -260,6 +277,70 @@ router.delete("/speakers/:speakerId", async (req, res) => {
     res.status(204).send();
   } catch (err) {
     req.log.error({ err }, "Failed to delete speaker");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /api/session-types
+router.get("/session-types", async (req, res) => {
+  try {
+    await ensureDefaultSessionTypes();
+    const types = await db.select().from(sessionTypesTable).orderBy(asc(sessionTypesTable.sortOrder));
+    res.json(types);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list session types");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/session-types
+router.post("/session-types", async (req, res) => {
+  try {
+    const { id, label, bgColor, textColor, iconEmoji, sortOrder } = req.body;
+    const existing = await db.select().from(sessionTypesTable).orderBy(asc(sessionTypesTable.sortOrder));
+    const [sessionType] = await db
+      .insert(sessionTypesTable)
+      .values({ id, label, bgColor: bgColor ?? "#f5f5f4", textColor: textColor ?? "", iconEmoji: iconEmoji ?? "", sortOrder: sortOrder ?? existing.length })
+      .returning();
+    res.status(201).json(sessionType);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create session type");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PUT /api/session-types/:id
+router.put("/session-types/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { label, bgColor, textColor, iconEmoji, sortOrder } = req.body;
+    const update: Record<string, unknown> = {};
+    if (label !== undefined) update.label = label;
+    if (bgColor !== undefined) update.bgColor = bgColor;
+    if (textColor !== undefined) update.textColor = textColor;
+    if (iconEmoji !== undefined) update.iconEmoji = iconEmoji;
+    if (sortOrder !== undefined) update.sortOrder = sortOrder;
+    const [sessionType] = await db
+      .update(sessionTypesTable)
+      .set(update)
+      .where(eq(sessionTypesTable.id, id))
+      .returning();
+    if (!sessionType) return res.status(404).json({ error: "Session type not found" });
+    res.json(sessionType);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update session type");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// DELETE /api/session-types/:id
+router.delete("/session-types/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    await db.delete(sessionTypesTable).where(eq(sessionTypesTable.id, id));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete session type");
     res.status(500).json({ error: "Internal server error" });
   }
 });
