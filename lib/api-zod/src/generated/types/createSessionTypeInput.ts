@@ -12,5 +12,6 @@ export interface CreateSessionTypeInput {
   bgColor?: string;
   textColor?: string;
   iconEmoji?: string;
+  iconImage?: string;
   sortOrder?: number;
 }

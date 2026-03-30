@@ -723,10 +723,11 @@ export default function AdminPage() {
   const { data: sessionTypes = [] } = useListSessionTypes();
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [isAddingType, setIsAddingType] = useState(false);
-  const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "" });
+  const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" });
+  const { upload } = useUpload();
 
   const invalidateSessionTypes = () => queryClient.invalidateQueries({ queryKey: ['/api/session-types'] });
-  const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "" }); } }});
+  const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" }); } }});
   const updateSessionType = useUpdateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setEditingTypeId(null); } }});
   const deleteSessionType = useDeleteSessionType({ mutation: { onSuccess: invalidateSessionTypes }});
 
@@ -894,6 +895,32 @@ export default function AdminPage() {
                       />
                     </div>
                     <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Icon Image (or leave blank for emoji)</label>
+                      <div className="flex gap-2">
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const file = e.currentTarget.files?.[0];
+                            if (file) {
+                              const url = await upload({ file });
+                              setTypeDraft(d => ({ ...d, iconImage: url }));
+                            }
+                          }}
+                          className="flex-1"
+                        />
+                        {typeDraft.iconImage && (
+                          <button
+                            type="button"
+                            onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
+                            className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                          >
+                            Clear
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div>
                       <label className="block text-xs font-medium text-slate-500 mb-1">Background Colour</label>
                       <div className="flex items-center gap-2">
                         <input type="color" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
@@ -912,7 +939,11 @@ export default function AdminPage() {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
                         style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
                       >
-                        {typeDraft.iconEmoji && <span>{typeDraft.iconEmoji}</span>}
+                        {typeDraft.iconImage ? (
+                          <img src={typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
+                        ) : typeDraft.iconEmoji ? (
+                          <span>{typeDraft.iconEmoji}</span>
+                        ) : null}
                         <span>{typeDraft.label || "Preview"}</span>
                       </div>
                     </div>
@@ -922,7 +953,7 @@ export default function AdminPage() {
                     <Button
                       size="sm"
                       disabled={!typeDraft.id || !typeDraft.label || createSessionType.isPending}
-                      onClick={() => createSessionType.mutate({ data: { id: typeDraft.id, label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji } })}
+                      onClick={() => createSessionType.mutate({ data: { id: typeDraft.id, label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji, iconImage: typeDraft.iconImage } })}
                     >
                       {createSessionType.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1" />Add Type</>}
                     </Button>
@@ -939,7 +970,11 @@ export default function AdminPage() {
                           className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border shrink-0"
                           style={{ backgroundColor: type.bgColor, color: type.textColor, borderColor: type.bgColor }}
                         >
-                          {type.iconEmoji && <span>{type.iconEmoji}</span>}
+                          {type.iconImage ? (
+                            <img src={type.iconImage} alt="" className="w-4 h-4 object-contain" />
+                          ) : type.iconEmoji ? (
+                            <span>{type.iconEmoji}</span>
+                          ) : null}
                           <span>{type.label}</span>
                         </span>
                         <div className="flex-1 min-w-0">
@@ -948,7 +983,7 @@ export default function AdminPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => { setEditingTypeId(type.id); setTypeDraft({ id: type.id, label: type.label, bgColor: type.bgColor, textColor: type.textColor, iconEmoji: type.iconEmoji }); setIsAddingType(false); }}
+                            onClick={() => { setEditingTypeId(type.id); setTypeDraft({ id: type.id, label: type.label, bgColor: type.bgColor, textColor: type.textColor, iconEmoji: type.iconEmoji, iconImage: type.iconImage }); setIsAddingType(false); }}
                             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -973,6 +1008,32 @@ export default function AdminPage() {
                             <input className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.iconEmoji} onChange={e => setTypeDraft(d => ({ ...d, iconEmoji: e.target.value }))} />
                           </div>
                           <div>
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Icon Image (or leave blank for emoji)</label>
+                            <div className="flex gap-2">
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={async (e) => {
+                                  const file = e.currentTarget.files?.[0];
+                                  if (file) {
+                                    const url = await upload({ file });
+                                    setTypeDraft(d => ({ ...d, iconImage: url }));
+                                  }
+                                }}
+                                className="flex-1"
+                              />
+                              {typeDraft.iconImage && (
+                                <button
+                                  type="button"
+                                  onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
+                                  className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                >
+                                  Clear
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                          <div>
                             <label className="block text-xs font-medium text-slate-500 mb-1">Background Colour</label>
                             <div className="flex items-center gap-2">
                               <input type="color" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
@@ -991,7 +1052,11 @@ export default function AdminPage() {
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
                               style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
                             >
-                              {typeDraft.iconEmoji && <span>{typeDraft.iconEmoji}</span>}
+                              {typeDraft.iconImage ? (
+                                <img src={typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
+                              ) : typeDraft.iconEmoji ? (
+                                <span>{typeDraft.iconEmoji}</span>
+                              ) : null}
                               <span>{typeDraft.label || "Preview"}</span>
                             </div>
                           </div>
@@ -1001,7 +1066,7 @@ export default function AdminPage() {
                           <Button
                             size="sm"
                             disabled={!typeDraft.label || updateSessionType.isPending}
-                            onClick={() => updateSessionType.mutate({ id: type.id, data: { label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji } })}
+                            onClick={() => updateSessionType.mutate({ id: type.id, data: { label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji, iconImage: typeDraft.iconImage } })}
                           >
                             {updateSessionType.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" />Save</>}
                           </Button>

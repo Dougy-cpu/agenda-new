@@ -360,6 +360,7 @@ export const ListSessionTypesResponseItem = zod.object({
   bgColor: zod.string(),
   textColor: zod.string(),
   iconEmoji: zod.string(),
+  iconImage: zod.string(),
   sortOrder: zod.number(),
 });
 export const ListSessionTypesResponse = zod.array(ListSessionTypesResponseItem);
@@ -373,6 +374,7 @@ export const CreateSessionTypeBody = zod.object({
   bgColor: zod.string().optional(),
   textColor: zod.string().optional(),
   iconEmoji: zod.string().optional(),
+  iconImage: zod.string().optional(),
   sortOrder: zod.number().optional(),
 });
 
@@ -388,6 +390,7 @@ export const UpdateSessionTypeBody = zod.object({
   bgColor: zod.string().optional(),
   textColor: zod.string().optional(),
   iconEmoji: zod.string().optional(),
+  iconImage: zod.string().optional(),
   sortOrder: zod.number().optional(),
 });
 
@@ -397,6 +400,7 @@ export const UpdateSessionTypeResponse = zod.object({
   bgColor: zod.string(),
   textColor: zod.string(),
   iconEmoji: zod.string(),
+  iconImage: zod.string(),
   sortOrder: zod.number(),
 });
 

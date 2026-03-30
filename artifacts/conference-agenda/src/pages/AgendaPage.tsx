@@ -41,13 +41,18 @@ function SessionTypeBadge({ type }: { type: string }) {
   const bgColor = config?.bgColor ?? "#f5f5f4";
   const textColor = config?.textColor || (isHexDark(bgColor) ? "#FFFFFF" : "#44403c");
   const emoji = config?.iconEmoji;
+  const image = config?.iconImage;
   const borderColor = isHexDark(bgColor) ? `${bgColor}bb` : `${bgColor}88`;
   return (
     <span
       className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-sm font-semibold border"
       style={{ backgroundColor: bgColor, color: textColor, borderColor }}
     >
-      {emoji && <span className="text-[13px] leading-none">{emoji}</span>}
+      {image ? (
+        <img src={image} alt="" className="w-3.5 h-3.5 object-contain" />
+      ) : emoji ? (
+        <span className="text-[13px] leading-none">{emoji}</span>
+      ) : null}
       {label}
     </span>
   );

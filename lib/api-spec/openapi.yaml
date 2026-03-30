@@ -685,6 +685,8 @@ components:
           type: string
         iconEmoji:
           type: string
+        iconImage:
+          type: string
         sortOrder:
           type: integer
       required:
@@ -693,6 +695,7 @@ components:
         - bgColor
         - textColor
         - iconEmoji
+        - iconImage
         - sortOrder
 
     CreateSessionTypeInput:
@@ -707,6 +710,8 @@ components:
         textColor:
           type: string
         iconEmoji:
+          type: string
+        iconImage:
           type: string
         sortOrder:
           type: integer
@@ -724,6 +729,8 @@ components:
         textColor:
           type: string
         iconEmoji:
+          type: string
+        iconImage:
           type: string
         sortOrder:
           type: integer
