@@ -724,7 +724,7 @@ export default function AdminPage() {
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [isAddingType, setIsAddingType] = useState(false);
   const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" });
-  const { upload } = useUpload();
+  const { uploadFile } = useUpload();
 
   const invalidateSessionTypes = () => queryClient.invalidateQueries({ queryKey: ['/api/session-types'] });
   const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" }); } }});
@@ -903,7 +903,7 @@ export default function AdminPage() {
                           onChange={async (e) => {
                             const file = e.currentTarget.files?.[0];
                             if (file) {
-                              const url = await upload({ file });
+                              const url = await uploadFile(file);
                               setTypeDraft(d => ({ ...d, iconImage: url }));
                             }
                           }}
@@ -1016,7 +1016,7 @@ export default function AdminPage() {
                                 onChange={async (e) => {
                                   const file = e.currentTarget.files?.[0];
                                   if (file) {
-                                    const url = await upload({ file });
+                                    const url = await uploadFile(file);
                                     setTypeDraft(d => ({ ...d, iconImage: url }));
                                   }
                                 }}
