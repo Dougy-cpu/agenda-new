@@ -666,7 +666,7 @@ export default function AdminPage() {
   const [styleTitleColor, setStyleTitleColor] = useState("");
   const [styleTextColor, setStyleTextColor] = useState("");
   const [styleBulletColor, setStyleBulletColor] = useState("");
-  const [styleTagStyles, setStyleTagStyles] = useState<{ tag: string; textColor: string; bgColor: string; image: string }[]>([]);
+  const [styleTagStyles, setStyleTagStyles] = useState<{ tag: string; textColor: string; bgColor: string; borderColor: string; image: string }[]>([]);
 
   useEffect(() => {
     if (stylingSession) {
@@ -686,7 +686,7 @@ export default function AdminPage() {
       setStyleTagStyles(
         (stylingSession.tags ?? []).map(tag => {
           const s = existing.find((x: TagStyle) => x.tag === tag);
-          return { tag, textColor: s?.textColor ?? "", bgColor: s?.bgColor ?? "", image: s?.image ?? "" };
+          return { tag, textColor: s?.textColor ?? "", bgColor: s?.bgColor ?? "", borderColor: s?.borderColor ?? "", image: s?.image ?? "" };
         })
       );
     }
@@ -1167,9 +1167,10 @@ export default function AdminPage() {
                   {styleTagStyles.map((ts, i) => (
                     <div key={ts.tag} className="space-y-2.5">
                       <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">{ts.tag}</p>
-                      <div className="grid grid-cols-2 gap-3">
+                      <div className="grid grid-cols-3 gap-3">
                         <ColorPicker label="Text" value={ts.textColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, textColor: val } : s))} />
                         <ColorPicker label="Background" value={ts.bgColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, bgColor: val } : s))} />
+                        <ColorPicker label="Border" value={ts.borderColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, borderColor: val } : s))} />
                       </div>
                       <div>
                         <p className="text-xs font-semibold text-slate-500 mb-1.5">Icon / Image</p>
@@ -1211,7 +1212,7 @@ export default function AdminPage() {
                       titleColor: styleTitleColor,
                       textColor: styleTextColor,
                       bulletColor: styleBulletColor,
-                      tagStyles: styleTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.image),
+                      tagStyles: styleTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.borderColor || ts.image),
                     }
                   }, {
                     onSuccess: () => {
