@@ -37,6 +37,7 @@ import { CSS } from '@dnd-kit/utilities';
 function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; name: string }) {
   const [logoUrl, setLogoUrl] = useState(defaultValue ?? "");
   const [preview, setPreview] = useState(defaultValue ?? "");
+  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { uploadFile, isUploading, progress } = useUpload({
@@ -47,27 +48,43 @@ function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; na
     },
   });
 
+  const handleFile = async (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    setPreview(URL.createObjectURL(file));
+    await uploadFile(file);
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const localUrl = URL.createObjectURL(file);
-    setPreview(localUrl);
-    await uploadFile(file);
+    if (file) await handleFile(file);
   };
 
   return (
     <div className="space-y-2">
       <label className="block text-sm font-semibold text-slate-700">Company / Brand Logo</label>
       <div className="flex items-start gap-3">
-        {/* Preview — rectangular landscape */}
+        {/* Preview / drop zone — rectangular landscape */}
         <div
-          className="w-32 h-14 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 flex-shrink-0 overflow-hidden flex items-center justify-center cursor-pointer hover:border-primary/50 transition-colors"
+          className={`w-32 h-14 rounded-lg border-2 border-dashed flex-shrink-0 overflow-hidden flex items-center justify-center cursor-pointer transition-colors ${
+            isDragOver ? "border-primary bg-primary/10 scale-105" : "border-slate-200 bg-slate-50 hover:border-primary/50"
+          }`}
           onClick={() => fileInputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+          onDragEnter={(e) => { e.preventDefault(); setIsDragOver(true); }}
+          onDragLeave={() => setIsDragOver(false)}
+          onDrop={async (e) => {
+            e.preventDefault();
+            setIsDragOver(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) await handleFile(file);
+          }}
         >
           {preview ? (
             <img src={preview} alt="Company logo" className="w-full h-full object-contain p-1" />
           ) : (
-            <span className="text-xs text-slate-400 text-center leading-tight px-2">Upload logo</span>
+            <span className="text-xs text-slate-400 text-center leading-tight px-2">
+              {isDragOver ? "Drop!" : "Upload logo"}
+            </span>
           )}
         </div>
 
@@ -90,13 +107,7 @@ function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; na
         </div>
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleFileChange}
-      />
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
       <input type="hidden" name={name} value={logoUrl} />
     </div>
   );
@@ -106,6 +117,7 @@ function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; na
 function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; name: string }) {
   const [photoUrl, setPhotoUrl] = useState(defaultValue ?? "");
   const [preview, setPreview] = useState(defaultValue ?? "");
+  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const { uploadFile, isUploading, progress } = useUpload({
@@ -116,27 +128,43 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
     },
   });
 
+  const handleFile = async (file: File) => {
+    if (!file.type.startsWith("image/")) return;
+    setPreview(URL.createObjectURL(file));
+    await uploadFile(file);
+  };
+
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file) return;
-    const localUrl = URL.createObjectURL(file);
-    setPreview(localUrl);
-    await uploadFile(file);
+    if (file) await handleFile(file);
   };
 
   return (
     <div className="space-y-2">
       <label className="block text-sm font-semibold text-slate-700">Photo</label>
       <div className="flex items-start gap-3">
-        {/* Preview */}
+        {/* Preview / drop zone */}
         <div
-          className="w-16 h-16 rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 flex-shrink-0 overflow-hidden flex items-center justify-center cursor-pointer hover:border-primary/50 transition-colors"
+          className={`w-16 h-16 rounded-xl border-2 border-dashed flex-shrink-0 overflow-hidden flex items-center justify-center cursor-pointer transition-colors ${
+            isDragOver ? "border-primary bg-primary/10 scale-105" : "border-slate-200 bg-slate-50 hover:border-primary/50"
+          }`}
           onClick={() => fileInputRef.current?.click()}
+          onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
+          onDragEnter={(e) => { e.preventDefault(); setIsDragOver(true); }}
+          onDragLeave={() => setIsDragOver(false)}
+          onDrop={async (e) => {
+            e.preventDefault();
+            setIsDragOver(false);
+            const file = e.dataTransfer.files?.[0];
+            if (file) await handleFile(file);
+          }}
         >
           {preview ? (
             <img src={preview} alt="Speaker photo" className="w-full h-full object-cover" />
           ) : (
-            <span className="text-xs text-slate-400 text-center leading-tight px-1">Upload photo</span>
+            <span className="text-xs text-slate-400 text-center leading-tight px-1">
+              {isDragOver ? "Drop!" : "Upload photo"}
+            </span>
           )}
         </div>
 
@@ -159,15 +187,7 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
         </div>
       </div>
 
-      {/* Hidden native file input */}
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        className="hidden"
-        onChange={handleFileChange}
-      />
-      {/* Hidden form value */}
+      <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
       <input type="hidden" name={name} value={photoUrl} />
     </div>
   );
@@ -176,6 +196,7 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
 // --- Session Image Uploader ---
 function SessionImageUploader({ value, onChange }: { value: string; onChange: (url: string) => void }) {
   const [preview, setPreview] = useState(value ?? "");
+  const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { setPreview(value); }, [value]);
@@ -188,18 +209,42 @@ function SessionImageUploader({ value, onChange }: { value: string; onChange: (u
     },
   });
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const handleFile = async (file: File) => {
+    if (!file.type.startsWith("image/")) return;
     setPreview(URL.createObjectURL(file));
     await uploadFile(file);
   };
 
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await handleFile(file);
+  };
+
+  const dragHandlers = {
+    onDragOver: (e: React.DragEvent) => { e.preventDefault(); setIsDragOver(true); },
+    onDragEnter: (e: React.DragEvent) => { e.preventDefault(); setIsDragOver(true); },
+    onDragLeave: () => setIsDragOver(false),
+    onDrop: async (e: React.DragEvent) => {
+      e.preventDefault();
+      setIsDragOver(false);
+      const file = e.dataTransfer.files?.[0];
+      if (file) await handleFile(file);
+    },
+  };
+
   return (
     <div className="space-y-2">
-      {preview && (
-        <div className="relative rounded-lg overflow-hidden border border-slate-200">
+      {preview ? (
+        <div
+          className={`relative rounded-lg overflow-hidden border-2 transition-colors ${isDragOver ? "border-primary" : "border-slate-200"}`}
+          {...dragHandlers}
+        >
           <img src={preview} alt="Session" className="w-full h-32 object-cover" />
+          {isDragOver && (
+            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+              <span className="text-white font-semibold text-sm bg-primary/80 px-3 py-1 rounded-full">Drop to replace</span>
+            </div>
+          )}
           <button
             type="button"
             onClick={() => { onChange(""); setPreview(""); }}
@@ -207,6 +252,16 @@ function SessionImageUploader({ value, onChange }: { value: string; onChange: (u
           >
             <X className="w-3.5 h-3.5" />
           </button>
+        </div>
+      ) : (
+        <div
+          className={`w-full h-24 rounded-lg border-2 border-dashed flex items-center justify-center cursor-pointer transition-colors ${
+            isDragOver ? "border-primary bg-primary/10" : "border-slate-200 bg-slate-50 hover:border-primary/50"
+          }`}
+          onClick={() => fileInputRef.current?.click()}
+          {...dragHandlers}
+        >
+          <span className="text-sm text-slate-400">{isDragOver ? "Drop image here" : "Drag & drop or click to upload"}</span>
         </div>
       )}
       <div className="flex gap-2">
