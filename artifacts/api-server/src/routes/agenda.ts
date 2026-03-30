@@ -213,7 +213,7 @@ router.post("/sessions/reorder", async (req, res) => {
 router.post("/sessions/:sessionId/speakers", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { name, jobTitle, company, photo, bio } = req.body;
+    const { name, jobTitle, company, photo, companyLogo, bio } = req.body;
     const existing = await db
       .select()
       .from(speakersTable)
@@ -221,7 +221,7 @@ router.post("/sessions/:sessionId/speakers", async (req, res) => {
     const sortOrder = existing.length;
     const [speaker] = await db
       .insert(speakersTable)
-      .values({ sessionId, name, jobTitle, company, photo, bio, sortOrder })
+      .values({ sessionId, name, jobTitle, company, photo, companyLogo: companyLogo ?? "", bio, sortOrder })
       .returning();
     res.status(201).json(speaker);
   } catch (err) {
@@ -234,10 +234,10 @@ router.post("/sessions/:sessionId/speakers", async (req, res) => {
 router.put("/speakers/:speakerId", async (req, res) => {
   try {
     const speakerId = Number(req.params.speakerId);
-    const { name, jobTitle, company, photo, bio } = req.body;
+    const { name, jobTitle, company, photo, companyLogo, bio } = req.body;
     const [speaker] = await db
       .update(speakersTable)
-      .set({ name, jobTitle, company, photo, bio })
+      .set({ name, jobTitle, company, photo, companyLogo: companyLogo ?? "", bio })
       .where(eq(speakersTable.id, speakerId))
       .returning();
     if (!speaker) return res.status(404).json({ error: "Speaker not found" });

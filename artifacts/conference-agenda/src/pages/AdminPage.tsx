@@ -33,6 +33,75 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
+// --- Company Logo Uploader ---
+function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; name: string }) {
+  const [logoUrl, setLogoUrl] = useState(defaultValue ?? "");
+  const [preview, setPreview] = useState(defaultValue ?? "");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const { uploadFile, isUploading, progress } = useUpload({
+    onSuccess: (res) => {
+      const url = `/api/storage${res.objectPath}`;
+      setLogoUrl(url);
+      setPreview(url);
+    },
+  });
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const localUrl = URL.createObjectURL(file);
+    setPreview(localUrl);
+    await uploadFile(file);
+  };
+
+  return (
+    <div className="space-y-2">
+      <label className="block text-sm font-semibold text-slate-700">Company / Brand Logo</label>
+      <div className="flex items-start gap-3">
+        {/* Preview — rectangular landscape */}
+        <div
+          className="w-32 h-14 rounded-lg border-2 border-dashed border-slate-200 bg-slate-50 flex-shrink-0 overflow-hidden flex items-center justify-center cursor-pointer hover:border-primary/50 transition-colors"
+          onClick={() => fileInputRef.current?.click()}
+        >
+          {preview ? (
+            <img src={preview} alt="Company logo" className="w-full h-full object-contain p-1" />
+          ) : (
+            <span className="text-xs text-slate-400 text-center leading-tight px-2">Upload logo</span>
+          )}
+        </div>
+
+        <div className="flex-1 space-y-2">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={isUploading}
+            className="w-full px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
+          >
+            {isUploading ? `Uploading… ${progress}%` : preview ? "Change logo" : "Upload logo"}
+          </button>
+          <input
+            type="text"
+            placeholder="or paste a URL…"
+            value={logoUrl}
+            onChange={(e) => { setLogoUrl(e.target.value); setPreview(e.target.value); }}
+            className="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
+          />
+        </div>
+      </div>
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+      <input type="hidden" name={name} value={logoUrl} />
+    </div>
+  );
+}
+
 // --- Speaker Photo Uploader ---
 function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; name: string }) {
   const [photoUrl, setPhotoUrl] = useState(defaultValue ?? "");
@@ -975,6 +1044,7 @@ export default function AdminPage() {
                   jobTitle: fd.get('jobTitle') as string,
                   company: fd.get('company') as string,
                   photo: fd.get('photo') as string,
+                  companyLogo: fd.get('companyLogo') as string,
                   bio: fd.get('bio') as string,
                 };
                 if (!editingSpeaker.speaker) createSpeaker.mutate({ sessionId: editingSpeaker.sessionId, data });
@@ -987,6 +1057,7 @@ export default function AdminPage() {
                 <input name="name" defaultValue={editingSpeaker.speaker?.name} required className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
               </div>
               <SpeakerPhotoUploader name="photo" defaultValue={editingSpeaker.speaker?.photo} />
+              <CompanyLogoUploader name="companyLogo" defaultValue={editingSpeaker.speaker?.companyLogo} />
               <div className="grid grid-cols-2 gap-4">
                 <div className="col-span-2 sm:col-span-1">
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Job Title</label>

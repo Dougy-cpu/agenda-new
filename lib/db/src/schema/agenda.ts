@@ -40,6 +40,7 @@ export const speakersTable = pgTable("speakers", {
   jobTitle: text("job_title").notNull().default(""),
   company: text("company").notNull().default(""),
   photo: text("photo").notNull().default(""),
+  companyLogo: text("company_logo").notNull().default(""),
   bio: text("bio").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
 });

@@ -99,16 +99,27 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
         alt={speaker.name}
         className="w-16 h-16 rounded-full object-cover flex-shrink-0 border-2 border-stone-100 shadow-sm bg-stone-100"
       />
-      <div className="min-w-0">
-        <p className="font-semibold text-stone-900 leading-tight text-base">
-          {speaker.name}
-        </p>
-        <p className="text-stone-500 mt-0.5 text-[17px]">
-          {speaker.jobTitle}
-          {speaker.company ? (
-            <> · <span className="font-bold text-stone-700">{speaker.company}</span></>
-          ) : ""}
-        </p>
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-semibold text-stone-900 leading-tight text-base">
+              {speaker.name}
+            </p>
+            <p className="text-stone-500 mt-0.5 text-[17px]">
+              {speaker.jobTitle}
+              {speaker.company ? (
+                <> · <span className="font-bold text-stone-700">{speaker.company}</span></>
+              ) : ""}
+            </p>
+          </div>
+          {speaker.companyLogo && (
+            <img
+              src={speaker.companyLogo}
+              alt={speaker.company || "Company logo"}
+              className="flex-shrink-0 h-8 max-w-[100px] object-contain rounded"
+            />
+          )}
+        </div>
         {speaker.bio && (
           <p className="text-sm text-stone-600 mt-1.5 leading-relaxed">
             {speaker.bio}
