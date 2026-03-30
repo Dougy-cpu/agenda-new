@@ -301,7 +301,7 @@ function SessionItem({
       </button>
       {open && canExpand && (
         <div
-          className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
+          className="px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in"
         >
           {session.description && (
             <p className="text-lg text-stone-600 leading-relaxed max-w-2xl">
