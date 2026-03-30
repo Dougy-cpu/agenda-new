@@ -91,6 +91,30 @@ function SessionTypeBadge({ type }: { type: Session["type"] }) {
   );
 }
 
+function SessionDescription({ text, className = "" }: { text: string; className?: string }) {
+  const parts = text.split(" | ").map((p) => p.trim()).filter(Boolean);
+  const intro = parts[0]?.startsWith("•") ? null : parts[0];
+  const bullets = parts.filter((p) => p.startsWith("•")).map((p) => p.replace(/^•\s*/, ""));
+
+  return (
+    <div className={`space-y-3 ${className}`}>
+      {intro && (
+        <p className="text-stone-600 leading-relaxed">{intro}</p>
+      )}
+      {bullets.length > 0 && (
+        <ul className="space-y-1.5">
+          {bullets.map((b, i) => (
+            <li key={i} className="flex items-start gap-2.5 text-stone-600">
+              <span className="mt-1.5 flex-shrink-0 w-1.5 h-1.5 rounded-full bg-[#E74F3E]" />
+              <span className="leading-relaxed">{b}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
   return (
     <div className="flex items-stretch gap-3 p-3 rounded bg-white border border-stone-100 shadow-sm">
@@ -318,9 +342,7 @@ function SessionItem({
           className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
         >
           {session.description && (
-            <p className="text-lg text-stone-600 leading-relaxed">
-              {session.description}
-            </p>
+            <SessionDescription text={session.description} className="text-[17px]" />
           )}
           {hasSpeakers && (
             <div className="pt-1">
@@ -448,9 +470,7 @@ function TrackCard({ session }: { session: Session }) {
       {open && canExpand && (
         <div className="px-4 pb-4 border-t border-stone-100 pt-3 space-y-4 animate-in slide-in-from-top-2 duration-200 fade-in">
           {session.description && (
-            <p className="text-stone-600 text-[18px]">
-              {session.description}
-            </p>
+            <SessionDescription text={session.description} className="text-[16px]" />
           )}
           {hasSpeakers && (
             <div>
