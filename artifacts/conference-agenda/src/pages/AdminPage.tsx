@@ -288,7 +288,7 @@ function SessionImageUploader({ value, onChange }: { value: string; onChange: (u
 
 // --- Color Picker ---
 const COLOR_PRESETS = [
-  { label: "Brand Purple", value: "#8D2189" },
+  { label: "Brand Red", value: "#E74F3E" },
   { label: "Brand Yellow", value: "#F7E25E" },
   { label: "Blue", value: "#3B82F6" },
   { label: "Green", value: "#10B981" },
@@ -306,7 +306,7 @@ function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
 }
 
 function parseColorValue(value: string): { hex: string; alpha: number } {
-  if (!value) return { hex: "#8D2189", alpha: 100 };
+  if (!value) return { hex: "#E74F3E", alpha: 100 };
   const rgba = /^rgba\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)$/.exec(value);
   if (rgba) {
     const [, r, g, b, a] = rgba;
@@ -314,7 +314,7 @@ function parseColorValue(value: string): { hex: string; alpha: number } {
     return { hex, alpha: Math.round(parseFloat(a) * 100) };
   }
   if (/^#[0-9a-f]{6}$/i.test(value)) return { hex: value, alpha: 100 };
-  return { hex: "#8D2189", alpha: 100 };
+  return { hex: "#E74F3E", alpha: 100 };
 }
 
 function buildColorValue(hex: string, alpha: number): string {
@@ -527,7 +527,7 @@ function SortableSessionItem({
                 {session.speakers.slice(0, 5).map(sp => (
                   <img
                     key={sp.id}
-                    src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`}
+                    src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`}
                     alt={sp.name}
                     className="w-6 h-6 rounded-full border-2 border-white object-cover bg-slate-100"
                   />

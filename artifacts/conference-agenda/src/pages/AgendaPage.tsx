@@ -18,11 +18,11 @@ import type {
 } from "@workspace/api-client-react/src/generated/api.schemas";
 
 // Brand colours
-const BRAND_PURPLE = "#8D2189";
+const BRAND_RED = "#E74F3E";
 const BRAND_YELLOW = "#F7E25E";
 
 const SESSION_TYPE_STYLES: Record<
-  Session["type"],
+  string,
   {
     label: string;
     color: string;
@@ -34,8 +34,8 @@ const SESSION_TYPE_STYLES: Record<
   keynote: {
     label: "Keynote",
     color: "text-white",
-    bg: "bg-[#8D2189]",
-    border: "border-[#8D2189]",
+    bg: "bg-[#E74F3E]",
+    border: "border-[#E74F3E]",
     icon: <Mic className="w-3.5 h-3.5" />,
   },
   talk: {
@@ -47,9 +47,9 @@ const SESSION_TYPE_STYLES: Record<
   },
   workshop: {
     label: "Workshop",
-    color: "text-orange-800",
-    bg: "bg-orange-50",
-    border: "border-orange-200",
+    color: "text-stone-900",
+    bg: "bg-[#F7E25E]/40",
+    border: "border-yellow-300",
     icon: <Layout className="w-3.5 h-3.5" />,
   },
   panel: {
@@ -66,15 +66,18 @@ const SESSION_TYPE_STYLES: Record<
     border: "border-stone-200",
     icon: <Coffee className="w-3.5 h-3.5" />,
   },
+  networking: {
+    label: "Networking",
+    color: "text-stone-900",
+    bg: "bg-[#F7E25E]",
+    border: "border-yellow-300",
+    icon: <Users className="w-3.5 h-3.5" />,
+  },
 };
 
 // Track header colours for parallel breakout columns
-const TRACK_COLORS: Record<string, { header: string }> = {
-  "Readiness & Capability Track": { header: "bg-[#8D2189]" },
-  "Work Redesign Track": { header: "bg-[#6b1868]" },
-  "Governance & Trust Track": { header: "bg-stone-800" },
-};
-const DEFAULT_TRACK_COLOR = { header: "bg-[#8D2189]" };
+const TRACK_COLORS: Record<string, { header: string }> = {};
+const DEFAULT_TRACK_COLOR = { header: "bg-[#E74F3E]" };
 
 function SessionTypeBadge({ type }: { type: Session["type"] }) {
   const s = SESSION_TYPE_STYLES[type] || SESSION_TYPE_STYLES.talk;
@@ -95,7 +98,7 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
         <img
           src={
             speaker.photo ||
-            `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=8D2189&fontFamily=Arial`
+            `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=E74F3E&fontFamily=Arial`
           }
           alt={speaker.name}
           className="w-16 h-16 rounded-full object-cover flex-shrink-0 border-2 border-stone-100 shadow-sm bg-stone-100"
@@ -212,7 +215,7 @@ function SessionItem({
                     left: "-4px",
                     borderWidth: "2px",
                     borderStyle: "solid",
-                    borderColor: dotColor || "#8D2189",
+                    borderColor: dotColor || "#E74F3E",
                     pointerEvents: "none",
                     animationDuration: "2s",
                   }}
@@ -225,7 +228,7 @@ function SessionItem({
                     ? { borderColor: dotColor, backgroundColor: "white" }
                     : isBreak
                     ? { borderColor: "#d6d3d1", backgroundColor: "#fafaf9" }
-                    : { borderColor: "#8D2189", backgroundColor: "white" }
+                    : { borderColor: "#E74F3E", backgroundColor: "white" }
                 }
               />
             </div>
@@ -246,7 +249,7 @@ function SessionItem({
             ))}
           </div>
           <h3
-            className="font-bold text-stone-500 text-[20px]"
+            className="font-bold text-stone-900 text-[20px]"
             style={titleColor ? { color: titleColor } : undefined}
           >
             {session.title}
@@ -268,7 +271,7 @@ function SessionItem({
                     key={sp.id}
                     src={
                       sp.photo ||
-                      `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`
+                      `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
                     }
                     alt={sp.name}
                     className="w-10 h-10 rounded-full border-2 border-white object-cover bg-stone-100 shadow-sm"
@@ -301,7 +304,7 @@ function SessionItem({
         {canExpand && (
           <div className="flex-shrink-0 pt-1.5">
             <div
-              className={`p-1 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}
+              className={`p-1 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}
             >
               <ChevronDown
                 className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
@@ -402,7 +405,7 @@ function TrackCard({ session }: { session: Session }) {
           )}
           {canExpand && (
             <div
-              className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#8D2189]/10 text-[#8D2189]" : "text-stone-300 hover:text-stone-500"}`}
+              className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "text-stone-300 hover:text-stone-500"}`}
             >
               <ChevronDown
                 className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
@@ -426,7 +429,7 @@ function TrackCard({ session }: { session: Session }) {
                   key={sp.id}
                   src={
                     sp.photo ||
-                    `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=8D2189`
+                    `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
                   }
                   alt={sp.name}
                   className="w-6 h-6 rounded-full border-2 border-white object-cover bg-stone-100"
@@ -501,12 +504,12 @@ function ParallelTrackGroup({
                 left: "-4px",
                 borderWidth: "2px",
                 borderStyle: "solid",
-                borderColor: "#8D2189",
+                borderColor: "#E74F3E",
                 pointerEvents: "none",
                 animationDuration: "2s",
               }}
             />
-            <div className="relative w-3 h-3 rounded-full border-[3px] border-[#8D2189] bg-white shadow-sm" />
+            <div className="relative w-3 h-3 rounded-full border-[3px] border-[#E74F3E] bg-white shadow-sm" />
           </div>
         </div>
         {/* Thin rule extending to the right — ties the row into the timeline */}
@@ -559,7 +562,7 @@ function DayTab({
       onClick={onClick}
       className={`px-6 py-3 rounded text-base font-semibold transition-all duration-200 ${
         active
-          ? "bg-[#8D2189] text-white shadow-md"
+          ? "bg-[#E74F3E] text-white shadow-md"
           : "text-stone-600 hover:text-stone-900 hover:bg-stone-100"
       }`}
     >
@@ -592,7 +595,7 @@ export default function AgendaPage() {
   const day = sortedDays[activeDayIndex] ?? sortedDays[0];
   const groups = day ? groupByTime(day.sessions) : [];
   const isEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
-  const isProdDomain = window.location.hostname === "ai-experience-live-agenda.replit.app";
+  const isProdDomain = window.location.hostname.endsWith(".replit.app");
 
   return (
     <div
@@ -606,7 +609,7 @@ export default function AgendaPage() {
         <div className="flex flex-col items-center justify-center py-32 space-y-4">
           <Loader2
             className="w-8 h-8 animate-spin"
-            style={{ color: BRAND_PURPLE }}
+            style={{ color: BRAND_RED }}
           />
           <p className="font-medium text-stone-500">Loading agenda…</p>
         </div>
@@ -626,8 +629,16 @@ export default function AgendaPage() {
         </div>
       ) : (
         <>
+          {!isEmbed && (
+            <header className="border-b border-stone-100 bg-white/80 backdrop-blur-sm sticky top-0 z-20">
+              <div className="max-w-6xl mx-auto px-4 py-4 flex items-center">
+                <img src="/logo.webp" alt="HR Analytics Summit" className="h-10 w-auto" />
+              </div>
+            </header>
+          )}
+
           {sortedDays.length > 1 && (
-            <div className="flex justify-center px-4 mb-10 sticky top-4 z-10">
+            <div className="flex justify-center px-4 mb-10 sticky top-16 z-10">
               <div className="flex items-center gap-1 p-1.5 bg-white/90 backdrop-blur-md border border-stone-200 shadow-sm rounded">
                 {sortedDays.map((d, i) => (
                   <DayTab

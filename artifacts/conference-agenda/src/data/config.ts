@@ -1,6 +1,6 @@
 export const conferenceInfo = {
-  name: "AI Experience Live 2026",
-  tagline: "Where AI Meets the Future of Work",
-  dates: "Tuesday, 16th June 2026",
+  name: "HR Analytics Summit 2026",
+  tagline: "The home of workforce intelligence",
+  dates: "Thursday, 3rd September 2026",
   venue: "",
 };

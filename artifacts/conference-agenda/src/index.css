@@ -75,7 +75,7 @@
   --elevate-1: rgba(0,0,0, .03);
   --elevate-2: rgba(0,0,0, .08);
 
-  /* AI Experience Live Brand Theme */
+  /* HR Analytics Summit Brand Theme */
   --background: 30 33% 99%;
   --foreground: 0 0% 4%;
   --border: 30 10% 88%;
@@ -86,17 +86,17 @@
   --sidebar: 0 0% 100%;
   --sidebar-foreground: 0 0% 4%;
   --sidebar-border: 30 10% 88%;
-  --sidebar-primary: 302 62% 34%;
+  --sidebar-primary: 6 78% 57%;
   --sidebar-primary-foreground: 0 0% 100%;
   --sidebar-accent: 30 20% 96%;
   --sidebar-accent-foreground: 0 0% 4%;
-  --sidebar-ring: 302 62% 34%;
+  --sidebar-ring: 6 78% 57%;
   
   --popover: 0 0% 100%;
   --popover-foreground: 0 0% 4%;
   --popover-border: 30 10% 88%;
   
-  --primary: 302 62% 34%;
+  --primary: 6 78% 57%;
   --primary-foreground: 0 0% 100%;
   
   --secondary: 30 20% 96%;
@@ -112,7 +112,7 @@
   --destructive-foreground: 0 0% 100%;
   
   --input: 30 10% 88%;
-  --ring: 302 62% 34%;
+  --ring: 6 78% 57%;
   
   --chart-1: 302 62% 34%;
   --chart-2: 50 91% 67%;
@@ -157,12 +157,12 @@
 
 /* ─── Agenda page: dynamic effects ──────────────────────────────────────── */
 
-/* 4. Card hover — lift + brand purple shadow */
+/* 4. Card hover — lift + brand red shadow */
 .agenda-card:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 10px 32px -6px rgba(141, 33, 137, 0.14),
-    0 4px  10px -4px rgba(141, 33, 137, 0.08);
+    0 10px 32px -6px rgba(231, 79, 62, 0.14),
+    0 4px  10px -4px rgba(231, 79, 62, 0.08);
 }
 
 /* Respect reduced motion */
