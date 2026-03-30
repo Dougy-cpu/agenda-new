@@ -91,29 +91,31 @@ function SessionTypeBadge({ type }: { type: Session["type"] }) {
 function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
   return (
     <div className="flex items-stretch gap-3 p-3 rounded bg-white border border-stone-100 shadow-sm">
-      <img
-        src={
-          speaker.photo ||
-          `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=8D2189&fontFamily=Arial`
-        }
-        alt={speaker.name}
-        className="w-16 h-16 rounded-full object-cover flex-shrink-0 self-start border-2 border-stone-100 shadow-sm bg-stone-100 mt-[20px] mb-[20px]"
-      />
-      <div className="min-w-0 flex-1">
-        <p className="font-semibold text-stone-900 leading-tight text-base">
-          {speaker.name}
-        </p>
-        {speaker.jobTitle && (
-          <p className="text-stone-500 mt-0.5 text-[17px]">{speaker.jobTitle}</p>
-        )}
-        {speaker.company && (
-          <p className="font-bold text-stone-700 text-[17px]">{speaker.company}</p>
-        )}
-        {speaker.bio && (
-          <p className="text-sm text-stone-600 mt-1.5 leading-relaxed">
-            {speaker.bio}
+      <div className="flex items-center gap-3 flex-1 min-w-0 self-center">
+        <img
+          src={
+            speaker.photo ||
+            `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=8D2189&fontFamily=Arial`
+          }
+          alt={speaker.name}
+          className="w-16 h-16 rounded-full object-cover flex-shrink-0 border-2 border-stone-100 shadow-sm bg-stone-100"
+        />
+        <div className="min-w-0">
+          <p className="font-semibold text-stone-900 leading-tight text-base">
+            {speaker.name}
           </p>
-        )}
+          {speaker.jobTitle && (
+            <p className="text-stone-500 mt-0.5 text-[17px]">{speaker.jobTitle}</p>
+          )}
+          {speaker.company && (
+            <p className="font-bold text-stone-700 text-[17px]">{speaker.company}</p>
+          )}
+          {speaker.bio && (
+            <p className="text-sm text-stone-600 mt-1.5 leading-relaxed">
+              {speaker.bio}
+            </p>
+          )}
+        </div>
       </div>
       {speaker.companyLogo && (
         <div className="flex-shrink-0 self-stretch flex items-center pl-3 border-l border-stone-100">
