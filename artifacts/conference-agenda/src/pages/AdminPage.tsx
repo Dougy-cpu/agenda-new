@@ -724,11 +724,12 @@ export default function AdminPage() {
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [isAddingType, setIsAddingType] = useState(false);
   const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" });
+  const [iconImagePreviewUrl, setIconImagePreviewUrl] = useState("");
   const { uploadFile } = useUpload();
 
   const invalidateSessionTypes = () => queryClient.invalidateQueries({ queryKey: ['/api/session-types'] });
-  const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" }); } }});
-  const updateSessionType = useUpdateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setEditingTypeId(null); } }});
+  const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" }); setIconImagePreviewUrl(""); } }});
+  const updateSessionType = useUpdateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setEditingTypeId(null); setIconImagePreviewUrl(""); } }});
   const deleteSessionType = useDeleteSessionType({ mutation: { onSuccess: invalidateSessionTypes }});
 
   // Derived state
@@ -857,7 +858,7 @@ export default function AdminPage() {
                   <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Session Types</h2>
                   <p className="text-slate-500 mt-1">Manage labels, colours, and icons for each session type</p>
                 </div>
-                <Button onClick={() => { setIsAddingType(true); setEditingTypeId(null); }} disabled={isAddingType}>
+                <Button onClick={() => { setIsAddingType(true); setEditingTypeId(null); setIconImagePreviewUrl(""); }} disabled={isAddingType}>
                   <Plus className="w-4 h-4 mr-2" />
                   Add Type
                 </Button>
@@ -896,36 +897,36 @@ export default function AdminPage() {
                     </div>
                     <div className="col-span-2">
                       <label className="block text-xs font-medium text-slate-500 mb-2">Icon Image (or leave blank for emoji)</label>
-                      <div className="flex gap-3">
-                        <div className="flex-1">
-                          <div className="flex gap-2">
-                            <input
-                              type="file"
-                              accept="image/*"
-                              onChange={async (e) => {
-                                const file = e.currentTarget.files?.[0];
-                                if (file) {
-                                  const url = await uploadFile(file);
-                                  setTypeDraft(d => ({ ...d, iconImage: url }));
+                      <div className="flex items-center gap-3">
+                        <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                          Choose image
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="sr-only"
+                            onChange={async (e) => {
+                              const file = e.currentTarget.files?.[0];
+                              if (file) {
+                                setIconImagePreviewUrl(URL.createObjectURL(file));
+                                const result = await uploadFile(file);
+                                if (result?.objectPath) {
+                                  setTypeDraft(d => ({ ...d, iconImage: result.objectPath }));
                                 }
-                              }}
-                              className="flex-1"
-                            />
-                            {typeDraft.iconImage && (
-                              <button
-                                type="button"
-                                onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
-                                className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                              >
-                                Clear
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                        {typeDraft.iconImage && (
-                          <div className="flex flex-col gap-1 items-center px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
-                            <span className="text-xs text-slate-400 font-medium">Preview</span>
-                            <img src={typeDraft.iconImage} alt="" className="w-6 h-6 object-contain" />
+                              }
+                            }}
+                          />
+                        </label>
+                        {iconImagePreviewUrl && (
+                          <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-200">
+                            <img src={iconImagePreviewUrl} alt="" className="w-8 h-8 object-contain rounded" />
+                            <button
+                              type="button"
+                              onClick={() => { setIconImagePreviewUrl(""); setTypeDraft(d => ({ ...d, iconImage: "" })); }}
+                              className="text-xs font-medium text-red-500 hover:text-red-700 transition-colors"
+                            >
+                              Remove
+                            </button>
                           </div>
                         )}
                       </div>
@@ -949,8 +950,8 @@ export default function AdminPage() {
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
                         style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
                       >
-                        {typeDraft.iconImage ? (
-                          <img src={typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
+                        {(iconImagePreviewUrl || typeDraft.iconImage) ? (
+                          <img src={iconImagePreviewUrl || typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
                         ) : typeDraft.iconEmoji ? (
                           <span>{typeDraft.iconEmoji}</span>
                         ) : null}
@@ -959,7 +960,7 @@ export default function AdminPage() {
                     </div>
                   </div>
                   <div className="flex gap-2 justify-end pt-3 border-t border-slate-100">
-                    <Button variant="outline" size="sm" onClick={() => setIsAddingType(false)}>Cancel</Button>
+                    <Button variant="outline" size="sm" onClick={() => { setIsAddingType(false); setIconImagePreviewUrl(""); }}>Cancel</Button>
                     <Button
                       size="sm"
                       disabled={!typeDraft.id || !typeDraft.label || createSessionType.isPending}
@@ -993,7 +994,7 @@ export default function AdminPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => { setEditingTypeId(type.id); setTypeDraft({ id: type.id, label: type.label, bgColor: type.bgColor, textColor: type.textColor, iconEmoji: type.iconEmoji, iconImage: type.iconImage }); setIsAddingType(false); }}
+                            onClick={() => { setEditingTypeId(type.id); setTypeDraft({ id: type.id, label: type.label, bgColor: type.bgColor, textColor: type.textColor, iconEmoji: type.iconEmoji, iconImage: type.iconImage }); setIconImagePreviewUrl(type.iconImage || ""); setIsAddingType(false); }}
                             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -1019,36 +1020,36 @@ export default function AdminPage() {
                           </div>
                           <div className="col-span-2">
                             <label className="block text-xs font-medium text-slate-500 mb-2">Icon Image (or leave blank for emoji)</label>
-                            <div className="flex gap-3">
-                              <div className="flex-1">
-                                <div className="flex gap-2">
-                                  <input
-                                    type="file"
-                                    accept="image/*"
-                                    onChange={async (e) => {
-                                      const file = e.currentTarget.files?.[0];
-                                      if (file) {
-                                        const url = await uploadFile(file);
-                                        setTypeDraft(d => ({ ...d, iconImage: url }));
+                            <div className="flex items-center gap-3">
+                              <label className="inline-flex items-center gap-2 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 cursor-pointer transition-colors">
+                                <svg xmlns="http://www.w3.org/2000/svg" className="w-4 h-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                Choose image
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="sr-only"
+                                  onChange={async (e) => {
+                                    const file = e.currentTarget.files?.[0];
+                                    if (file) {
+                                      setIconImagePreviewUrl(URL.createObjectURL(file));
+                                      const result = await uploadFile(file);
+                                      if (result?.objectPath) {
+                                        setTypeDraft(d => ({ ...d, iconImage: result.objectPath }));
                                       }
-                                    }}
-                                    className="flex-1"
-                                  />
-                                  {typeDraft.iconImage && (
-                                    <button
-                                      type="button"
-                                      onClick={() => setTypeDraft(d => ({ ...d, iconImage: "" }))}
-                                      className="px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors"
-                                    >
-                                      Clear
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                              {typeDraft.iconImage && (
-                                <div className="flex flex-col gap-1 items-center px-3 py-2 bg-slate-50 rounded-lg border border-slate-200">
-                                  <span className="text-xs text-slate-400 font-medium">Preview</span>
-                                  <img src={typeDraft.iconImage} alt="" className="w-6 h-6 object-contain" />
+                                    }
+                                  }}
+                                />
+                              </label>
+                              {iconImagePreviewUrl && (
+                                <div className="flex items-center gap-2 px-3 py-1.5 bg-slate-50 rounded-lg border border-slate-200">
+                                  <img src={iconImagePreviewUrl} alt="" className="w-8 h-8 object-contain rounded" />
+                                  <button
+                                    type="button"
+                                    onClick={() => { setIconImagePreviewUrl(""); setTypeDraft(d => ({ ...d, iconImage: "" })); }}
+                                    className="text-xs font-medium text-red-500 hover:text-red-700 transition-colors"
+                                  >
+                                    Remove
+                                  </button>
                                 </div>
                               )}
                             </div>
@@ -1072,8 +1073,8 @@ export default function AdminPage() {
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
                               style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
                             >
-                              {typeDraft.iconImage ? (
-                                <img src={typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
+                              {(iconImagePreviewUrl || typeDraft.iconImage) ? (
+                                <img src={iconImagePreviewUrl || typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
                               ) : typeDraft.iconEmoji ? (
                                 <span>{typeDraft.iconEmoji}</span>
                               ) : null}
@@ -1082,7 +1083,7 @@ export default function AdminPage() {
                           </div>
                         </div>
                         <div className="flex gap-2 justify-end pt-3 border-t border-slate-200">
-                          <Button variant="outline" size="sm" onClick={() => setEditingTypeId(null)}>Cancel</Button>
+                          <Button variant="outline" size="sm" onClick={() => { setEditingTypeId(null); setIconImagePreviewUrl(""); }}>Cancel</Button>
                           <Button
                             size="sm"
                             disabled={!typeDraft.label || updateSessionType.isPending}
