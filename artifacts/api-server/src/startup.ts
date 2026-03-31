@@ -260,18 +260,31 @@ async function seedData(client: Awaited<ReturnType<typeof pool.connect>>) {
     },
   ];
 
-  for (const s of sessions) {
-    await client.query(
-      `INSERT INTO sessions
-         (day_id, time, duration, title, description, type, room, tags, sort_order,
-          show_time, show_duration, box_color, dot_color,
-          session_image, session_image_format, session_image_size, session_image_fit,
-          card_bg, title_color, text_color, bullet_color, tag_styles)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9, true,true,$10,'','landscape','small','cover','','','','','[]'::jsonb)`,
-      [dayId, s.time, s.duration, s.title, s.description, s.type, s.room,
-       JSON.stringify(s.tags), s.sortOrder, s.boxColor ?? ""]
-    );
-  }
+  // Batch insert all sessions in one query
+  await client.query(
+    `INSERT INTO sessions
+       (day_id, time, duration, title, description, type, room, tags, sort_order,
+        show_time, show_duration, box_color, dot_color,
+        session_image, session_image_format, session_image_size, session_image_fit,
+        card_bg, title_color, text_color, bullet_color, tag_styles)
+     SELECT
+       $1, unnest($2::text[]), unnest($3::text[]), unnest($4::text[]), unnest($5::text[]),
+       unnest($6::text[]), unnest($7::text[]), unnest($8::jsonb[]), unnest($9::int[]),
+       true, true, unnest($10::text[]), '',
+       '', 'landscape', 'small', 'cover', '', '', '', '', '[]'::jsonb`,
+    [
+      dayId,
+      sessions.map(s => s.time),
+      sessions.map(s => s.duration),
+      sessions.map(s => s.title),
+      sessions.map(s => s.description),
+      sessions.map(s => s.type),
+      sessions.map(s => s.room),
+      sessions.map(s => JSON.stringify(s.tags)),
+      sessions.map(s => s.sortOrder),
+      sessions.map(s => s.boxColor ?? ""),
+    ]
+  );
 }
 
 export async function initializeDatabase(): Promise<void> {
