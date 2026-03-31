@@ -94,3 +94,56 @@ Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHea
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.
+
+## Squarespace Embed Code
+
+When embedding a Replit agenda app into a Squarespace code block, use the following template. The `?embed=1` query param hides the nav header and adjusts layout for embedding. The iframe-resizer library auto-sizes the iframe height to fit content. The JS snippet removes Squarespace's default content padding so the embed spans full width.
+
+Replace the `src` URL with the deployed app URL + `?embed=1`.
+
+```html
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js"></script>
+
+<div id="agenda-embed-wrapper" style="width:100%;">
+  <iframe
+    id="agenda-frame"
+    src="https://YOUR-APP-URL.replit.app/?embed=1"
+    width="100%"
+    frameborder="0"
+    style="border:none; display:block; min-height:400px;"
+    allowtransparency="true"
+  ></iframe>
+</div>
+
+<script>
+(function() {
+  var el = document.getElementById('agenda-embed-wrapper');
+  if (!el) return;
+  var node = el.parentElement;
+  while (node) {
+    var cls = node.className || '';
+    if (cls.indexOf('content-wrapper') !== -1) {
+      node.style.maxWidth = '100%';
+      node.style.paddingLeft = '0';
+      node.style.paddingRight = '0';
+    }
+    if (cls.indexOf('page-section') !== -1) {
+      node.style.paddingLeft = '0';
+      node.style.paddingRight = '0';
+      break;
+    }
+    node = node.parentElement;
+  }
+})();
+
+iFrameResize({
+  log: false,
+  checkOrigin: false,
+  heightCalculationMethod: 'documentElementScroll'
+}, '#agenda-frame');
+</script>
+```
+
+**Requirements on the Replit app side:**
+- `index.html` must include: `<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.contentWindow.min.js"></script>`
+- The agenda page must detect `?embed=1` via `new URLSearchParams(window.location.search).get("embed") === "1"` and hide the header + use full-width layout when true.
