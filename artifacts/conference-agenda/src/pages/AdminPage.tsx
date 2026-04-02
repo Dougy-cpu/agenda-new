@@ -653,6 +653,8 @@ export default function AdminPage() {
   // States for forms
   const [editingDay, setEditingDay] = useState<Day | 'new' | null>(null);
   const [editingSession, setEditingSession] = useState<{ dayId: number, session?: Session } | null>(null);
+  const [descriptionIntro, setDescriptionIntro] = useState("");
+  const [descriptionBullets, setDescriptionBullets] = useState("");
   const [managingSpeakersFor, setManagingSpeakersFor] = useState<Session | null>(null);
   const [editingSpeaker, setEditingSpeaker] = useState<{ sessionId: number, speaker?: Speaker } | null>(null);
 
@@ -695,6 +697,20 @@ export default function AdminPage() {
       );
     }
   }, [stylingSession]);
+
+  useEffect(() => {
+    if (editingSession) {
+      const raw = editingSession.session?.description ?? "";
+      const parts = raw.split(" | ");
+      const intro = parts[0] ?? "";
+      const bullets = parts.slice(1).map(b => b.replace(/^• /, "")).join("\n");
+      setDescriptionIntro(intro);
+      setDescriptionBullets(bullets);
+    } else {
+      setDescriptionIntro("");
+      setDescriptionBullets("");
+    }
+  }, [editingSession]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -1295,7 +1311,7 @@ export default function AdminPage() {
                     duration: fd.get('duration') as string,
                     type: fd.get('type') as SessionType,
                     room: fd.get('room') as string,
-                    description: fd.get('description') as string,
+                    description: (() => { const intro = descriptionIntro.trim(); const bullets = descriptionBullets.split("\n").map(b => b.trim()).filter(Boolean).map(b => `• ${b}`); return intro ? [intro, ...bullets].join(" | ") : bullets.join(" | "); })(),
                     tags: (fd.get('tags') as string).split(',').map(s => s.trim()).filter(Boolean),
                     showTime: editingSession.session?.showTime ?? true,
                     showDuration: editingSession.session?.showDuration ?? true,
@@ -1364,7 +1380,23 @@ export default function AdminPage() {
 
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Description</label>
-                  <textarea name="description" rows={5} defaultValue={editingSession.session?.description} className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none" />
+                  <textarea
+                    rows={3}
+                    placeholder="Intro text shown above bullet points (optional)"
+                    value={descriptionIntro}
+                    onChange={e => setDescriptionIntro(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Bullet Points <span className="font-normal text-slate-400">(one per line)</span></label>
+                  <textarea
+                    rows={4}
+                    placeholder={"First bullet point\nSecond bullet point\nThird bullet point"}
+                    value={descriptionBullets}
+                    onChange={e => setDescriptionBullets(e.target.value)}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all resize-none"
+                  />
                 </div>
 
               </form>
