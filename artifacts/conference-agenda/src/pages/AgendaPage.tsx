@@ -577,7 +577,7 @@ function DayTab({
   );
 }
 
-export default function AgendaPage() {
+export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean } = {}) {
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const { data: days, isLoading, error } = useListDays();
   const { data: sessionTypes = [] } = useListSessionTypes();
@@ -601,7 +601,7 @@ export default function AgendaPage() {
 
   const day = sortedDays[activeDayIndex] ?? sortedDays[0];
   const groups = day ? groupByTime(day.sessions) : [];
-  const isEmbed = new URLSearchParams(window.location.search).get("embed") === "1";
+  const isEmbed = isEmbedProp ?? new URLSearchParams(window.location.search).get("embed") === "1";
   const isProdDomain = window.location.hostname.endsWith(".replit.app");
 
   return (

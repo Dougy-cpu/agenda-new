@@ -97,9 +97,30 @@ Utility scripts package. Each script is a `.ts` file in `src/` with a correspond
 
 ## Squarespace Embed Code
 
-When embedding a Replit agenda app into a Squarespace code block, use the following template. The `?embed=1` query param hides the nav header and adjusts layout for embedding. The iframe-resizer library auto-sizes the iframe height to fit content. The JS snippet removes Squarespace's default content padding so the embed spans full width.
+There are two embed approaches. **Option A (JS Widget)** is preferred — it renders directly in the page DOM with no iframe, which works on corporate devices that block iframes. **Option B (iframe)** is a fallback.
 
-Replace the `src` URL with the deployed app URL + `?embed=1`.
+### Option A: JavaScript Widget (No iframe — PREFERRED)
+
+The app builds a standalone `embed.js` served at `/embed.js` on the deployed domain. Replace the URL with the actual deployed domain.
+
+```html
+<div data-hr-agenda></div>
+<script src="https://agenda.hranalyticssummit.com/embed.js"></script>
+```
+
+**How it works:**
+- The script finds `[data-hr-agenda]`, attaches a Shadow DOM for style isolation, injects Figtree font + all Tailwind CSS, then mounts the React agenda inside it.
+- All API calls go to `https://agenda.hranalyticssummit.com` (hardcoded via `setBaseUrl` in `src/embed.tsx`).
+- The `embed.js` is built by `pnpm run build:embed` using `vite.embed.config.ts` (IIFE format, Tailwind inlined via `?inline` CSS import). The main `build` script automatically runs `build:embed` after itself.
+- `AgendaPage` accepts an optional `isEmbed?: boolean` prop; the embed entry point passes `isEmbed={true}` to suppress the header and use full-width layout.
+
+**To update the deployed widget:** Publish the app — the new `embed.js` is included automatically in the deployment build.
+
+### Option B: iframe Fallback
+
+Use when the JS widget cannot be used (e.g., environments with restrictive CSP that blocks inline scripts).
+
+Replace the `src` URL with the deployed app URL + `?embed=1`. The `?embed=1` param hides the nav header and switches to full-width layout.
 
 ```html
 <script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js"></script>
@@ -144,6 +165,6 @@ iFrameResize({
 </script>
 ```
 
-**Requirements on the Replit app side:**
+**Requirements on the Replit app side for iframe:**
 - `index.html` must include: `<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.contentWindow.min.js"></script>`
 - The agenda page must detect `?embed=1` via `new URLSearchParams(window.location.search).get("embed") === "1"` and hide the header + use full-width layout when true.
