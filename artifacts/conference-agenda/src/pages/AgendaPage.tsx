@@ -93,7 +93,7 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
             `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=E74F3E&fontFamily=Arial`
           }
           alt={speaker.name}
-          className="w-16 h-16 rounded-full object-cover flex-shrink-0 border-2 border-stone-100 shadow-sm bg-stone-100"
+          className="w-16 h-16 rounded-full object-cover flex-shrink-0 shadow-sm"
         />
         <div className="min-w-0">
           <p className="font-semibold text-stone-900 leading-tight text-base">
@@ -113,11 +113,11 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
         </div>
       </div>
       {speaker.companyLogo && (
-        <div className="flex-shrink-0 self-stretch flex items-center pl-3 border-l border-stone-100">
+        <div className="flex-shrink-0 self-stretch flex items-center border-l border-stone-100">
           <img
             src={speaker.companyLogo}
             alt={speaker.company || "Company logo"}
-            className="h-full max-h-full w-auto max-w-[110px] object-contain"
+            className="h-full max-h-full w-auto max-w-[120px] object-contain"
           />
         </div>
       )}
