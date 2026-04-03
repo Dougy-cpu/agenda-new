@@ -101,7 +101,7 @@ There are two embed approaches. **Option A (JS Widget)** is preferred — it ren
 
 ### Option A: JavaScript Widget (No iframe — PREFERRED)
 
-The app builds a standalone `embed.js` served at `/embed.js` on the deployed domain. Replace the URL with the actual deployed domain.
+The app builds a standalone `embed.js` served at `/embed.js` on the deployed domain.
 
 ```html
 <div data-hr-agenda></div>
@@ -109,10 +109,18 @@ The app builds a standalone `embed.js` served at `/embed.js` on the deployed dom
 ```
 
 **How it works:**
-- The script finds `[data-hr-agenda]`, attaches a Shadow DOM for style isolation, injects Figtree font + all Tailwind CSS, then mounts the React agenda inside it.
+- The script finds `[data-hr-agenda]`, creates an inner `<div id="hr-agenda-root">` inside it, and mounts the React agenda there.
+- **No Shadow DOM** — uses scoped CSS instead (all rules prefixed with `#hr-agenda-root`), proven working in Squarespace.
+- **CSS conflict handling (Squarespace-safe):**
+  - `src/embed.css` uses `@import "tailwindcss/utilities" important` — utilities only (no preflight/theme layer), all with `!important` so they beat Squarespace overrides.
+  - `@theme inline` bakes all color/spacing values into the generated CSS (nothing emitted to `:root`).
+  - Nuclear border reset: `#hr-agenda-root * { border-width: 0 !important }` kills all Squarespace border injections. Visible borders throughout `AgendaPage` use `outline` (inline style) instead — Squarespace does not touch `outline`.
+  - All image dimensions use inline styles with `min/max` constraints. All dividers are `<div>` elements, not CSS borders.
+  - `EmbedBaseUrlContext` provides the production base URL so relative image paths (e.g. `/api/storage/objects/...`) are resolved to absolute URLs when embedded on Squarespace.
+  - The Figtree font is appended to `document.head` as a `<link>` tag; the scoped CSS is appended as a `<style>` tag.
 - All API calls go to `https://agenda.hranalyticssummit.com` (hardcoded via `setBaseUrl` in `src/embed.tsx`).
-- The `embed.js` is built by `pnpm run build:embed` using `vite.embed.config.ts` (IIFE format, Tailwind inlined via `?inline` CSS import). The main `build` script automatically runs `build:embed` after itself.
-- `AgendaPage` accepts an optional `isEmbed?: boolean` prop; the embed entry point passes `isEmbed={true}` to suppress the header and use full-width layout.
+- Built by `pnpm run build:embed` using `vite.embed.config.ts` (IIFE, `cssCodeSplit: false`, CSS inlined via `?inline`). The main `build` script automatically runs `build:embed` after itself.
+- `AgendaPage` accepts `isEmbed?: boolean` (passed as `true` by the embed entry point) to suppress the header and use full-width layout.
 
 **To update the deployed widget:** Publish the app — the new `embed.js` is included automatically in the deployment build.
 

@@ -1,0 +1,253 @@
+Squarespace JavaScript Widget Embed — CSS Conflict Fixes Guide
+This document covers every fix and technique needed to embed a React/Tailwind widget directly into a Squarespace page (no iframe) without CSS conflicts. Use this as instructions for any future agenda or widget built for Squarespace embedding.
+
+Overview
+When embedding a React widget directly into Squarespace via a <div> + <script> tag, Squarespace's CSS aggressively overrides your styles. It uses !important rules on borders, images, layout, typography, and more. These fixes were battle-tested and proven working.
+
+Embed Pattern
+<div id="ai-agenda-root"></div>
+<script src="https://your-domain.com/api/agenda-widget.js"></script>
+The widget renders React into #ai-agenda-root. All CSS must be scoped to this container.
+
+1. Tailwind CSS Configuration (widget.css)
+DO NOT use standard Tailwind imports
+Standard @import "tailwindcss" or @import "tailwindcss/theme" leaks CSS variables into :root, which pollutes Squarespace's global styles.
+
+CORRECT approach:
+/* Only import utilities — NO preflight, NO theme layer */
+@import "tailwindcss/utilities" important;
+@import "tw-animate-css";
+@custom-variant dark (&:is(.dark *));
+The important keyword makes every Tailwind utility use !important, so they beat Squarespace's CSS rules.
+
+Inline all theme values with @theme inline
+Instead of importing the Tailwind theme (which emits :root variables), define all needed theme values inline:
+
+@theme inline {
+  --color-stone-50: oklch(98.5% .001 106.423);
+  --color-stone-100: oklch(96.5% .003 106.423);
+  --color-stone-200: oklch(92.3% .006 106.423);
+  /* ... add ALL color/spacing/font values you use ... */
+  --font-sans: 'Figtree', system-ui, sans-serif;
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5rem;
+  /* etc. */
+}
+This ensures zero CSS variable leaks to :root or :host.
+
+Force-reset borders Squarespace injects
+Squarespace injects its own border styles on many elements. Add this nuclear reset:
+
+#ai-agenda-root *,
+#ai-agenda-root *::before,
+#ai-agenda-root *::after {
+  border-width: 0 !important;
+  border-style: none !important;
+  border-color: transparent !important;
+}
+This kills ALL borders from Squarespace. You then use outline instead of border for your own visual borders (see section 3).
+
+Scope all custom CSS to #ai-agenda-root
+Initialize Tailwind CSS custom properties inside the container, not globally:
+
+#ai-agenda-root *,
+#ai-agenda-root *::before,
+#ai-agenda-root *::after {
+  --tw-border-style: solid;
+  --tw-shadow: 0 0 #0000;
+  --tw-ring-shadow: 0 0 #0000;
+  --tw-inset-shadow: 0 0 #0000;
+  --tw-ring-color: initial;
+  --tw-ring-offset-width: 0px;
+  --tw-ring-offset-color: #fff;
+  --tw-inset-ring-shadow: 0 0 #0000;
+  --tw-ring-inset: ;
+}
+Scope the root container
+#ai-agenda-root {
+  font-family: 'Figtree', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  color: hsl(0 0% 4%);
+  box-sizing: border-box;
+}
+#ai-agenda-root h1, #ai-agenda-root h2, #ai-agenda-root h3,
+#ai-agenda-root h4, #ai-agenda-root h5, #ai-agenda-root h6 {
+  font-family: 'Figtree', system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+2. Vite Widget Build Configuration
+Use a separate Vite config (vite.widget.config.ts) that builds the widget as a single self-contained JS file:
+
+export default defineConfig({
+  build: {
+    lib: {
+      entry: 'src/widget.tsx',
+      formats: ['iife'],
+      name: 'AgendaWidget',
+      fileName: () => 'agenda-widget.js',
+    },
+    cssCodeSplit: false, // CSS is inlined into the JS bundle
+    outDir: 'dist/widget',
+  },
+  css: {
+    postcss: {
+      plugins: [
+        // Use a PostCSS plugin to scope/prefix if needed
+      ],
+    },
+  },
+});
+The CSS gets inlined into the JS file via cssCodeSplit: false, so one <script> tag delivers everything.
+
+3. CRITICAL: Use outline Instead of border
+This is the single most important fix.
+
+Squarespace overrides border-width, border-style, and border-color — even on inline styles, even with !important. But it does NOT touch outline.
+
+WRONG (Squarespace kills these):
+style={{ border: "1px solid #e7e5e4" }}
+style={{ borderWidth: "1px", borderStyle: "solid", borderColor: "#e7e5e4" }}
+className="border border-stone-200"
+CORRECT (Squarespace ignores outline):
+style={{ outline: "1px solid #e7e5e4" }}
+Apply this to ALL card containers, panels, and any element that needs a visible border.
+
+4. ALL Layout-Critical Properties Must Be Inline Styles
+Squarespace overrides Tailwind utility classes for layout properties. Any property critical to your layout MUST be set via React inline style props, not just Tailwind classes.
+
+Properties that MUST be inline:
+display (flex, grid, block)
+flexDirection, alignItems, justifyContent, gap
+gridTemplateColumns
+width, height, minWidth, maxWidth, minHeight, maxHeight
+padding, margin
+borderRadius
+backgroundColor
+boxShadow
+outline (for borders)
+objectFit
+overflow
+flexShrink, flex
+Example — Speaker Card:
+<div style={{
+  display: "flex",
+  alignItems: "center",
+  gap: "0.75rem",
+  padding: "0.5rem",
+  borderRadius: "0.25rem",
+  backgroundColor: "#fff",
+  outline: "1px solid #f5f5f4",
+  boxShadow: "0px 2px 4px -1px rgba(15,23,42,0.06)",
+  overflow: "hidden"
+}}>
+Example — 2-Column Grid:
+<div style={{
+  display: "grid",
+  gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+  gap: "0.75rem"
+}}>
+You CAN still use Tailwind classes alongside inline styles for non-critical properties (text color, font weight, etc.) since the important keyword helps those win.
+
+5. Images — Always Use Inline Styles for Sizing
+Squarespace's CSS targets img elements aggressively. Always set dimensions via inline styles:
+
+<img
+  src={imageUrl}
+  alt={altText}
+  style={{
+    width: "4.5rem",
+    height: "4.5rem",
+    minWidth: "4.5rem",
+    maxWidth: "4.5rem",
+    maxHeight: "4.5rem",
+    flexShrink: 0,
+    borderRadius: "9999px",
+    objectFit: "cover",
+    backgroundColor: "#f5f5f4"
+  }}
+/>
+For circular profile photos, use outline instead of border for the ring:
+
+style={{ outline: "2px solid #f5f5f4", outlineOffset: "-2px" }}
+For company logos:
+
+style={{
+  maxWidth: "140px",
+  maxHeight: "4.5rem",
+  width: "auto",
+  objectFit: "contain"
+}}
+6. Dividers / Separators
+Do NOT use CSS borders for dividers (Squarespace kills them). Instead, use an actual <div> element:
+
+<div style={{
+  width: "1px",
+  alignSelf: "stretch",
+  backgroundColor: "#f5f5f4",
+  minHeight: "2.5rem"
+}} />
+7. Text Overflow in Narrow Containers
+In constrained layouts (like 2-column grids or split stream cards), text can wrap character-by-character if the container is too narrow. Prevent this:
+
+<div style={{ minWidth: 0, flex: "1 1 0%", overflow: "hidden" }}>
+  <p style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+    {text}
+  </p>
+</div>
+Key: the parent needs minWidth: 0 and overflow: hidden, and each text element needs overflow: hidden + textOverflow: ellipsis.
+
+8. Widget Entry Point (widget.tsx)
+import { createRoot } from "react-dom/client";
+import "./widget.css";
+import App from "./App";
+const container = document.getElementById("ai-agenda-root");
+if (container) {
+  const root = createRoot(container);
+  root.render(<App />);
+}
+9. API Server — Serving the Widget
+The built widget JS file should be served from the API server with proper headers:
+
+app.use('/api/agenda-widget.js',
+  express.static(path.join(__dirname, '../../conference-agenda/dist/widget'), {
+    setHeaders: (res) => {
+      res.setHeader('Content-Type', 'application/javascript');
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Cache-Control', 'public, max-age=300'); // 5 min cache
+    }
+  })
+);
+10. Image URL Resolution
+When the widget is embedded on a different domain (Squarespace), relative image URLs won't work. You need a resolver:
+
+function resolveImageUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  const base = "https://your-production-domain.com";
+  return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+}
+This converts relative paths like /api/storage/objects/uploads/abc123 into absolute URLs.
+
+11. Production Routing
+For the custom domain, configure routing so:
+
+/api/* → API server (serves data + widget JS + images)
+Everything else → SPA (conference agenda app + admin panel)
+Summary Checklist
+Before embedding in Squarespace:
+
+ @import "tailwindcss/utilities" important — no theme import
+ @theme inline with all needed values hardcoded
+ Border reset: border-width: 0 !important on #root *
+ ALL visible borders use outline, not border
+ ALL dividers are <div> elements, not CSS borders
+ ALL layout properties (display, flex, grid, gap, padding) are inline styles
+ ALL image dimensions are inline styles with min/max constraints
+ Image rings/borders use outline, not border
+ Text containers have minWidth: 0, overflow: hidden
+ CSS variables scoped to #root *, not :root
+ Widget built as IIFE with CSS inlined (cssCodeSplit: false)
+ Image URLs resolved to absolute production URLs
+ Widget JS served with Access-Control-Allow-Origin: *
+ Test on Squarespace with hard refresh after every deploy

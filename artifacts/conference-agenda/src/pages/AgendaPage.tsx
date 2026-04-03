@@ -25,6 +25,21 @@ function getTagStyle(tag: string, tagStyles?: TagStyle[]) {
 // Context for sharing session type configs through the component tree
 const SessionTypesCtx = createContext<SessionTypeConfig[]>([]);
 
+// Context that provides the embed base URL — set in embed.tsx, empty in main app.
+// When set, relative image paths are resolved to absolute URLs (needed when the
+// widget is embedded on a different domain, e.g. Squarespace).
+export const EmbedBaseUrlContext = createContext<string>("");
+
+function useResolveImgSrc() {
+  const base = useContext(EmbedBaseUrlContext);
+  return function resolveImgSrc(url: string | null | undefined): string {
+    if (!url) return "";
+    if (url.startsWith("http://") || url.startsWith("https://")) return url;
+    if (!base) return url;
+    return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+  };
+}
+
 function isHexDark(hex: string): boolean {
   const h = (hex ?? "").replace("#", "");
   if (h.length < 6) return false;
@@ -36,6 +51,7 @@ function isHexDark(hex: string): boolean {
 
 function SessionTypeBadge({ type }: { type: string }) {
   const sessionTypes = useContext(SessionTypesCtx);
+  const resolveImgSrc = useResolveImgSrc();
   const config = sessionTypes.find((t) => t.id === type);
   const label = config?.label ?? (type ? type.charAt(0).toUpperCase() + type.slice(1) : "Session");
   const bgColor = config?.bgColor ?? "#f5f5f4";
@@ -45,11 +61,15 @@ function SessionTypeBadge({ type }: { type: string }) {
   const borderColor = isHexDark(bgColor) ? `${bgColor}bb` : `${bgColor}88`;
   return (
     <span
-      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-sm font-semibold border"
-      style={{ backgroundColor: bgColor, color: textColor, borderColor }}
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-sm font-semibold"
+      style={{ backgroundColor: bgColor, color: textColor, outline: `1px solid ${borderColor}` }}
     >
       {image ? (
-        <img src={image} alt="" className="w-3.5 h-3.5 object-contain" />
+        <img
+          src={resolveImgSrc(image)}
+          alt=""
+          style={{ width: "0.875rem", height: "0.875rem", objectFit: "contain", flexShrink: 0 }}
+        />
       ) : emoji ? (
         <span className="text-[13px] leading-none">{emoji}</span>
       ) : null}
@@ -84,18 +104,40 @@ function SessionDescription({ text, bulletColor, className = "" }: { text: strin
 }
 
 function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
+  const resolveImgSrc = useResolveImgSrc();
   return (
-    <div className="flex items-stretch gap-3 p-3 rounded bg-white border border-stone-100 shadow-sm">
-      <div className="flex items-center gap-3 flex-1 min-w-0 self-center">
+    <div
+      style={{
+        display: "flex",
+        alignItems: "stretch",
+        gap: "0.75rem",
+        padding: "0.75rem",
+        borderRadius: "0.25rem",
+        backgroundColor: "#ffffff",
+        outline: "1px solid #f5f5f4",
+        boxShadow: "0px 1px 3px 0px rgba(0,0,0,.07)",
+        overflow: "hidden",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: "1 1 0%", minWidth: 0, alignSelf: "center" }}>
         <img
           src={
-            speaker.photo ||
+            resolveImgSrc(speaker.photo) ||
             `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=E74F3E&fontFamily=Arial`
           }
           alt={speaker.name}
-          className="w-16 h-16 rounded-full object-cover flex-shrink-0 shadow-sm"
+          style={{
+            width: "4rem",
+            height: "4rem",
+            minWidth: "4rem",
+            maxWidth: "4rem",
+            borderRadius: "9999px",
+            objectFit: "cover",
+            flexShrink: 0,
+            boxShadow: "0px 1px 3px 0px rgba(0,0,0,.1)",
+          }}
         />
-        <div className="min-w-0">
+        <div style={{ minWidth: 0 }}>
           <p className="font-semibold text-stone-900 leading-tight text-base">
             {speaker.name}
           </p>
@@ -113,12 +155,21 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
         </div>
       </div>
       {speaker.companyLogo && (
-        <div className="flex-shrink-0 self-stretch flex items-center border-l border-stone-100">
-          <img
-            src={speaker.companyLogo}
-            alt={speaker.company || "Company logo"}
-            className="h-full max-h-full w-auto max-w-[120px] object-contain"
-          />
+        <div style={{ display: "flex", alignItems: "stretch", flexShrink: 0 }}>
+          {/* Divider: <div> element, not a CSS border */}
+          <div style={{ width: "1px", alignSelf: "stretch", backgroundColor: "#f5f5f4", minHeight: "2.5rem", marginRight: "0.75rem" }} />
+          <div style={{ display: "flex", alignItems: "center" }}>
+            <img
+              src={resolveImgSrc(speaker.companyLogo)}
+              alt={speaker.company || "Company logo"}
+              style={{
+                maxWidth: "120px",
+                maxHeight: "4rem",
+                width: "auto",
+                objectFit: "contain",
+              }}
+            />
+          </div>
         </div>
       )}
     </div>
@@ -134,6 +185,7 @@ function SessionItem({
   hideTime?: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const resolveImgSrc = useResolveImgSrc();
   const isBreak = session.type === "break";
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
@@ -146,22 +198,25 @@ function SessionItem({
   const textColor = session.textColor || "";
   const showTimeCol = !hideTime && (showTime || showDuration);
 
+  const cardOutlineColor = boxColor || (isBreak ? "#f5f5f4" : "#e7e5e4");
+
   return (
     <div
-      className={`rounded border transition-all duration-300 ${
+      className={`rounded transition-all duration-300 ${
         isBreak
-          ? `border-stone-100 ${cardBg ? "" : "bg-stone-50/80"}`
-          : `border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm agenda-card`
-      } ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
+          ? `${cardBg ? "" : "bg-stone-50/80"}`
+          : `${cardBg ? "" : "bg-white"} shadow-sm agenda-card`
+      } ${open ? "shadow-md" : ""}`}
       style={{
-        ...(boxColor ? { borderColor: boxColor } : undefined),
+        outline: `1px solid ${cardOutlineColor}`,
         ...(cardBg ? { backgroundColor: cardBg } : undefined),
+        ...(open ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.05)" } : undefined),
       }}
     >
       {/* Session image — banner mode: full-width strip above content */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden rounded-t ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`} />
+          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }} />
         </div>
       )}
       <button
@@ -196,7 +251,7 @@ function SessionItem({
         {showTimeCol && (
           <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
             <div className="relative">
-              {/* Pulse ring (Effect 3) — Tailwind animate-ping */}
+              {/* Pulse ring — outline instead of border (Squarespace kills border) */}
               {!isBreak && (
                 <div
                   className="absolute rounded-full animate-ping"
@@ -205,22 +260,20 @@ function SessionItem({
                     height: "20px",
                     top: "-4px",
                     left: "-4px",
-                    borderWidth: "2px",
-                    borderStyle: "solid",
-                    borderColor: dotColor || "#E74F3E",
+                    outline: `2px solid ${dotColor || "#E74F3E"}`,
                     pointerEvents: "none",
                     animationDuration: "2s",
                   }}
                 />
               )}
               <div
-                className="relative w-3 h-3 rounded-full border-[3px] shadow-sm"
+                className="relative w-3 h-3 rounded-full shadow-sm"
                 style={
                   dotColor
-                    ? { borderColor: dotColor, backgroundColor: "white" }
+                    ? { backgroundColor: "white", outline: `3px solid ${dotColor}`, outlineOffset: "-1px" }
                     : isBreak
-                    ? { borderColor: "#d6d3d1", backgroundColor: "#fafaf9" }
-                    : { borderColor: "#E74F3E", backgroundColor: "white" }
+                    ? { backgroundColor: "#fafaf9", outline: "3px solid #d6d3d1", outlineOffset: "-1px" }
+                    : { backgroundColor: "white", outline: "3px solid #E74F3E", outlineOffset: "-1px" }
                 }
               />
             </div>
@@ -233,17 +286,18 @@ function SessionItem({
             <SessionTypeBadge type={session.type} />
             {session.tags?.map((tag) => {
               const ts = getTagStyle(tag, session.tagStyles);
+              const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
               return (
                 <span
                   key={tag}
-                  className="text-sm px-2.5 py-0.5 rounded font-medium border inline-flex items-center gap-1.5"
+                  className="text-sm px-2.5 py-0.5 rounded font-medium inline-flex items-center gap-1.5"
                   style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
                     backgroundColor: ts.bgColor || "#f5f5f4",
                     color: ts.textColor || "#57534e",
-                    borderColor: ts.borderColor || ts.bgColor || "#d6d3d1",
-                  } : { backgroundColor: "#f5f5f4", color: "#57534e", borderColor: "#d6d3d1" }}
+                    outline: `1px solid ${tagBc}`,
+                  } : { backgroundColor: "#f5f5f4", color: "#57534e", outline: "1px solid #d6d3d1" }}
                 >
-                  {ts?.image && <img src={ts.image} alt="" className="w-3.5 h-3.5 object-contain rounded-sm flex-shrink-0" />}
+                  {ts?.image && <img src={resolveImgSrc(ts.image)} alt="" style={{ width: "0.875rem", height: "0.875rem", objectFit: "contain", borderRadius: "0.125rem", flexShrink: 0 }} />}
                   {tag}
                 </span>
               );
@@ -271,11 +325,20 @@ function SessionItem({
                   <img
                     key={sp.id}
                     src={
-                      sp.photo ||
+                      resolveImgSrc(sp.photo) ||
                       `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
                     }
                     alt={sp.name}
-                    className="w-10 h-10 rounded-full border-2 border-white object-cover bg-stone-100 shadow-sm"
+                    style={{
+                      width: "2.5rem",
+                      height: "2.5rem",
+                      minWidth: "2.5rem",
+                      borderRadius: "9999px",
+                      objectFit: "cover",
+                      outline: "2px solid white",
+                      outlineOffset: "-1px",
+                      backgroundColor: "#f5f5f4",
+                    }}
                   />
                 ))}
               </div>
@@ -291,13 +354,16 @@ function SessionItem({
 
         {/* Thumbnail (non-banner sizes) */}
         {session.sessionImage && session.sessionImageSize !== "banner" && (
-          <div className={`flex-shrink-0 overflow-hidden rounded-md border border-stone-100 ${
-            session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-          } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-[130px]" : "w-[190px]"}`}>
+          <div
+            className={`flex-shrink-0 overflow-hidden rounded-md ${
+              session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+            } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-[130px]" : "w-[190px]"}`}
+            style={{ outline: "1px solid #f5f5f4" }}
+          >
             <img
-              src={session.sessionImage}
+              src={resolveImgSrc(session.sessionImage)}
               alt=""
-              className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`}
+              style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }}
             />
           </div>
         )}
@@ -316,8 +382,10 @@ function SessionItem({
       </button>
       {open && canExpand && (
         <div
-          className={`px-6 pb-6 pt-2 border-t border-stone-100 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
+          className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
         >
+          {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
+          <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.5rem" }} />
           {session.description && (
             <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[17px]" />
           )}
@@ -342,6 +410,7 @@ function SessionItem({
 /* ─── Parallel track card (compact, inside a 3-col grid) ────────────────── */
 function TrackCard({ session }: { session: Session }) {
   const [open, setOpen] = useState(false);
+  const resolveImgSrc = useResolveImgSrc();
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
   const trackColor = { header: "bg-[#E74F3E]" };
@@ -352,8 +421,12 @@ function TrackCard({ session }: { session: Session }) {
 
   return (
     <div
-      className={`rounded border border-stone-200 ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 agenda-card overflow-hidden ${open ? "shadow-md ring-1 ring-black/5" : ""}`}
-      style={cardBg ? { backgroundColor: cardBg } : undefined}
+      className={`rounded ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 agenda-card overflow-hidden`}
+      style={{
+        outline: "1px solid #e7e5e4",
+        ...(cardBg ? { backgroundColor: cardBg } : undefined),
+        ...(open ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.05)" } : undefined),
+      }}
     >
       {/* Track header strip */}
       <div
@@ -368,7 +441,7 @@ function TrackCard({ session }: { session: Session }) {
       {/* Session image — banner mode */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={session.sessionImage} alt="" className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`} />
+          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }} />
         </div>
       )}
       <button
@@ -383,17 +456,18 @@ function TrackCard({ session }: { session: Session }) {
               ?.filter((t) => !t.includes("Track"))
               .map((tag) => {
                 const ts = getTagStyle(tag, session.tagStyles);
+                const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
                 return (
                   <span
                     key={tag}
-                    className="text-sm px-2 py-0.5 rounded font-medium border inline-flex items-center gap-1.5"
+                    className="text-sm px-2 py-0.5 rounded font-medium inline-flex items-center gap-1.5"
                     style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
                       backgroundColor: ts.bgColor || "#f5f5f4",
                       color: ts.textColor || "#57534e",
-                      borderColor: ts.borderColor || ts.bgColor || "#d6d3d1",
-                    } : { backgroundColor: "#f5f5f4", color: "#57534e", borderColor: "#d6d3d1" }}
+                      outline: `1px solid ${tagBc}`,
+                    } : { backgroundColor: "#f5f5f4", color: "#57534e", outline: "1px solid #d6d3d1" }}
                   >
-                    {ts?.image && <img src={ts.image} alt="" className="w-3.5 h-3.5 object-contain rounded-sm flex-shrink-0" />}
+                    {ts?.image && <img src={resolveImgSrc(ts.image)} alt="" style={{ width: "0.875rem", height: "0.875rem", objectFit: "contain", borderRadius: "0.125rem", flexShrink: 0 }} />}
                     {tag}
                   </span>
                 );
@@ -401,13 +475,16 @@ function TrackCard({ session }: { session: Session }) {
           </div>
           {/* Thumbnail (non-banner) — shown in the top-right of the button */}
           {session.sessionImage && session.sessionImageSize !== "banner" && (
-            <div className={`flex-shrink-0 overflow-hidden rounded border border-stone-100 ${
-              session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-            } ${session.sessionImageSize === "small" ? "w-16" : session.sessionImageSize === "medium" ? "w-24" : "w-36"}`}>
+            <div
+              className={`flex-shrink-0 overflow-hidden rounded ${
+                session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+              } ${session.sessionImageSize === "small" ? "w-16" : session.sessionImageSize === "medium" ? "w-24" : "w-36"}`}
+              style={{ outline: "1px solid #f5f5f4" }}
+            >
               <img
-                src={session.sessionImage}
+                src={resolveImgSrc(session.sessionImage)}
                 alt=""
-                className={`w-full h-full ${session.sessionImageFit === "contain" ? "object-contain" : "object-cover"}`}
+                style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }}
               />
             </div>
           )}
@@ -436,11 +513,20 @@ function TrackCard({ session }: { session: Session }) {
                 <img
                   key={sp.id}
                   src={
-                    sp.photo ||
+                    resolveImgSrc(sp.photo) ||
                     `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
                   }
                   alt={sp.name}
-                  className="w-6 h-6 rounded-full border-2 border-white object-cover bg-stone-100"
+                  style={{
+                    width: "1.5rem",
+                    height: "1.5rem",
+                    minWidth: "1.5rem",
+                    borderRadius: "9999px",
+                    objectFit: "cover",
+                    outline: "2px solid white",
+                    outlineOffset: "-1px",
+                    backgroundColor: "#f5f5f4",
+                  }}
                 />
               ))}
             </div>
@@ -454,7 +540,9 @@ function TrackCard({ session }: { session: Session }) {
         )}
       </button>
       {open && canExpand && (
-        <div className="px-4 pb-4 border-t border-stone-100 pt-3 space-y-4 animate-in slide-in-from-top-2 duration-200 fade-in">
+        <div className="px-4 pb-4 pt-0 space-y-4 animate-in slide-in-from-top-2 duration-200 fade-in">
+          {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
+          <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.75rem" }} />
           {session.description && (
             <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[16px]" />
           )}
@@ -508,14 +596,15 @@ function ParallelTrackGroup({
                 height: "20px",
                 top: "-4px",
                 left: "-4px",
-                borderWidth: "2px",
-                borderStyle: "solid",
-                borderColor: "#E74F3E",
+                outline: "2px solid #E74F3E",
                 pointerEvents: "none",
                 animationDuration: "2s",
               }}
             />
-            <div className="relative w-3 h-3 rounded-full border-[3px] border-[#E74F3E] bg-white shadow-sm" />
+            <div
+              className="relative w-3 h-3 rounded-full shadow-sm"
+              style={{ backgroundColor: "white", outline: "3px solid #E74F3E", outlineOffset: "-1px" }}
+            />
           </div>
         </div>
         {/* Thin rule extending to the right — ties the row into the timeline */}
@@ -647,7 +736,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
 
           {sortedDays.length > 1 && (
             <div className="flex justify-center px-4 mb-10 sticky top-16 z-10">
-              <div className="flex items-center gap-1 p-1.5 bg-white/90 backdrop-blur-md border border-stone-200 shadow-sm rounded">
+              <div className="flex items-center gap-1 p-1.5 bg-white/90 backdrop-blur-md shadow-sm rounded" style={{ outline: "1px solid #e7e5e4" }}>
                 {sortedDays.map((d, i) => (
                   <DayTab
                     key={d.id}
