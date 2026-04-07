@@ -128,7 +128,7 @@ The app builds a standalone `embed.js` served at `/embed.js` on the deployed dom
 
 Use when the JS widget cannot be used (e.g., environments with restrictive CSP that blocks inline scripts).
 
-Replace the `src` URL with the deployed app URL + `?embed=1`. The `?embed=1` param hides the nav header and switches to full-width layout.
+The snippet below is ready to paste into Squarespace — it uses the live production URL `agenda.hranalyticssummit.com`. The `?embed=1` param hides the nav header and switches to full-width layout.
 
 ```html
 <script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js"></script>
