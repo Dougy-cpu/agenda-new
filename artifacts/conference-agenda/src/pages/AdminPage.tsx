@@ -38,6 +38,36 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 
+// --- Image compression utility ---
+async function compressImage(file: File, maxWidth: number, quality = 0.85): Promise<File> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const blobUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(blobUrl);
+      const scale = Math.min(1, maxWidth / img.width);
+      const w = Math.round(img.width * scale);
+      const h = Math.round(img.height * scale);
+      const canvas = document.createElement("canvas");
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { resolve(file); return; }
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) { resolve(file); return; }
+          resolve(new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), { type: "image/webp" }));
+        },
+        "image/webp",
+        quality
+      );
+    };
+    img.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(file); };
+    img.src = blobUrl;
+  });
+}
+
 // --- Company Logo Uploader ---
 function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; name: string }) {
   const [logoUrl, setLogoUrl] = useState(defaultValue ?? "");
@@ -55,8 +85,9 @@ function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; na
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
-    setPreview(URL.createObjectURL(file));
-    await uploadFile(file);
+    const compressed = await compressImage(file, 600);
+    setPreview(URL.createObjectURL(compressed));
+    await uploadFile(compressed);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,8 +166,9 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
-    setPreview(URL.createObjectURL(file));
-    await uploadFile(file);
+    const compressed = await compressImage(file, 800);
+    setPreview(URL.createObjectURL(compressed));
+    await uploadFile(compressed);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -231,8 +263,9 @@ function SessionImageUploader({
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
-    setPreview(URL.createObjectURL(file));
-    await uploadFile(file);
+    const compressed = await compressImage(file, 1200);
+    setPreview(URL.createObjectURL(compressed));
+    await uploadFile(compressed);
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -386,7 +419,8 @@ function TagIconUploader({ value, onChange }: { value: string; onChange: (url: s
   });
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
-    await uploadFile(file);
+    const compressed = await compressImage(file, 200);
+    await uploadFile(compressed);
   };
   return (
     <div className="flex items-center gap-2">
@@ -1015,8 +1049,9 @@ export default function AdminPage() {
                             onChange={async (e) => {
                               const file = e.currentTarget.files?.[0];
                               if (file) {
-                                setIconImagePreviewUrl(URL.createObjectURL(file));
-                                const result = await uploadFile(file);
+                                const compressed = await compressImage(file, 200);
+                                setIconImagePreviewUrl(URL.createObjectURL(compressed));
+                                const result = await uploadFile(compressed);
                                 if (result?.objectPath) {
                                   setTypeDraft(d => ({ ...d, iconImage: result.objectPath }));
                                 }
