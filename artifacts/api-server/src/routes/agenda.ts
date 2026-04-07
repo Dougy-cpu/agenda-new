@@ -127,7 +127,7 @@ router.delete("/days/:dayId", async (req, res) => {
 router.post("/days/:dayId/sessions", async (req, res) => {
   try {
     const dayId = Number(req.params.dayId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
     const existing = await db
       .select()
       .from(sessionsTable)
@@ -146,6 +146,8 @@ router.post("/days/:dayId/sessions", async (req, res) => {
         sessionImageFormat: sessionImageFormat ?? "landscape",
         sessionImageSize: sessionImageSize ?? "small",
         sessionImageFit: sessionImageFit ?? "cover",
+        sessionImageFocalX: sessionImageFocalX ?? 50,
+        sessionImageFocalY: sessionImageFocalY ?? 50,
         cardBg: cardBg ?? "",
         titleColor: titleColor ?? "",
         textColor: textColor ?? "",
@@ -164,7 +166,7 @@ router.post("/days/:dayId/sessions", async (req, res) => {
 router.put("/sessions/:sessionId", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
     const [session] = await db
       .update(sessionsTable)
       .set({
@@ -178,6 +180,8 @@ router.put("/sessions/:sessionId", async (req, res) => {
         sessionImageFormat: sessionImageFormat ?? "landscape",
         sessionImageSize: sessionImageSize ?? "small",
         sessionImageFit: sessionImageFit ?? "cover",
+        sessionImageFocalX: sessionImageFocalX ?? 50,
+        sessionImageFocalY: sessionImageFocalY ?? 50,
         cardBg: cardBg ?? "",
         titleColor: titleColor ?? "",
         textColor: textColor ?? "",

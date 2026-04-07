@@ -463,6 +463,10 @@ components:
           type: string
         sessionImageFit:
           type: string
+        sessionImageFocalX:
+          type: integer
+        sessionImageFocalY:
+          type: integer
         cardBg:
           type: string
         titleColor:
@@ -498,6 +502,8 @@ components:
         - sessionImageFormat
         - sessionImageSize
         - sessionImageFit
+        - sessionImageFocalX
+        - sessionImageFocalY
         - cardBg
         - titleColor
         - textColor
@@ -573,6 +579,10 @@ components:
           type: string
         sessionImageFit:
           type: string
+        sessionImageFocalX:
+          type: integer
+        sessionImageFocalY:
+          type: integer
         cardBg:
           type: string
         titleColor:

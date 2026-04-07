@@ -221,7 +221,7 @@ function SessionItem({
       {/* Session image — banner mode: full-width strip above content */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden rounded-t ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }} />
+          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
         </div>
       )}
       <button
@@ -368,7 +368,7 @@ function SessionItem({
             <img
               src={resolveImgSrc(session.sessionImage)}
               alt=""
-              style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }}
+              style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }}
             />
           </div>
         )}
@@ -451,7 +451,7 @@ function TrackCard({ session }: { session: Session }) {
       {/* Session image — banner mode */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }} />
+          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
         </div>
       )}
       <button
@@ -494,7 +494,7 @@ function TrackCard({ session }: { session: Session }) {
               <img
                 src={resolveImgSrc(session.sessionImage)}
                 alt=""
-                style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover" }}
+                style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }}
               />
             </div>
           )}

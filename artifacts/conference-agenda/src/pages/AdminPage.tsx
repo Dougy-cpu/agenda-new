@@ -199,11 +199,26 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
 }
 
 // --- Session Image Uploader ---
-function SessionImageUploader({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+function SessionImageUploader({
+  value,
+  onChange,
+  focalX = 50,
+  focalY = 50,
+  onFocalChange,
+}: {
+  value: string;
+  onChange: (url: string) => void;
+  focalX?: number;
+  focalY?: number;
+  onFocalChange?: (x: number, y: number) => void;
+}) {
   const [preview, setPreview] = useState(value ?? "");
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const focalContainerRef = useRef<HTMLDivElement>(null);
+  const isDraggingFocalRef = useRef(false);
+  const onFocalChangeRef = useRef(onFocalChange);
+  useEffect(() => { onFocalChangeRef.current = onFocalChange; });
   useEffect(() => { setPreview(value); }, [value]);
 
   const { uploadFile, isUploading, progress } = useUpload({
@@ -237,27 +252,99 @@ function SessionImageUploader({ value, onChange }: { value: string; onChange: (u
     },
   };
 
+  const calcFocalFromPos = (clientX: number, clientY: number) => {
+    const el = focalContainerRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = Math.round(Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100)));
+    const y = Math.round(Math.max(0, Math.min(100, ((clientY - rect.top) / rect.height) * 100)));
+    onFocalChangeRef.current?.(x, y);
+  };
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      if (isDraggingFocalRef.current) calcFocalFromPos(e.clientX, e.clientY);
+    };
+    const onUp = () => { isDraggingFocalRef.current = false; };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, []);
+
   return (
     <div className="space-y-2">
       {preview ? (
-        <div
-          className={`relative rounded-lg overflow-hidden border-2 transition-colors ${isDragOver ? "border-primary" : "border-slate-200"}`}
-          {...dragHandlers}
-        >
-          <img src={preview} alt="Session" className="w-full h-32 object-cover" />
-          {isDragOver && (
-            <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
-              <span className="text-white font-semibold text-sm bg-primary/80 px-3 py-1 rounded-full">Drop to replace</span>
+        onFocalChange ? (
+          <div className="space-y-1.5">
+            <div
+              ref={focalContainerRef}
+              className={`relative rounded-lg overflow-hidden border-2 cursor-crosshair select-none transition-colors ${isDragOver ? "border-primary" : "border-slate-200"}`}
+              style={{ height: "140px" }}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                isDraggingFocalRef.current = true;
+                calcFocalFromPos(e.clientX, e.clientY);
+              }}
+              {...dragHandlers}
+            >
+              <img
+                src={preview}
+                alt="Session"
+                draggable={false}
+                className="w-full h-full object-cover pointer-events-none"
+                style={{ objectPosition: `${focalX}% ${focalY}%` }}
+              />
+              {isDragOver && (
+                <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                  <span className="text-white font-semibold text-sm bg-primary/80 px-3 py-1 rounded-full">Drop to replace</span>
+                </div>
+              )}
+              {/* Focal crosshair */}
+              <div
+                className="absolute pointer-events-none"
+                style={{ left: `${focalX}%`, top: `${focalY}%`, transform: "translate(-50%, -50%)" }}
+              >
+                <div className="relative w-7 h-7 drop-shadow-md">
+                  <div className="absolute inset-0 rounded-full border-2 border-white" />
+                  <div className="absolute top-1/2 left-1 right-1 h-px bg-white -translate-y-1/2" />
+                  <div className="absolute left-1/2 top-1 bottom-1 w-px bg-white -translate-x-1/2" />
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); onChange(""); setPreview(""); }}
+                className="absolute top-2 right-2 bg-white/90 hover:bg-white text-slate-600 hover:text-red-500 rounded-full p-1 shadow-sm transition-colors"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
-          )}
-          <button
-            type="button"
-            onClick={() => { onChange(""); setPreview(""); }}
-            className="absolute top-2 right-2 bg-white/90 hover:bg-white text-slate-600 hover:text-red-500 rounded-full p-1 shadow-sm transition-colors"
+            <p className="text-xs text-slate-400">
+              Click or drag to reposition the focal point &middot; {focalX}%&nbsp;/&nbsp;{focalY}%
+            </p>
+          </div>
+        ) : (
+          <div
+            className={`relative rounded-lg overflow-hidden border-2 transition-colors ${isDragOver ? "border-primary" : "border-slate-200"}`}
+            {...dragHandlers}
           >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
+            <img src={preview} alt="Session" className="w-full h-32 object-cover" />
+            {isDragOver && (
+              <div className="absolute inset-0 bg-primary/20 flex items-center justify-center">
+                <span className="text-white font-semibold text-sm bg-primary/80 px-3 py-1 rounded-full">Drop to replace</span>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => { onChange(""); setPreview(""); }}
+              className="absolute top-2 right-2 bg-white/90 hover:bg-white text-slate-600 hover:text-red-500 rounded-full p-1 shadow-sm transition-colors"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )
       ) : (
         <div
           className={`w-full h-24 rounded-lg border-2 border-dashed flex items-center justify-center cursor-pointer transition-colors ${
@@ -668,6 +755,8 @@ export default function AdminPage() {
   const [styleImageFormat, setStyleImageFormat] = useState<"landscape" | "square">("landscape");
   const [styleImageSize, setStyleImageSize] = useState<"small" | "medium" | "large" | "banner">("small");
   const [styleImageFit, setStyleImageFit] = useState<"cover" | "contain">("cover");
+  const [styleImageFocalX, setStyleImageFocalX] = useState(50);
+  const [styleImageFocalY, setStyleImageFocalY] = useState(50);
   const [styleCardBg, setStyleCardBg] = useState("");
   const [styleTitleColor, setStyleTitleColor] = useState("");
   const [styleTextColor, setStyleTextColor] = useState("");
@@ -684,6 +773,8 @@ export default function AdminPage() {
       setStyleImageFormat((stylingSession.sessionImageFormat as "landscape" | "square") ?? "landscape");
       setStyleImageSize((stylingSession.sessionImageSize as "small" | "medium" | "large" | "banner") ?? "small");
       setStyleImageFit((stylingSession.sessionImageFit as "cover" | "contain") ?? "cover");
+      setStyleImageFocalX(stylingSession.sessionImageFocalX ?? 50);
+      setStyleImageFocalY(stylingSession.sessionImageFocalY ?? 50);
       setStyleCardBg(stylingSession.cardBg ?? "");
       setStyleTitleColor(stylingSession.titleColor ?? "");
       setStyleTextColor(stylingSession.textColor ?? "");
@@ -1321,6 +1412,8 @@ export default function AdminPage() {
                     sessionImageFormat: editingSession.session?.sessionImageFormat ?? "landscape",
                     sessionImageSize: editingSession.session?.sessionImageSize ?? "small",
                     sessionImageFit: editingSession.session?.sessionImageFit ?? "cover",
+                    sessionImageFocalX: editingSession.session?.sessionImageFocalX ?? 50,
+                    sessionImageFocalY: editingSession.session?.sessionImageFocalY ?? 50,
                     cardBg: editingSession.session?.cardBg ?? "",
                     titleColor: editingSession.session?.titleColor ?? "",
                     textColor: editingSession.session?.textColor ?? "",
@@ -1472,7 +1565,13 @@ export default function AdminPage() {
               {/* Session Image */}
               <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
                 <p className="text-sm font-bold text-slate-700">Session Image</p>
-                <SessionImageUploader value={styleImage} onChange={setStyleImage} />
+                <SessionImageUploader
+                  value={styleImage}
+                  onChange={setStyleImage}
+                  focalX={styleImageFocalX}
+                  focalY={styleImageFocalY}
+                  onFocalChange={(x, y) => { setStyleImageFocalX(x); setStyleImageFocalY(y); }}
+                />
                 {styleImage && (
                   <>
                     <div>
@@ -1555,6 +1654,8 @@ export default function AdminPage() {
                       sessionImageFormat: styleImageFormat,
                       sessionImageSize: styleImageSize,
                       sessionImageFit: styleImageFit,
+                      sessionImageFocalX: styleImageFocalX,
+                      sessionImageFocalY: styleImageFocalY,
                       cardBg: styleCardBg,
                       titleColor: styleTitleColor,
                       textColor: styleTextColor,

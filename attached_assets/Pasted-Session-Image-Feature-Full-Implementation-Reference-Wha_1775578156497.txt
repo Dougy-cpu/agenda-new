@@ -1,0 +1,133 @@
+Session Image Feature — Full Implementation Reference
+What it does
+Each session can have an optional image with four controls: upload source, size preset, aspect ratio (shape), and fit mode. Images are stored in Replit Object Storage and the URL is saved to the database.
+
+1. Database columns (add to your sessions table)
+sessionImage: text("session_image").notNull().default(""),
+sessionImageFormat: text("session_image_format").notNull().default("landscape"),
+sessionImageSize: text("session_image_size").notNull().default("small"),
+sessionImageFit: text("session_image_fit").notNull().default("cover"),
+
+Run npm run db:push after adding these.
+
+2. API routes — include these fields in CREATE and UPDATE session
+In both POST /api/days/:dayId/sessions and PUT /api/sessions/:sessionId, destructure from req.body and save to the DB:
+
+const { ..., sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit } = req.body;
+// In .values() / .set():
+sessionImage: sessionImage ?? "",
+sessionImageFormat: sessionImageFormat ?? "landscape",
+sessionImageSize: sessionImageSize ?? "small",
+sessionImageFit: sessionImageFit ?? "cover",
+
+3. Object Storage upload — install the package
+The uploader uses @workspace/object-storage-web (Replit's built-in object storage SDK). Make sure it is installed and the backend has a /api/storage proxy route pointing to the object storage service.
+
+In the admin component:
+
+import { useUpload } from "@workspace/object-storage-web";
+const { uploadFile, isUploading, progress } = useUpload({
+  onSuccess: (res) => {
+    const url = `/api/storage${res.objectPath}`;
+    onChange(url);
+  },
+});
+
+4. Admin panel — SessionImageUploader component
+A controlled React component with value: string and onChange: (url: string) => void props. It provides:
+
+A drag-and-drop zone (shows preview if image set, drop target if not)
+An "Upload image" / "Replace image" button that triggers a hidden <input type="file" accept="image/*">
+A URL text field so admins can paste an external URL instead of uploading
+An X button on the preview to clear the image
+Upload progress shown on the button (Uploading… 42%)
+After the uploader, when an image is set, show three option groups:
+
+Size (4 button toggle — small / medium / large / banner):
+
+small → 80px wide thumbnail inside the card
+medium → 130px wide thumbnail inside the card
+large → 190px wide thumbnail inside the card
+banner → full-width strip across the top of the card (above the title row)
+Shape (2 button toggle — landscape / square):
+
+landscape → 16:9 aspect ratio
+square → 1:1 aspect ratio
+Fit (2 button toggle — cover / contain):
+
+cover → fills the frame and crops the edges
+contain → shows the whole image, may leave empty space
+The three state variables in the session form:
+
+const [sessionImage, setSessionImage] = useState("");
+const [sessionImageFormat, setSessionImageFormat] = useState<"landscape" | "square">("landscape");
+const [sessionImageSize, setSessionImageSize] = useState<"small" | "medium" | "large" | "banner">("small");
+const [sessionImageFit, setSessionImageFit] = useState<"cover" | "contain">("cover");
+
+When editing an existing session, populate from editingSession.session:
+
+setSessionImage(editingSession.session?.sessionImage ?? "");
+setSessionImageFormat(editingSession.session?.sessionImageFormat ?? "landscape");
+setSessionImageSize(editingSession.session?.sessionImageSize ?? "small");
+setSessionImageFit(editingSession.session?.sessionImageFit ?? "cover");
+
+Pass all four to the API payload on form submit.
+
+5. Public agenda page — rendering the image
+Banner mode (rendered before the clickable button row, outside it):
+
+{session.sessionImage && session.sessionImageSize === "banner" && (
+  <div className={`w-full overflow-hidden rounded-t ${
+    session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+  }`}>
+    <img
+      src={session.sessionImage}
+      alt=""
+      className={`w-full h-full ${
+        session.sessionImageFit === "contain" ? "object-contain" : "object-cover"
+      }`}
+    />
+  </div>
+)}
+
+Thumbnail mode (rendered inside the button row, after the title/tags content, before the expand chevron):
+
+{session.sessionImage && session.sessionImageSize !== "banner" && (
+  <div className="flex-shrink-0 ml-auto">
+    <img
+      src={session.sessionImage}
+      alt=""
+      className={`rounded border border-stone-200 ${
+        session.sessionImageFit === "contain" ? "object-contain" : "object-cover"
+      } ${
+        session.sessionImageFormat === "square"
+          ? "w-16 h-16"           // square
+          : session.sessionImageSize === "small"
+            ? "w-20 h-[3.2rem]"   // ~80px wide landscape
+            : session.sessionImageSize === "medium"
+              ? "w-32 h-[5rem]"   // ~130px wide landscape
+              : "w-48 h-[7.5rem]" // ~190px wide landscape (large)
+      }`}
+    />
+  </div>
+)}
+
+6. Admin session list — thumbnail preview
+In the session list card (collapsed view), show a small thumbnail + label if the session has an image:
+
+{session.sessionImage && (
+  <div className="flex items-center gap-2 pt-0.5">
+    <img
+      src={session.sessionImage}
+      alt="Session"
+      className={`rounded border border-slate-200 object-cover ${
+        session.sessionImageFormat === "square" ? "w-10 h-10" : "w-16 h-10"
+      }`}
+    />
+    <span className="text-xs text-slate-400 capitalize">
+      {session.sessionImageSize} · {session.sessionImageFormat === "square" ? "square" : "landscape"}
+    </span>
+  </div>
+)}
+
+That covers everything end-to-end. The same pattern applies for speaker photos (photo) and company logos (companyLogo) on the speakers table — they follow the same upload component pattern but are simpler (just a URL field with no size/shape/fit options).

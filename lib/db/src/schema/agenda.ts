@@ -28,6 +28,8 @@ export const sessionsTable = pgTable("sessions", {
   sessionImageFormat: text("session_image_format").notNull().default("landscape"),
   sessionImageSize: text("session_image_size").notNull().default("small"),
   sessionImageFit: text("session_image_fit").notNull().default("cover"),
+  sessionImageFocalX: integer("session_image_focal_x").notNull().default(50),
+  sessionImageFocalY: integer("session_image_focal_y").notNull().default(50),
   cardBg: text("card_bg").notNull().default(""),
   titleColor: text("title_color").notNull().default(""),
   textColor: text("text_color").notNull().default(""),
