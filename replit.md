@@ -91,6 +91,15 @@ Generated Zod schemas from the OpenAPI spec (e.g. `HealthCheckResponse`). Used b
 
 Generated React Query hooks and fetch client from the OpenAPI spec (e.g. `useHealthCheck`, `healthCheck`).
 
+### `lib/object-storage-web` (`@workspace/object-storage-web`)
+
+Browser upload hook (`useUpload`) used by the admin panel. The hook:
+1. POSTs metadata to `POST /api/storage/uploads/request-url` to get an `{ uploadURL, objectPath }`
+2. PUTs the raw file binary to `uploadURL` (a relative `/api/storage/uploads/direct/<uuid>` path)
+3. Calls `onSuccess({ objectPath })` — callers build the serve URL as `/api/storage${objectPath}`
+
+**Storage backend:** Files are stored on the API server's local filesystem at `artifacts/api-server/data/` (gitignored). The GCS/Replit object storage sidecar presigned-URL approach is NOT used — the sidecar's signing and token endpoints return 401 in this environment. The local filesystem approach is reliable for development and Replit deployments (files persist within the container's lifecycle). If persistence across container restarts becomes important, uploaded files will need to be re-uploaded after deployment.
+
 ### `scripts` (`@workspace/scripts`)
 
 Utility scripts package. Each script is a `.ts` file in `src/` with a corresponding npm script in `package.json`. Run scripts via `pnpm --filter @workspace/scripts run <script>`. Scripts can import any workspace package (e.g., `@workspace/db`) by adding it as a dependency in `scripts/package.json`.

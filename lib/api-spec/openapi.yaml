@@ -659,8 +659,7 @@ components:
       properties:
         uploadURL:
           type: string
-          format: uri
-          description: Presigned GCS URL for PUT upload.
+          description: Upload URL for PUT upload (may be absolute or relative).
         objectPath:
           type: string
           description: Normalized object path (e.g. `/objects/uploads/uuid`). Store this in your database.

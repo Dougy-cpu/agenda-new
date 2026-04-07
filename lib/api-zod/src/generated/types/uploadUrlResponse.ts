@@ -8,7 +8,7 @@
 import type { UploadUrlRequest } from "./uploadUrlRequest";
 
 export interface UploadUrlResponse {
-  /** Presigned GCS URL for PUT upload. */
+  /** Upload URL for PUT upload (may be absolute or relative). */
   uploadURL: string;
   /** Normalized object path (e.g. `/objects/uploads/uuid`). Store this in your database. */
   objectPath: string;

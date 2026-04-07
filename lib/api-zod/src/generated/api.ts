@@ -435,7 +435,9 @@ export const RequestUploadUrlBody = zod.object({
 });
 
 export const RequestUploadUrlResponse = zod.object({
-  uploadURL: zod.string().url().describe("Presigned GCS URL for PUT upload."),
+  uploadURL: zod
+    .string()
+    .describe("Upload URL for PUT upload (may be absolute or relative)."),
   objectPath: zod
     .string()
     .describe(
