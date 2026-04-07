@@ -136,10 +136,10 @@ Replace the `src` URL with the deployed app URL + `?embed=1`. The `?embed=1` par
 <div id="agenda-embed-wrapper" style="width:100%;">
   <iframe
     id="agenda-frame"
-    src="https://YOUR-APP-URL.replit.app/?embed=1"
+    src="https://agenda.hranalyticssummit.com/?embed=1"
     width="100%"
     frameborder="0"
-    style="border:none; display:block; min-height:400px;"
+    style="border:none; display:block; min-height:400px; transition: height 0.35s ease;"
     allowtransparency="true"
   ></iframe>
 </div>
@@ -165,10 +165,14 @@ Replace the `src` URL with the deployed app URL + `?embed=1`. The `?embed=1` par
   }
 })();
 
+// heightCalculationMethod: 'lowestElement' allows the iframe to shrink when
+// sessions are collapsed (documentElementScroll only grows).
+// The app dispatches a single 'resize' event 350ms after each toggle so
+// iframeResizer fires once, after the animation, rather than many times during it.
 iFrameResize({
   log: false,
   checkOrigin: false,
-  heightCalculationMethod: 'documentElementScroll'
+  heightCalculationMethod: 'lowestElement'
 }, '#agenda-frame');
 </script>
 ```

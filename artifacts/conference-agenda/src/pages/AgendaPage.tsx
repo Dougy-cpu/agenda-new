@@ -189,6 +189,11 @@ function SessionItem({
   const isBreak = session.type === "break";
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
+  const handleToggle = () => {
+    if (!canExpand) return;
+    setOpen((v) => !v);
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 350);
+  };
   const showTime = session.showTime ?? true;
   const showDuration = session.showDuration ?? true;
   const boxColor = session.boxColor || "";
@@ -220,7 +225,7 @@ function SessionItem({
         </div>
       )}
       <button
-        onClick={() => canExpand && setOpen((v) => !v)}
+        onClick={handleToggle}
         className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
         aria-expanded={open}
       >
@@ -413,6 +418,11 @@ function TrackCard({ session }: { session: Session }) {
   const resolveImgSrc = useResolveImgSrc();
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
+  const handleToggle = () => {
+    if (!canExpand) return;
+    setOpen((v) => !v);
+    setTimeout(() => window.dispatchEvent(new Event("resize")), 350);
+  };
   const trackColor = { header: "bg-[#E74F3E]" };
   const headerColor = session.boxColor || "";
   const cardBg = session.cardBg || "";
@@ -445,7 +455,7 @@ function TrackCard({ session }: { session: Session }) {
         </div>
       )}
       <button
-        onClick={() => canExpand && setOpen((v) => !v)}
+        onClick={handleToggle}
         className={`flex-1 text-left p-4 flex flex-col gap-3 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
         aria-expanded={open}
       >
