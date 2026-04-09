@@ -788,7 +788,7 @@ export default function AdminPage() {
   const [styleDotColor, setStyleDotColor] = useState("");
   const [styleImage, setStyleImage] = useState("");
   const [styleImageFormat, setStyleImageFormat] = useState<"landscape" | "square">("landscape");
-  const [styleImageSize, setStyleImageSize] = useState<"small" | "medium" | "large" | "banner">("small");
+  const [styleImageSize, setStyleImageSize] = useState<"small" | "medium" | "large" | "strip" | "banner">("small");
   const [styleImageFit, setStyleImageFit] = useState<"cover" | "contain">("cover");
   const [styleImageFocalX, setStyleImageFocalX] = useState(50);
   const [styleImageFocalY, setStyleImageFocalY] = useState(50);
@@ -807,7 +807,7 @@ export default function AdminPage() {
       setStyleDotColor(stylingSession.dotColor ?? "");
       setStyleImage(stylingSession.sessionImage ?? "");
       setStyleImageFormat((stylingSession.sessionImageFormat as "landscape" | "square") ?? "landscape");
-      setStyleImageSize((stylingSession.sessionImageSize as "small" | "medium" | "large" | "banner") ?? "small");
+      setStyleImageSize((stylingSession.sessionImageSize as "small" | "medium" | "large" | "strip" | "banner") ?? "small");
       setStyleImageFit((stylingSession.sessionImageFit as "cover" | "contain") ?? "cover");
       setStyleImageFocalX(stylingSession.sessionImageFocalX ?? 50);
       setStyleImageFocalY(stylingSession.sessionImageFocalY ?? 50);
@@ -1626,8 +1626,8 @@ export default function AdminPage() {
                   <>
                     <div>
                       <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Size</label>
-                      <div className="grid grid-cols-4 gap-1.5">
-                        {(["small", "medium", "large", "banner"] as const).map(opt => (
+                      <div className="grid grid-cols-5 gap-1.5">
+                        {(["small", "medium", "large", "strip", "banner"] as const).map(opt => (
                           <button key={opt} type="button" onClick={() => setStyleImageSize(opt)}
                             className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors capitalize ${styleImageSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
                             {opt}
@@ -1635,7 +1635,7 @@ export default function AdminPage() {
                         ))}
                       </div>
                       <p className="text-xs text-slate-400 mt-1.5">
-                        {styleImageSize === "banner" ? "Full-width strip above card content" : `Thumbnail in collapsed card (${styleImageSize === "small" ? "80px" : styleImageSize === "medium" ? "130px" : "190px"} wide)`}
+                        {styleImageSize === "banner" ? "Full-width, aspect ratio height (16:9 or square)" : styleImageSize === "strip" ? "Full-width strip at fixed 120px height" : `Corner thumbnail (${styleImageSize === "small" ? "80–112px" : styleImageSize === "medium" ? "112–160px" : "144–220px"} wide)`}
                       </p>
                     </div>
                     <div>

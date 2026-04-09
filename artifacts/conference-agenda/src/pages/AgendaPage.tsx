@@ -257,6 +257,12 @@ function SessionItem({
           <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
         </div>
       )}
+      {/* Session image — strip mode: fixed-height full-width strip */}
+      {session.sessionImage && session.sessionImageSize === "strip" && (
+        <div className="w-full overflow-hidden" style={{ height: "120px" }}>
+          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
+        </div>
+      )}
       <button
         onClick={handleToggle}
         className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
@@ -390,12 +396,12 @@ function SessionItem({
           )}
         </div>
 
-        {/* Thumbnail (non-banner sizes) */}
-        {session.sessionImage && session.sessionImageSize !== "banner" && (
+        {/* Thumbnail (non-banner, non-strip sizes) */}
+        {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
           <div
             className={`flex-shrink-0 overflow-hidden rounded-md ${
               session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-            } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-[130px]" : "w-[190px]"}`}
+            } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : "w-[220px]"}`}
             style={{ outline: "1px solid #f5f5f4" }}
           >
             <img
@@ -488,6 +494,12 @@ function TrackCard({ session }: { session: Session }) {
           <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
         </div>
       )}
+      {/* Session image — strip mode: fixed-height full-width strip */}
+      {session.sessionImage && session.sessionImageSize === "strip" && (
+        <div className="w-full overflow-hidden" style={{ height: "120px" }}>
+          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
+        </div>
+      )}
       <button
         onClick={handleToggle}
         className={`flex-1 text-left p-3 flex flex-col gap-2.5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
@@ -517,12 +529,12 @@ function TrackCard({ session }: { session: Session }) {
                 );
               })}
           </div>
-          {/* Thumbnail (non-banner) — shown in the top-right of the button */}
-          {session.sessionImage && session.sessionImageSize !== "banner" && (
+          {/* Thumbnail (non-banner, non-strip) — shown in the top-right of the button */}
+          {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
             <div
               className={`flex-shrink-0 overflow-hidden rounded ${
                 session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-              } ${session.sessionImageSize === "small" ? "w-8" : session.sessionImageSize === "medium" ? "w-12" : "w-16"}`}
+              } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-28" : "w-36"}`}
               style={{ outline: "1px solid #f5f5f4" }}
             >
               <img
