@@ -296,20 +296,18 @@ function SessionItem({
           <div className="flex-shrink-0 flex flex-col items-center pt-2.5">
             <div className="relative">
               {/* Pulse ring — outline instead of border (Squarespace kills border) */}
-              {!isBreak && (
-                <div
-                  className="absolute rounded-full animate-ping"
-                  style={{
-                    width: "20px",
-                    height: "20px",
-                    top: "-4px",
-                    left: "-4px",
-                    outline: `2px solid ${dotColor || "#E74F3E"}`,
-                    pointerEvents: "none",
-                    animationDuration: "2s",
-                  }}
-                />
-              )}
+              <div
+                className="absolute rounded-full animate-ping"
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  top: "-4px",
+                  left: "-4px",
+                  outline: `2px solid ${dotColor || (isBreak ? "#d6d3d1" : "#E74F3E")}`,
+                  pointerEvents: "none",
+                  animationDuration: "2s",
+                }}
+              />
               <div
                 className="relative w-3 h-3 rounded-full shadow-sm"
                 style={
