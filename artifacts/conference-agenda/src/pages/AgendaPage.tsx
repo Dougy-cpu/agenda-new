@@ -440,7 +440,7 @@ function TrackCard({ session }: { session: Session }) {
     >
       {/* Track header strip */}
       <div
-        className={`${headerColor ? "" : trackColor.header} px-4 py-2.5 flex items-center gap-2`}
+        className={`${headerColor ? "" : trackColor.header} px-3 py-2 flex items-center gap-2`}
         style={headerColor ? { backgroundColor: headerColor } : undefined}
       >
         <div className="w-2 h-2 rounded-full bg-white/50" />
@@ -456,7 +456,7 @@ function TrackCard({ session }: { session: Session }) {
       )}
       <button
         onClick={handleToggle}
-        className={`flex-1 text-left p-4 flex flex-col gap-3 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
+        className={`flex-1 text-left p-3 flex flex-col gap-2.5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
         aria-expanded={open}
       >
         <div className="flex items-start justify-between gap-2">
@@ -517,8 +517,8 @@ function TrackCard({ session }: { session: Session }) {
         </h3>
 
         {hasSpeakers && !open && (
-          <div className="flex items-center gap-2 mt-auto pt-1">
-            <div className="flex -space-x-1.5">
+          <div className="flex items-center gap-2 mt-auto pt-0.5">
+            <div className="flex -space-x-2">
               {session.speakers.slice(0, 3).map((sp) => (
                 <img
                   key={sp.id}
@@ -541,7 +541,7 @@ function TrackCard({ session }: { session: Session }) {
               ))}
             </div>
             <span
-              className="text-sm font-medium text-stone-500 truncate"
+              className="text-xs font-medium text-stone-500 truncate"
               style={textColor ? { color: textColor } : undefined}
             >
               {session.speakers.map((s) => s.name).join(", ")}
