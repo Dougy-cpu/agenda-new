@@ -103,15 +103,36 @@ function SessionDescription({ text, bulletColor, className = "" }: { text: strin
   );
 }
 
-function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
+function SpeakerCard({ speaker, compact = false }: { speaker: Session["speakers"][number]; compact?: boolean }) {
   const resolveImgSrc = useResolveImgSrc();
+  const s = compact
+    ? {
+        padding: "0.625rem",
+        gap: "0.625rem",
+        photoSize: "3.5rem",
+        nameFontSize: "0.9375rem",
+        metaFontSize: "0.8125rem",
+        logoMaxWidth: "100px",
+        logoMaxHeight: "3.5rem",
+        dividerMarginRight: "0.375rem",
+      }
+    : {
+        padding: "0.75rem",
+        gap: "0.75rem",
+        photoSize: "5rem",
+        nameFontSize: "1.125rem",
+        metaFontSize: "1rem",
+        logoMaxWidth: "160px",
+        logoMaxHeight: "5rem",
+        dividerMarginRight: "0.5rem",
+      };
   return (
     <div
       style={{
         display: "flex",
         alignItems: "stretch",
-        gap: "0.75rem",
-        padding: "0.75rem",
+        gap: s.gap,
+        padding: s.padding,
         borderRadius: "0.25rem",
         backgroundColor: "#ffffff",
         outline: "1px solid #f5f5f4",
@@ -119,7 +140,7 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
         overflow: "hidden",
       }}
     >
-      <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flex: "1 1 0%", minWidth: 0, alignSelf: "center" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: s.gap, flex: "1 1 0%", minWidth: 0, alignSelf: "center" }}>
         <img
           src={
             resolveImgSrc(speaker.photo) ||
@@ -127,28 +148,28 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
           }
           alt={speaker.name}
           style={{
-            width: "4.8rem",
-            height: "4.8rem",
-            minWidth: "4.8rem",
-            maxWidth: "4.8rem",
+            width: s.photoSize,
+            height: s.photoSize,
+            minWidth: s.photoSize,
+            maxWidth: s.photoSize,
             borderRadius: "9999px",
             objectFit: "cover",
             flexShrink: 0,
-            boxShadow: "0px 1px 3px 0px rgba(0,0,0,.1)",
+            outline: "2px solid #f5f5f4",
           }}
         />
         <div style={{ minWidth: 0 }}>
-          <p className="font-semibold text-stone-900 leading-tight text-base">
+          <p style={{ fontWeight: 600, color: "#1c1917", lineHeight: 1.25, fontSize: s.nameFontSize, margin: 0 }}>
             {speaker.name}
           </p>
           {speaker.jobTitle && (
-            <p className="text-stone-500 mt-0.5 text-[17px]">{speaker.jobTitle}</p>
+            <p style={{ color: "#78716c", marginTop: "0.125rem", fontSize: s.metaFontSize, margin: "0.125rem 0 0" }}>{speaker.jobTitle}</p>
           )}
           {speaker.company && (
-            <p className="font-bold text-stone-700 text-[17px]">{speaker.company}</p>
+            <p style={{ fontWeight: 700, color: "#44403c", fontSize: s.metaFontSize, margin: "0.0625rem 0 0" }}>{speaker.company}</p>
           )}
-          {speaker.bio && (
-            <p className="text-sm text-stone-600 mt-1.5 leading-relaxed">
+          {!compact && speaker.bio && (
+            <p style={{ fontSize: "0.875rem", color: "#57534e", marginTop: "0.375rem", lineHeight: 1.6 }}>
               {speaker.bio}
             </p>
           )}
@@ -157,14 +178,14 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
       {speaker.companyLogo && (
         <div style={{ display: "flex", alignItems: "stretch", flexShrink: 0 }}>
           {/* Divider: <div> element, not a CSS border */}
-          <div style={{ width: "1px", alignSelf: "stretch", backgroundColor: "#f5f5f4", minHeight: "2.5rem", marginRight: "0.75rem" }} />
+          <div style={{ width: "1px", alignSelf: "stretch", backgroundColor: "#f5f5f4", minHeight: "2.5rem", marginRight: s.dividerMarginRight }} />
           <div style={{ display: "flex", alignItems: "center" }}>
             <img
               src={resolveImgSrc(speaker.companyLogo)}
               alt={speaker.company || "Company logo"}
               style={{
-                maxWidth: "144px",
-                maxHeight: "4.8rem",
+                maxWidth: s.logoMaxWidth,
+                maxHeight: s.logoMaxHeight,
                 width: "auto",
                 objectFit: "contain",
               }}
@@ -563,7 +584,7 @@ function TrackCard({ session }: { session: Session }) {
               </p>
               <div className="space-y-2">
                 {session.speakers.map((speaker) => (
-                  <SpeakerCard key={speaker.id} speaker={speaker} />
+                  <SpeakerCard key={speaker.id} speaker={speaker} compact />
                 ))}
               </div>
             </div>
