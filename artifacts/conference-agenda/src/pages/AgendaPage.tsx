@@ -488,7 +488,7 @@ function TrackCard({ session }: { session: Session }) {
             <div
               className={`flex-shrink-0 overflow-hidden rounded ${
                 session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-              } ${session.sessionImageSize === "small" ? "w-16" : session.sessionImageSize === "medium" ? "w-24" : "w-36"}`}
+              } ${session.sessionImageSize === "small" ? "w-10" : session.sessionImageSize === "medium" ? "w-16" : "w-24"}`}
               style={{ outline: "1px solid #f5f5f4" }}
             >
               <img
@@ -528,9 +528,9 @@ function TrackCard({ session }: { session: Session }) {
                   }
                   alt={sp.name}
                   style={{
-                    width: "1.8rem",
-                    height: "1.8rem",
-                    minWidth: "1.8rem",
+                    width: "1.17rem",
+                    height: "1.17rem",
+                    minWidth: "1.17rem",
                     borderRadius: "9999px",
                     objectFit: "cover",
                     outline: "2px solid white",
