@@ -532,7 +532,7 @@ function TrackCard({ session }: { session: Session }) {
           <div
             className={`flex-shrink-0 overflow-hidden rounded ${
               session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-            } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-28" : session.sessionImageSize === "large" ? "w-36" : "w-44"}`}
+            } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : "w-[300px]"}`}
               style={{ outline: "1px solid #f5f5f4" }}
             >
               <img
