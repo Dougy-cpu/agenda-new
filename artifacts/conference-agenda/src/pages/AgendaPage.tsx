@@ -399,7 +399,7 @@ function SessionItem({
           <div
             className={`flex-shrink-0 overflow-hidden rounded-md ${
               session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-            } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : "w-[220px]"}`}
+            } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : session.sessionImageSize === "extraLarge" ? "w-[300px]" : "w-[300px]"}`}
             style={{ outline: "1px solid #f5f5f4" }}
           >
             <img
@@ -529,10 +529,10 @@ function TrackCard({ session }: { session: Session }) {
           </div>
           {/* Thumbnail (non-banner, non-strip) — shown in the top-right of the button */}
           {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
-            <div
-              className={`flex-shrink-0 overflow-hidden rounded ${
-                session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-              } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-28" : "w-36"}`}
+          <div
+            className={`flex-shrink-0 overflow-hidden rounded ${
+              session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+            } ${session.sessionImageSize === "small" ? "w-20" : session.sessionImageSize === "medium" ? "w-28" : session.sessionImageSize === "large" ? "w-36" : "w-44"}`}
               style={{ outline: "1px solid #f5f5f4" }}
             >
               <img
