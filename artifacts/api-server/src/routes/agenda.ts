@@ -127,7 +127,7 @@ router.delete("/days/:dayId", async (req, res) => {
 router.post("/days/:dayId/sessions", async (req, res) => {
   try {
     const dayId = Number(req.params.dayId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
     const existing = await db
       .select()
       .from(sessionsTable)
@@ -140,6 +140,7 @@ router.post("/days/:dayId/sessions", async (req, res) => {
         tags: tags ?? [], sortOrder,
         showTime: showTime ?? true,
         showDuration: showDuration ?? true,
+        showType: showType ?? true,
         boxColor: boxColor ?? "",
         dotColor: dotColor ?? "",
         sessionImage: sessionImage ?? "",
@@ -166,7 +167,7 @@ router.post("/days/:dayId/sessions", async (req, res) => {
 router.put("/sessions/:sessionId", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
     const [session] = await db
       .update(sessionsTable)
       .set({
@@ -174,6 +175,7 @@ router.put("/sessions/:sessionId", async (req, res) => {
         tags: tags ?? [],
         showTime: showTime ?? true,
         showDuration: showDuration ?? true,
+        showType: showType ?? true,
         boxColor: boxColor ?? "",
         dotColor: dotColor ?? "",
         sessionImage: sessionImage ?? "",

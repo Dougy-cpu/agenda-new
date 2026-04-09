@@ -22,6 +22,7 @@ export const sessionsTable = pgTable("sessions", {
   sortOrder: integer("sort_order").notNull().default(0),
   showTime: boolean("show_time").notNull().default(true),
   showDuration: boolean("show_duration").notNull().default(true),
+  showType: boolean("show_type").notNull().default(true),
   boxColor: text("box_color").notNull().default(""),
   dotColor: text("dot_color").notNull().default(""),
   sessionImage: text("session_image").notNull().default(""),

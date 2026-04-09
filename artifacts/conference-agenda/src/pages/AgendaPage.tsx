@@ -78,6 +78,17 @@ function SessionTypeBadge({ type }: { type: string }) {
   );
 }
 
+function SessionTypeLabel({
+  type,
+  showType,
+}: {
+  type: string;
+  showType?: boolean;
+}) {
+  if (showType === false) return null;
+  return <SessionTypeBadge type={type} />;
+}
+
 function SessionDescription({ text, bulletColor, className = "" }: { text: string; bulletColor?: string; className?: string }) {
   const parts = text.split(" | ").map((p) => p.trim()).filter(Boolean);
   const intro = parts[0]?.startsWith("•") ? null : parts[0];
@@ -217,6 +228,7 @@ function SessionItem({
   };
   const showTime = session.showTime ?? true;
   const showDuration = session.showDuration ?? true;
+  const showType = session.showType ?? true;
   const boxColor = session.boxColor || "";
   const dotColor = session.dotColor || "";
   const cardBg = session.cardBg || "";
@@ -309,7 +321,7 @@ function SessionItem({
         {/* Content */}
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-2">
-            <SessionTypeBadge type={session.type} />
+            <SessionTypeLabel type={session.type} showType={showType} />
             {session.tags?.map((tag) => {
               const ts = getTagStyle(tag, session.tagStyles);
               const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
@@ -439,6 +451,7 @@ function TrackCard({ session }: { session: Session }) {
   const resolveImgSrc = useResolveImgSrc();
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
+  const showType = session.showType ?? true;
   const handleToggle = () => {
     if (!canExpand) return;
     setOpen((v) => !v);
@@ -482,7 +495,7 @@ function TrackCard({ session }: { session: Session }) {
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
-            <SessionTypeBadge type={session.type} />
+              <SessionTypeLabel type={session.type} showType={showType} />
             {session.tags
               ?.filter((t) => !t.includes("Track"))
               .map((tag) => {

@@ -783,6 +783,7 @@ export default function AdminPage() {
   const [stylingSession, setStylingSession] = useState<Session | null>(null);
   const [styleShowTime, setStyleShowTime] = useState(true);
   const [styleShowDuration, setStyleShowDuration] = useState(true);
+  const [styleShowType, setStyleShowType] = useState(true);
   const [styleBoxColor, setStyleBoxColor] = useState("");
   const [styleDotColor, setStyleDotColor] = useState("");
   const [styleImage, setStyleImage] = useState("");
@@ -801,6 +802,7 @@ export default function AdminPage() {
     if (stylingSession) {
       setStyleShowTime(stylingSession.showTime ?? true);
       setStyleShowDuration(stylingSession.showDuration ?? true);
+      setStyleShowType(stylingSession.showType ?? true);
       setStyleBoxColor(stylingSession.boxColor ?? "");
       setStyleDotColor(stylingSession.dotColor ?? "");
       setStyleImage(stylingSession.sessionImage ?? "");
@@ -1441,6 +1443,7 @@ export default function AdminPage() {
                     tags: (fd.get('tags') as string).split(',').map(s => s.trim()).filter(Boolean),
                     showTime: editingSession.session?.showTime ?? true,
                     showDuration: editingSession.session?.showDuration ?? true,
+                    showType: editingSession.session?.showType ?? true,
                     boxColor: editingSession.session?.boxColor ?? "",
                     dotColor: editingSession.session?.dotColor ?? "",
                     sessionImage: editingSession.session?.sessionImage ?? "",
@@ -1558,7 +1561,7 @@ export default function AdminPage() {
               {/* Visibility toggles */}
               <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/60">
                 <p className="text-sm font-bold text-slate-700">Visibility</p>
-                <div className="flex items-center gap-6">
+                <div className="flex flex-wrap items-center gap-6">
                   <label className="flex items-center gap-2 cursor-pointer select-none">
                     <button
                       type="button"
@@ -1582,6 +1585,18 @@ export default function AdminPage() {
                       <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${styleShowDuration ? "translate-x-4.5" : "translate-x-0.5"}`} />
                     </button>
                     <span className="text-sm text-slate-600">Show Duration</span>
+                  </label>
+                  <label className="flex items-center gap-2 cursor-pointer select-none">
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={styleShowType}
+                      onClick={() => setStyleShowType(v => !v)}
+                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${styleShowType ? "bg-primary" : "bg-slate-300"}`}
+                    >
+                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${styleShowType ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                    </button>
+                    <span className="text-sm text-slate-600">Show Type</span>
                   </label>
                 </div>
               </div>
