@@ -1629,8 +1629,8 @@ export default function AdminPage() {
                       <div className="grid grid-cols-5 gap-1.5">
                         {(["small", "medium", "large", "strip", "banner"] as const).map(opt => (
                           <button key={opt} type="button" onClick={() => setStyleImageSize(opt)}
-                            className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors capitalize ${styleImageSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                            {opt}
+                            className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                            {opt === "strip" ? "Strip" : opt === "banner" ? "Banner" : opt.charAt(0).toUpperCase() + opt.slice(1)}
                           </button>
                         ))}
                       </div>
