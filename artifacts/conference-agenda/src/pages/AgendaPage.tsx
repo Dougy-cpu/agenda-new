@@ -618,39 +618,51 @@ function ParallelTrackGroup({
   duration: string;
   sessions: Session[];
 }) {
+  const showTime = sessions[0]?.showTime ?? true;
+  const showDuration = sessions[0]?.showDuration ?? true;
+  const showTimeCol = showTime || showDuration;
+
   return (
     <div className="space-y-2.5">
       {/* Time + dot header row — same visual language as single sessions */}
       <div className="flex items-center gap-5">
-        <div className="flex-shrink-0 w-24 text-right">
-          <span className="text-base font-semibold text-stone-800 block leading-tight">
-            {time}
-          </span>
-          <span className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
-            <Clock className="w-3 h-3" />
-            {duration}
-          </span>
-        </div>
-        <div className="flex-shrink-0 flex items-center">
-          <div className="relative">
-            <div
-              className="absolute rounded-full animate-ping"
-              style={{
-                width: "20px",
-                height: "20px",
-                top: "-4px",
-                left: "-4px",
-                outline: "2px solid #E74F3E",
-                pointerEvents: "none",
-                animationDuration: "2s",
-              }}
-            />
-            <div
-              className="relative w-3 h-3 rounded-full shadow-sm"
-              style={{ backgroundColor: "white", outline: "3px solid #E74F3E", outlineOffset: "-1px" }}
-            />
+        {showTimeCol && (
+          <div className="flex-shrink-0 w-24 text-right">
+            {showTime && (
+              <span className="text-base font-semibold text-stone-800 block leading-tight">
+                {time}
+              </span>
+            )}
+            {showDuration && (
+              <span className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
+                <Clock className="w-3 h-3" />
+                {duration}
+              </span>
+            )}
           </div>
-        </div>
+        )}
+        {showTimeCol && (
+          <div className="flex-shrink-0 flex items-center">
+            <div className="relative">
+              <div
+                className="absolute rounded-full animate-ping"
+                style={{
+                  width: "20px",
+                  height: "20px",
+                  top: "-4px",
+                  left: "-4px",
+                  outline: "2px solid #E74F3E",
+                  pointerEvents: "none",
+                  animationDuration: "2s",
+                }}
+              />
+              <div
+                className="relative w-3 h-3 rounded-full shadow-sm"
+                style={{ backgroundColor: "white", outline: "3px solid #E74F3E", outlineOffset: "-1px" }}
+              />
+            </div>
+          </div>
+        )}
         {/* Thin rule extending to the right — ties the row into the timeline */}
         <div className="flex-1 h-px bg-stone-200" />
       </div>
