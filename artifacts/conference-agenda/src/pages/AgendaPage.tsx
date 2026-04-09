@@ -127,10 +127,10 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
           }
           alt={speaker.name}
           style={{
-            width: "4rem",
-            height: "4rem",
-            minWidth: "4rem",
-            maxWidth: "4rem",
+            width: "4.8rem",
+            height: "4.8rem",
+            minWidth: "4.8rem",
+            maxWidth: "4.8rem",
             borderRadius: "9999px",
             objectFit: "cover",
             flexShrink: 0,
@@ -163,8 +163,8 @@ function SpeakerCard({ speaker }: { speaker: Session["speakers"][number] }) {
               src={resolveImgSrc(speaker.companyLogo)}
               alt={speaker.company || "Company logo"}
               style={{
-                maxWidth: "120px",
-                maxHeight: "4rem",
+                maxWidth: "144px",
+                maxHeight: "4.8rem",
                 width: "auto",
                 objectFit: "contain",
               }}
@@ -335,9 +335,9 @@ function SessionItem({
                     }
                     alt={sp.name}
                     style={{
-                      width: "2.5rem",
-                      height: "2.5rem",
-                      minWidth: "2.5rem",
+                      width: "3rem",
+                      height: "3rem",
+                      minWidth: "3rem",
                       borderRadius: "9999px",
                       objectFit: "cover",
                       outline: "2px solid white",
@@ -528,9 +528,9 @@ function TrackCard({ session }: { session: Session }) {
                   }
                   alt={sp.name}
                   style={{
-                    width: "1.5rem",
-                    height: "1.5rem",
-                    minWidth: "1.5rem",
+                    width: "1.8rem",
+                    height: "1.8rem",
+                    minWidth: "1.8rem",
                     borderRadius: "9999px",
                     objectFit: "cover",
                     outline: "2px solid white",
