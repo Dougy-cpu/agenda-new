@@ -293,7 +293,7 @@ function SessionItem({
 
         {/* Timeline dot */}
         {showTimeCol && (
-          <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
+          <div className="flex-shrink-0 flex flex-col items-center pt-2.5">
             <div className="relative">
               {/* Pulse ring — outline instead of border (Squarespace kills border) */}
               {!isBreak && (
@@ -413,7 +413,7 @@ function SessionItem({
         )}
 
         {canExpand && (
-          <div className="flex-shrink-0 pt-1.5">
+          <div className="flex-shrink-0 pt-2.5">
             <div
               className={`p-1 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}
             >
