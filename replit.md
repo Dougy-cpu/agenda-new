@@ -148,7 +148,7 @@ The snippet below is ready to paste into Squarespace — it uses the live produc
     src="https://agenda.hranalyticssummit.com/?embed=1"
     width="100%"
     frameborder="0"
-    style="border:none; display:block; min-height:400px; transition: height 0.35s ease;"
+    style="border:none; display:block; min-height:400px;"
     allowtransparency="true"
   ></iframe>
 </div>
@@ -174,14 +174,12 @@ The snippet below is ready to paste into Squarespace — it uses the live produc
   }
 })();
 
-// heightCalculationMethod: 'lowestElement' allows the iframe to shrink when
-// sessions are collapsed (documentElementScroll only grows).
-// The app dispatches a single 'resize' event 350ms after each toggle so
-// iframeResizer fires once, after the animation, rather than many times during it.
+// Initialize the resizer
 iFrameResize({
   log: false,
   checkOrigin: false,
-  heightCalculationMethod: 'lowestElement'
+  heightCalculationMethod: 'documentElementOffset',
+  tolerance: 0
 }, '#agenda-frame');
 </script>
 ```
