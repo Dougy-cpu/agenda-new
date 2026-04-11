@@ -762,7 +762,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   return (
     <SessionTypesCtx.Provider value={sessionTypes}>
     <div
-      className="min-h-screen"
+      className={isEmbed ? "" : "min-h-screen"}
       style={{
         backgroundColor: "#FCFBFA",
         fontFamily: "'Figtree', sans-serif",
@@ -815,7 +815,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
             </div>
           )}
 
-          <main className={`${isEmbed ? "w-full px-2" : "max-w-6xl mx-auto px-4"} pb-24 pt-2 space-y-4 relative`}>
+          <main className={`${isEmbed ? "w-full px-2 pb-6" : "max-w-6xl mx-auto px-4 pb-24"} pt-2 space-y-4 relative`}>
             {/* Vertical timeline line */}
             <div
               className="absolute top-4 bottom-4 w-px bg-stone-200 -z-10 hidden sm:block"
