@@ -1,3 +1,4 @@
+import { Readable } from "stream";
 import { Router, type IRouter, type Request, type Response } from "express";
 import {
   RequestUploadUrlBody,
@@ -78,8 +79,8 @@ router.get("/storage/public-objects/*filePath", async (req: Request, res: Respon
 /**
  * GET /storage/objects/*
  *
- * Redirects to a short-lived signed GCS URL for the object.
- * This avoids streaming through the server and bypasses STS token auth issues.
+ * Stream a privately-uploaded file from GCS.
+ * The objectPath in the database maps directly to a GCS object via PRIVATE_OBJECT_DIR.
  */
 router.get("/storage/objects/*path", async (req: Request, res: Response) => {
   try {
@@ -87,9 +88,18 @@ router.get("/storage/objects/*path", async (req: Request, res: Response) => {
     const wildcardPath = Array.isArray(raw) ? raw.join("/") : raw;
     const objectPath = `/objects/${wildcardPath}`;
 
-    const signedUrl = await objectStorageService.getObjectEntityDownloadURL(objectPath);
+    const file = await objectStorageService.getObjectEntityFile(objectPath);
+    const response = await objectStorageService.downloadObject(file);
 
-    res.redirect(302, signedUrl);
+    res.status(response.status);
+    response.headers.forEach((value, key) => res.setHeader(key, value));
+
+    if (response.body) {
+      const nodeStream = Readable.fromWeb(response.body as ReadableStream<Uint8Array>);
+      nodeStream.pipe(res);
+    } else {
+      res.end();
+    }
   } catch (error) {
     if (error instanceof ObjectNotFoundError) {
       req.log.warn({ err: error }, "Object not found");
