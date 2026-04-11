@@ -35,8 +35,9 @@ function useResolveImgSrc() {
   return function resolveImgSrc(url: string | null | undefined): string {
     if (!url) return "";
     if (url.startsWith("http://") || url.startsWith("https://")) return url;
-    if (!base) return url;
-    return `${base}${url.startsWith("/") ? "" : "/"}${url}`;
+    const path = url.startsWith("/objects/") ? `/api/storage${url}` : url;
+    if (!base) return path;
+    return `${base}${path.startsWith("/") ? "" : "/"}${path}`;
   };
 }
 
