@@ -1,0 +1,158 @@
+How This App Handles Image Upload, Storage & Display
+Overview of the flow
+Admin clicks "Upload" → browser compresses the image (WebP, 85%, capped at a max pixel width)
+Frontend calls POST /api/storage/uploads/request-url with file metadata (name, size, type)
+Backend generates a signed URL to Google Cloud Storage (managed by Replit Object Storage) and returns it plus a normalised objectPath
+Frontend PUTs the file directly to the signed URL — the file never passes through the Express server
+The objectPath (e.g. /objects/uploads/some-uuid) is saved to the database as the image URL
+When the public page loads, it calls GET /api/storage/objects/* to stream the file back from GCS
+resolveImageUrl() on the frontend prepends the API base URL for relative paths
+Part 1 — Environment Variables (Replit Secrets)
+Set these in Replit's Secrets panel. Replit Object Storage creates them for you when you create a bucket:
+
+DEFAULT_OBJECT_STORAGE_BUCKET_ID   # e.g. replit-objstore-xxxx
+PRIVATE_OBJECT_DIR                 # e.g. /your-bucket-name/private
+PUBLIC_OBJECT_SEARCH_PATHS         # e.g. /your-bucket-name/public
+
+Part 2 — Backend: Object Storage Service
+File: artifacts/api-server/src/lib/objectStorage.ts
+
+This file does everything related to Google Cloud Storage. Copy it in full — the key methods are:
+
+getObjectEntityUploadURL() — generates a signed PUT URL for the upload
+normalizeObjectEntityPath() — converts the GCS URL to a clean relative path like /objects/uploads/uuid
+getObjectEntityFile() — looks up the file by path for serving
+downloadObject() — streams the file to the HTTP response with cache headers
+The GCS authentication uses Replit's sidecar endpoint (no API keys needed):
+
+const REPLIT_SIDECAR_ENDPOINT = "http://127.0.0.1:1106";
+const objectStorageClient = new Storage({
+  credentials: {
+    audience: "replit",
+    subject_token_type: "access_token",
+    token_url: `${REPLIT_SIDECAR_ENDPOINT}/token`,
+    type: "external_account",
+    credential_source: {
+      url: `${REPLIT_SIDECAR_ENDPOINT}/credential`,
+      format: { type: "json", subject_token_field_name: "access_token" },
+    },
+    universe_domain: "googleapis.com",
+  },
+  projectId: "",
+});
+
+npm package required: @google-cloud/storage
+
+Part 3 — Backend: Storage API Routes
+File: artifacts/api-server/src/routes/storage.ts
+
+Three routes — copy them all into your API server and register them under /api:
+
+// 1. Admin calls this to get a signed URL for upload
+POST /api/storage/uploads/request-url
+// Body: { name, size, contentType }
+// Returns: { uploadURL, objectPath, metadata }
+// 2. Serve privately-uploaded files (speaker photos, logos, session images)
+GET /api/storage/objects/*path
+// Streams the file from GCS — no auth currently (add if needed)
+// 3. Serve public static files (favicon, etc)
+GET /api/storage/public-objects/*filePath
+
+Register in your routes index:
+
+import storageRouter from "./storage";
+router.use(storageRouter);
+
+Part 4 — Frontend: Upload Hook
+File: lib/object-storage-web/src/use-upload.ts
+
+This is a React hook that handles the two-step presigned upload. Copy it as a standalone file:
+
+export function useUpload(options = {}) {
+  const basePath = options.basePath ?? "/api/storage";
+  // ...
+  const uploadFile = async (file: File) => {
+    // Step 1: get signed URL from your backend
+    const { uploadURL, objectPath } = await fetch(`${basePath}/uploads/request-url`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: file.name, size: file.size, contentType: file.type }),
+    }).then(r => r.json());
+    // Step 2: PUT file directly to GCS
+    await fetch(uploadURL, {
+      method: "PUT",
+      body: file,
+      headers: { "Content-Type": file.type },
+    });
+    options.onSuccess?.({ uploadURL, objectPath });
+  };
+  return { uploadFile, isUploading, progress, error };
+}
+
+Part 5 — Frontend: Compression Before Upload
+Add this utility function in your admin page file. Call it before uploadFile():
+
+async function compressImage(file: File, maxWidth: number): Promise<File> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      const ratio = Math.min(1, maxWidth / img.width);
+      const w = Math.round(img.width * ratio);
+      const h = Math.round(img.height * ratio);
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) { resolve(file); return; }
+      ctx.drawImage(img, 0, 0, w, h);
+      canvas.toBlob(
+        (blob) => {
+          if (!blob) { resolve(file); return; }
+          resolve(new File([blob], file.name.replace(/\.[^.]+$/, ".webp"), { type: "image/webp" }));
+        },
+        "image/webp", 0.85
+      );
+    };
+    img.onerror = () => { URL.revokeObjectURL(objectUrl); resolve(file); };
+    img.src = objectUrl;
+  });
+}
+// In your uploader handleFile:
+const handleFile = async (file: File) => {
+  if (!file.type.startsWith("image/")) return;
+  setPreview(URL.createObjectURL(file));
+  const compressed = await compressImage(file, 600);  // 600px for photos/logos, 1400px for session images
+  await uploadFile(compressed);
+};
+
+Part 6 — Frontend: How URLs Are Stored and Displayed
+When a file uploads successfully, onSuccess gives you res.objectPath which looks like:
+
+/objects/uploads/some-uuid
+
+Save that directly to your database field (e.g. speaker.photo = "/objects/uploads/some-uuid").
+
+On the public page, you need resolveImageUrl() to prepend the API base if needed (important when the frontend and API are on different origins):
+
+function resolveImageUrl(url: string | undefined | null): string | undefined {
+  if (!url) return undefined;
+  // External URLs and data URLs pass through unchanged
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:")) return url;
+  // Relative paths: prepend the API base URL if one is configured
+  const base = getBaseUrl(); // your API base URL getter, or hardcode the API origin
+  if (base) return base + url;
+  return url; // works if frontend and API share the same origin
+}
+
+Then use it on every <img> tag:
+
+<img src={resolveImageUrl(speaker.photo)} alt={speaker.name} loading="lazy" />
+<img src={resolveImageUrl(speaker.companyLogo)} alt="Logo" loading="lazy" />
+
+Common reasons uploads fail in another app
+Missing env vars — PRIVATE_OBJECT_DIR or the bucket ID not set in Replit Secrets
+Storage routes not registered — the storage router not added to the Express routes
+Wrong URL stored in DB — storing the full GCS signed URL (which expires) instead of the objectPath returned by the backend
+Image not displaying — relative path like /objects/uploads/uuid being used directly in <img src> when the API is on a different port/origin — fix with resolveImageUrl()
+@google-cloud/storage not installed — run npm install @google-cloud/storage in the API server package
