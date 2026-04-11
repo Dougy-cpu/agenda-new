@@ -31,7 +31,7 @@ function useInView(): [React.RefObject<HTMLDivElement | null>, boolean] {
       ([entry]) => {
         if (entry.isIntersecting) { setInView(true); obs.disconnect(); }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
+      { threshold: 0.1, rootMargin: "0px 0px -40px 0px" },
     );
     obs.observe(el);
     return () => obs.disconnect();
@@ -1103,7 +1103,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
     if (!el) { setIndicatorTop(null); return; }
     const elRect = el.getBoundingClientRect();
     setIndicatorTop(elRect.top - mainRect.top + el.offsetHeight + 4);
-  });
+  }, [isToday, nowMinutes, activeDayIndex, groups.length]);
 
   return (
     <SessionTypesCtx.Provider value={sessionTypes}>
