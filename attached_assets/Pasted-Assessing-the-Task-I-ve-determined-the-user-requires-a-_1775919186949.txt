@@ -1,0 +1,85 @@
+Assessing the Task
+
+I've determined the user requires a code fix for an agenda iframe's collapsing space issue.
+
+Clarifying Site Access
+
+I've determined I can supply clear code blocks for both Squarespace (parent) and agenda (child) sites, with a Squarespace fallback.
+
+Delivering Concise Code
+
+I've provided ready-to-use code blocks for both parent (Squarespace) and child sites with an additional brute-force option.
+
+To fix this permanently, you must paste code on both websites. The iframe resizer tool cannot shrink the blank space unless the agenda site (the child) has a "sensor" script installed to talk to Squarespace (the parent).
+
+Here are the exact blocks of code to copy and paste for both sites.
+
+1. Paste this on the Squarespace Site
+This is the code for your page. It sets up the iframe and the receiver. (This is the code you provided, cleaned up and ready to go).
+
+HTML
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.min.js"></script>
+
+<div id="agenda-embed-wrapper" style="width:100%;">
+  <iframe
+    id="agenda-frame"
+    src="https://agenda.hranalyticssummit.com/?embed=1"
+    width="100%"
+    frameborder="0"
+    style="border:none; display:block; min-height:400px;"
+    allowtransparency="true"
+  ></iframe>
+</div>
+
+<script>
+(function() {
+  var el = document.getElementById('agenda-embed-wrapper');
+  if (!el) return;
+  var node = el.parentElement;
+  while (node) {
+    var cls = node.className || '';
+    if (cls.indexOf('content-wrapper') !== -1) {
+      node.style.maxWidth = '100%';
+      node.style.paddingLeft = '0';
+      node.style.paddingRight = '0';
+    }
+    if (cls.indexOf('page-section') !== -1) {
+      node.style.paddingLeft = '0';
+      node.style.paddingRight = '0';
+      break;
+    }
+    node = node.parentElement;
+  }
+})();
+
+// Initialize the resizer
+iFrameResize({
+  log: false,
+  checkOrigin: false,
+  heightCalculationMethod: 'documentElementOffset',
+  tolerance: 0
+}, '#agenda-frame');
+</script>
+2. Paste this on the Agenda Site (agenda.hranalyticssummit.com)
+This is the "sensor" code. Without this, Squarespace will never know when the agenda shrinks.
+
+Add this into the <head> section:
+
+HTML
+<script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.contentWindow.min.js"></script>
+Add this just before the closing </body> tag:
+
+HTML
+<script>
+  // Listens for clicks on the agenda
+  document.addEventListener('click', function() {
+    // Waits 300 milliseconds for the accordion to finish sliding closed
+    setTimeout(function() {
+      if ('parentIFrame' in window) {
+        // Tells Squarespace to recalculate the height
+        window.parentIFrame.size(); 
+      }
+    }, 300); 
+  });
+</script>
+Once the code is live on both domains, the two scripts will link up, and the blank space will automatically disappear when an item is closed.
