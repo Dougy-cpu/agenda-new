@@ -1,4 +1,4 @@
-import { useState, createContext, useContext, useEffect, useRef } from "react";
+import { useState, createContext, useContext, useEffect, useRef, type ReactNode } from "react";
 import { conferenceInfo } from "@/data/config";
 import { useListDays, useListSessionTypes } from "@workspace/api-client-react";
 import {
@@ -909,6 +909,57 @@ function ParallelTrackGroup({
   );
 }
 
+/* ─── Now indicator line ─────────────────────────────────────────────────── */
+function NowLine() {
+  return (
+    <div
+      style={{
+        padding: "2px 20px",
+        display: "flex",
+        alignItems: "center",
+        gap: "20px",
+        position: "relative",
+        zIndex: 2,
+      }}
+    >
+      {/* Same width as the session time column (w-24 = 96px) so the pill aligns with the timeline */}
+      <div style={{ flexShrink: 0, width: "96px" }} />
+      {/* "Now" pill */}
+      <span
+        style={{
+          flexShrink: 0,
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "4px",
+          fontSize: "10px",
+          fontWeight: 700,
+          color: "white",
+          backgroundColor: BRAND_RED,
+          borderRadius: "9999px",
+          padding: "3px 10px",
+          letterSpacing: "0.08em",
+          textTransform: "uppercase",
+          whiteSpace: "nowrap",
+          boxShadow: "0 1px 6px rgba(231,79,62,0.35)",
+        }}
+      >
+        <span style={{ fontSize: "7px", display: "inline-block" }}>●</span>
+        Now
+      </span>
+      {/* Red gradient line extending to the right */}
+      <div
+        style={{
+          flex: 1,
+          height: "1.5px",
+          background: `linear-gradient(90deg, ${BRAND_RED} 0%, transparent 100%)`,
+          borderRadius: "2px",
+          opacity: 0.55,
+        }}
+      />
+    </div>
+  );
+}
+
 /* ─── Group sessions by timeslot ─────────────────────────────────────────── */
 function groupByTime(
   sessions: Session[],
@@ -1063,33 +1114,47 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
               style={{ left: "124px" }}
             />
 
-            {groups.map((group, idx) => {
-              const animDelay = Math.min(idx * 40, 200);
-              if (group.sessions.length > 1) {
-                return (
-                  <ParallelTrackGroup
-                    key={group.time}
-                    time={group.time}
-                    duration={group.duration}
-                    sessions={group.sessions}
-                    animDelay={animDelay}
-                    nowMinutes={isToday ? nowMinutes : -1}
-                  />
-                );
+            {(() => {
+              const nodes: ReactNode[] = [];
+              let nowLineInserted = false;
+              groups.forEach((group, idx) => {
+                const animDelay = Math.min(idx * 40, 200);
+                const groupStart = parseTimeToMinutes(group.time);
+                if (isToday && !nowLineInserted && groupStart > nowMinutes) {
+                  nodes.push(<NowLine key="now-indicator" />);
+                  nowLineInserted = true;
+                }
+                if (group.sessions.length > 1) {
+                  nodes.push(
+                    <ParallelTrackGroup
+                      key={group.time}
+                      time={group.time}
+                      duration={group.duration}
+                      sessions={group.sessions}
+                      animDelay={animDelay}
+                      nowMinutes={isToday ? nowMinutes : -1}
+                    />
+                  );
+                } else {
+                  const session = group.sessions[0];
+                  const sessionStart = parseTimeToMinutes(session.time);
+                  const sessionDur = parseDurationToMinutes(session.duration);
+                  const isLive = isToday && nowMinutes >= sessionStart && nowMinutes < sessionStart + sessionDur;
+                  nodes.push(
+                    <SessionItem
+                      key={session.id}
+                      session={session}
+                      isLive={isLive}
+                      animDelay={animDelay}
+                    />
+                  );
+                }
+              });
+              if (isToday && !nowLineInserted && groups.length > 0) {
+                nodes.push(<NowLine key="now-indicator" />);
               }
-              const session = group.sessions[0];
-              const sessionStart = parseTimeToMinutes(session.time);
-              const sessionDur = parseDurationToMinutes(session.duration);
-              const isLive = isToday && nowMinutes >= sessionStart && nowMinutes < sessionStart + sessionDur;
-              return (
-                <SessionItem
-                  key={session.id}
-                  session={session}
-                  isLive={isLive}
-                  animDelay={animDelay}
-                />
-              );
-            })}
+              return nodes;
+            })()}
           </main>
         </>
       )}
