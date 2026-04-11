@@ -17,12 +17,15 @@
     <script type="module" src="/src/main.tsx"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/iframe-resizer/4.3.9/iframeResizer.contentWindow.min.js"></script>
     <script>
+      if (window.location.search.indexOf('embed=1') !== -1) {
+        document.documentElement.style.overflow = 'hidden';
+      }
       document.addEventListener('click', function() {
         setTimeout(function() {
           if ('parentIFrame' in window) {
             window.parentIFrame.size();
           }
-        }, 300);
+        }, 350);
       });
     </script>
   </body>
