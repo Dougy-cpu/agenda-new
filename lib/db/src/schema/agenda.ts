@@ -1,6 +1,10 @@
-import { pgTable, serial, text, integer, jsonb, boolean, varchar } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, integer, jsonb, boolean, varchar, customType } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
+
+const bytea = customType<{ data: Buffer }>({
+  dataType() { return "bytea"; },
+});
 
 export const daysTable = pgTable("days", {
   id: serial("id").primaryKey(),
@@ -58,6 +62,13 @@ export const sessionTypesTable = pgTable("session_types", {
   iconEmoji: text("icon_emoji").notNull().default(""),
   iconImage: text("icon_image").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const uploadsTable = pgTable("uploads", {
+  id: varchar("id", { length: 36 }).primaryKey(),
+  data: bytea("data").notNull(),
+  mimeType: text("mime_type").notNull().default("image/webp"),
+  createdAt: text("created_at").notNull().default(""),
 });
 
 export const insertDaySchema = createInsertSchema(daysTable).omit({ id: true });

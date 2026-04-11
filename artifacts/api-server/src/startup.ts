@@ -43,6 +43,13 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       bio text NOT NULL DEFAULT '',
       sort_order integer NOT NULL DEFAULT 0
     );
+
+    CREATE TABLE IF NOT EXISTS uploads (
+      id varchar(36) PRIMARY KEY,
+      data bytea NOT NULL,
+      mime_type text NOT NULL DEFAULT 'image/webp',
+      created_at text NOT NULL DEFAULT ''
+    );
   `);
 
   // Idempotent column migrations

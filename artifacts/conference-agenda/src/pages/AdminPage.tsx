@@ -1,6 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
 import { Link } from "wouter";
-import { useUpload } from "@workspace/object-storage-web";
 import { conferenceInfo } from "@/data/config";
 import { 
   useListDays, 
@@ -37,6 +36,15 @@ import {
   verticalListSortingStrategy, useSortable 
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+
+// --- Direct image upload (no GCS — stores in DB) ---
+async function uploadImageFile(file: File): Promise<{ path: string } | null> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch("/api/uploads", { method: "POST", body: formData });
+  if (!res.ok) return null;
+  return res.json();
+}
 
 // --- Image compression utility ---
 async function compressImage(file: File, maxWidth: number, quality = 0.85): Promise<File> {
@@ -75,19 +83,16 @@ function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; na
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { uploadFile, isUploading, progress } = useUpload({
-    onSuccess: (res) => {
-      const url = `/api/storage${res.objectPath}`;
-      setLogoUrl(url);
-      setPreview(url);
-    },
-  });
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
     const compressed = await compressImage(file, 600);
     setPreview(URL.createObjectURL(compressed));
-    await uploadFile(compressed);
+    setIsUploading(true);
+    const result = await uploadImageFile(compressed);
+    setIsUploading(false);
+    if (result?.path) { setLogoUrl(result.path); setPreview(result.path); }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -131,7 +136,7 @@ function CompanyLogoUploader({ defaultValue, name }: { defaultValue?: string; na
             disabled={isUploading}
             className="w-full px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
           >
-            {isUploading ? `Uploading… ${progress}%` : preview ? "Change logo" : "Upload logo"}
+            {isUploading ? "Uploading…" : preview ? "Change logo" : "Upload logo"}
           </button>
           <input
             type="text"
@@ -156,19 +161,16 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { uploadFile, isUploading, progress } = useUpload({
-    onSuccess: (res) => {
-      const url = `/api/storage${res.objectPath}`;
-      setPhotoUrl(url);
-      setPreview(url);
-    },
-  });
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
     const compressed = await compressImage(file, 800);
     setPreview(URL.createObjectURL(compressed));
-    await uploadFile(compressed);
+    setIsUploading(true);
+    const result = await uploadImageFile(compressed);
+    setIsUploading(false);
+    if (result?.path) { setPhotoUrl(result.path); setPreview(result.path); }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -212,7 +214,7 @@ function SpeakerPhotoUploader({ defaultValue, name }: { defaultValue?: string; n
             disabled={isUploading}
             className="w-full px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
           >
-            {isUploading ? `Uploading… ${progress}%` : preview ? "Change photo" : "Upload photo"}
+            {isUploading ? "Uploading…" : preview ? "Change photo" : "Upload photo"}
           </button>
           <input
             type="text"
@@ -253,19 +255,16 @@ function SessionImageUploader({
   useEffect(() => { onFocalChangeRef.current = onFocalChange; });
   useEffect(() => { setPreview(value); }, [value]);
 
-  const { uploadFile, isUploading, progress } = useUpload({
-    onSuccess: (res) => {
-      const url = `/api/storage${res.objectPath}`;
-      onChange(url);
-      setPreview(url);
-    },
-  });
+  const [isUploading, setIsUploading] = useState(false);
 
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
     const compressed = await compressImage(file, 1200);
     setPreview(URL.createObjectURL(compressed));
-    await uploadFile(compressed);
+    setIsUploading(true);
+    const result = await uploadImageFile(compressed);
+    setIsUploading(false);
+    if (result?.path) { onChange(result.path); setPreview(result.path); }
   };
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -396,7 +395,7 @@ function SessionImageUploader({
           disabled={isUploading}
           className="flex-1 px-3 py-2 text-sm font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors disabled:opacity-50"
         >
-          {isUploading ? `Uploading… ${progress}%` : preview ? "Replace image" : "Upload image"}
+          {isUploading ? "Uploading…" : preview ? "Replace image" : "Upload image"}
         </button>
         <input
           type="text"
@@ -414,13 +413,14 @@ function SessionImageUploader({
 // --- Tag Icon Uploader (compact) ---
 function TagIconUploader({ value, onChange }: { value: string; onChange: (url: string) => void }) {
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { uploadFile, isUploading } = useUpload({
-    onSuccess: (res) => { onChange(`/api/storage${res.objectPath}`); },
-  });
+  const [isUploading, setIsUploading] = useState(false);
   const handleFile = async (file: File) => {
     if (!file.type.startsWith("image/")) return;
     const compressed = await compressImage(file, 200);
-    await uploadFile(compressed);
+    setIsUploading(true);
+    const result = await uploadImageFile(compressed);
+    setIsUploading(false);
+    if (result?.path) onChange(result.path);
   };
   return (
     <div className="flex items-center gap-2">
@@ -868,7 +868,7 @@ export default function AdminPage() {
   const [isAddingType, setIsAddingType] = useState(false);
   const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" });
   const [iconImagePreviewUrl, setIconImagePreviewUrl] = useState("");
-  const { uploadFile } = useUpload();
+  const [isIconUploading, setIsIconUploading] = useState(false);
 
   const invalidateSessionTypes = () => queryClient.invalidateQueries({ queryKey: ['/api/session-types'] });
   const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" }); setIconImagePreviewUrl(""); } }});
@@ -1053,9 +1053,11 @@ export default function AdminPage() {
                               if (file) {
                                 const compressed = await compressImage(file, 200);
                                 setIconImagePreviewUrl(URL.createObjectURL(compressed));
-                                const result = await uploadFile(compressed);
-                                if (result?.objectPath) {
-                                  setTypeDraft(d => ({ ...d, iconImage: result.objectPath }));
+                                setIsIconUploading(true);
+                                const result = await uploadImageFile(compressed);
+                                setIsIconUploading(false);
+                                if (result?.path) {
+                                  setTypeDraft(d => ({ ...d, iconImage: result.path }));
                                 }
                               }
                             }}
@@ -1176,9 +1178,11 @@ export default function AdminPage() {
                                     const file = e.currentTarget.files?.[0];
                                     if (file) {
                                       setIconImagePreviewUrl(URL.createObjectURL(file));
-                                      const result = await uploadFile(file);
-                                      if (result?.objectPath) {
-                                        setTypeDraft(d => ({ ...d, iconImage: result.objectPath }));
+                                      setIsIconUploading(true);
+                                      const result = await uploadImageFile(file);
+                                      setIsIconUploading(false);
+                                      if (result?.path) {
+                                        setTypeDraft(d => ({ ...d, iconImage: result.path }));
                                       }
                                     }
                                   }}
