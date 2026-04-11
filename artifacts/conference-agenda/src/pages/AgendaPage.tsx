@@ -1,4 +1,4 @@
-import { useState, createContext, useContext } from "react";
+import { useState, createContext, useContext, useEffect, useRef } from "react";
 import { conferenceInfo } from "@/data/config";
 import { useListDays, useListSessionTypes } from "@workspace/api-client-react";
 import {
@@ -17,6 +17,90 @@ import type {
 // Brand colours
 const BRAND_RED = "#E74F3E";
 const BRAND_YELLOW = "#F7E25E";
+
+/* ─── Utility hooks & helpers ─────────────────────────────────────────────── */
+
+function useInView(): [React.RefObject<HTMLDivElement | null>, boolean] {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") { setInView(true); return; }
+    const obs = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) { setInView(true); obs.disconnect(); }
+      },
+      { threshold: 0.08, rootMargin: "0px 0px -30px 0px" },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+  return [ref, inView];
+}
+
+function useNowMinutes(): number {
+  const [now, setNow] = useState(() => {
+    const d = new Date();
+    return d.getHours() * 60 + d.getMinutes();
+  });
+  useEffect(() => {
+    const id = setInterval(() => {
+      const d = new Date();
+      setNow(d.getHours() * 60 + d.getMinutes());
+    }, 60_000);
+    return () => clearInterval(id);
+  }, []);
+  return now;
+}
+
+function useScrollProgress(): number {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    const update = () => {
+      const scrollTop = window.scrollY || document.documentElement.scrollTop;
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      setProgress(docHeight > 0 ? Math.min(scrollTop / docHeight, 1) : 0);
+    };
+    window.addEventListener("scroll", update, { passive: true });
+    update();
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return progress;
+}
+
+function parseTimeToMinutes(time: string): number {
+  const [h, m] = (time ?? "").split(":").map(Number);
+  return (isNaN(h) ? 0 : h) * 60 + (isNaN(m) ? 0 : m);
+}
+
+function parseDurationToMinutes(duration: string): number {
+  const n = parseInt(duration ?? "0", 10);
+  return isNaN(n) ? 0 : n;
+}
+
+function injectAgendaStyles() {
+  if (typeof document === "undefined") return;
+  if (document.getElementById("agenda-micro-styles")) return;
+  const style = document.createElement("style");
+  style.id = "agenda-micro-styles";
+  style.textContent = `
+    @keyframes agenda-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .agenda-card {
+      transition: box-shadow 0.22s ease, transform 0.22s ease !important;
+    }
+    @media (hover: hover) {
+      .agenda-card:hover {
+        box-shadow: 0 8px 28px rgba(0,0,0,0.10), 0 2px 8px rgba(0,0,0,0.05) !important;
+        transform: translateY(-2px) !important;
+      }
+    }
+  `;
+  document.head.appendChild(style);
+}
 
 function getTagStyle(tag: string, tagStyles?: TagStyle[]) {
   return tagStyles?.find((s) => s.tag === tag);
@@ -213,13 +297,24 @@ function SpeakerCard({ speaker, compact = false }: { speaker: Session["speakers"
 function SessionItem({
   session,
   hideTime = false,
+  isLive = false,
+  animDelay = 0,
 }: {
   session: Session;
   hideTime?: boolean;
+  isLive?: boolean;
+  animDelay?: number;
 }) {
   const [open, setOpen] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
   const resolveImgSrc = useResolveImgSrc();
+  const sessionTypes = useContext(SessionTypesCtx);
+  const [cardRef, inView] = useInView();
+
   const isBreak = session.type === "break";
+  const isKeynote = !isBreak && (session.type === "keynote" ||
+    sessionTypes.find((t) => t.id === session.type)?.label?.toLowerCase() === "keynote");
+
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
   const handleToggle = () => {
@@ -237,222 +332,314 @@ function SessionItem({
   const textColor = session.textColor || "";
   const showTimeCol = !hideTime && (showTime || showDuration);
 
-  const cardOutlineColor = boxColor || (isBreak ? "#f5f5f4" : "#e7e5e4");
+  const hasCustomStyle = !!(boxColor || cardBg);
+
+  const cardOutlineColor = isLive
+    ? "rgba(231,79,62,0.35)"
+    : boxColor || (isBreak ? "#f5f5f4" : "#e7e5e4");
+
+  const keynoteLeftBorder = isKeynote && !hasCustomStyle
+    ? { borderLeft: `4px solid ${BRAND_RED}`, borderRadius: "0 6px 6px 0" }
+    : {};
+
+  const liveLeftBorder = isLive && !isKeynote && !hasCustomStyle
+    ? { borderLeft: `3px solid ${BRAND_RED}` }
+    : {};
+
+  const cardBackground = isKeynote && !hasCustomStyle
+    ? { background: "linear-gradient(135deg, #fff9f8 0%, #ffffff 60%)" }
+    : isLive && !hasCustomStyle
+    ? { backgroundColor: "rgba(231,79,62,0.03)" }
+    : {};
 
   return (
     <div
-      className={`rounded transition-all duration-300 ${
-        isBreak
-          ? `${cardBg ? "" : "bg-stone-50/80"}`
-          : `${cardBg ? "" : "bg-white"} shadow-sm agenda-card`
-      } ${open ? "shadow-md" : ""}`}
+      ref={cardRef}
       style={{
-        outline: `1px solid ${cardOutlineColor}`,
-        ...(cardBg ? { backgroundColor: cardBg } : undefined),
-        ...(open ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.05)" } : undefined),
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translateY(0)" : "translateY(18px)",
+        transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
       }}
     >
-      {/* Session image — banner mode: full-width strip above content */}
-      {session.sessionImage && session.sessionImageSize === "banner" && (
-        <div className={`w-full overflow-hidden rounded-t ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
-          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
-        </div>
-      )}
-      {/* Session image — strip mode: fixed-height full-width strip */}
-      {session.sessionImage && session.sessionImageSize === "strip" && (
-        <div className="w-full overflow-hidden" style={{ height: "120px" }}>
-          <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
-        </div>
-      )}
-      <button
-        onClick={handleToggle}
-        className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
-        aria-expanded={open}
+      <div
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        className={`rounded transition-all duration-300 ${
+          isBreak
+            ? `${cardBg ? "" : "bg-stone-50/80"}`
+            : `${cardBg ? "" : "bg-white"} shadow-sm agenda-card`
+        } ${open ? "shadow-md" : ""}`}
+        style={{
+          outline: `1px solid ${cardOutlineColor}`,
+          position: "relative",
+          overflow: "hidden",
+          ...(cardBg ? { backgroundColor: cardBg } : undefined),
+          ...(open ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.05)" } : undefined),
+          ...keynoteLeftBorder,
+          ...liveLeftBorder,
+          ...cardBackground,
+        }}
       >
-        {/* Time column */}
-        {showTimeCol && (
-          <div className="flex-shrink-0 w-24 text-right pt-0.5">
-            {showTime && (
-              <span
-                className="text-base font-semibold text-stone-800 block leading-tight"
-                style={textColor ? { color: textColor } : undefined}
-              >
-                {session.time}
-              </span>
-            )}
-            {showDuration && (
-              <span
-                className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1"
-                style={textColor ? { color: textColor } : undefined}
-              >
-                <Clock className="w-3 h-3" />
-                {session.duration}
-              </span>
-            )}
-          </div>
+        {/* Keynote watermark */}
+        {isKeynote && !hasCustomStyle && (
+          <span
+            style={{
+              position: "absolute",
+              right: "1rem",
+              top: "0.875rem",
+              fontSize: "10px",
+              letterSpacing: "0.14em",
+              fontWeight: 700,
+              color: "rgba(231,79,62,0.18)",
+              textTransform: "uppercase",
+              pointerEvents: "none",
+              userSelect: "none",
+            }}
+          >
+            Keynote
+          </span>
         )}
 
-        {/* Timeline dot */}
-        {showTimeCol && (
-          <div className="flex-shrink-0 flex flex-col items-center pt-2.5">
-            <div className="relative">
-              {/* Pulse ring — outline instead of border (Squarespace kills border) */}
-              <div
-                className="absolute rounded-full animate-ping"
-                style={{
-                  width: "20px",
-                  height: "20px",
-                  top: "-4px",
-                  left: "-4px",
-                  outline: `2px solid ${dotColor || (isBreak ? "#d6d3d1" : "#E74F3E")}`,
-                  pointerEvents: "none",
-                  animationDuration: "2s",
-                }}
-              />
-              <div
-                className="relative w-3 h-3 rounded-full shadow-sm"
-                style={
-                  dotColor
-                    ? { backgroundColor: "white", outline: `3px solid ${dotColor}`, outlineOffset: "-1px" }
-                    : isBreak
-                    ? { backgroundColor: "#fafaf9", outline: "3px solid #d6d3d1", outlineOffset: "-1px" }
-                    : { backgroundColor: "white", outline: "3px solid #E74F3E", outlineOffset: "-1px" }
-                }
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-wrap items-center gap-2 mb-2">
-            <SessionTypeLabel type={session.type} showType={showType} />
-            {session.tags?.map((tag) => {
-              const ts = getTagStyle(tag, session.tagStyles);
-              const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
-              return (
-                <span
-                  key={tag}
-                  className="text-sm px-2.5 py-0.5 rounded font-medium inline-flex items-center gap-1.5"
-                  style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
-                    backgroundColor: ts.bgColor || "#f5f5f4",
-                    color: ts.textColor || "#57534e",
-                    outline: `1px solid ${tagBc}`,
-                  } : { backgroundColor: "#f5f5f4", color: "#57534e", outline: "1px solid #d6d3d1" }}
-                >
-                  {ts?.image && <img src={resolveImgSrc(ts.image)} alt="" style={{ width: "0.875rem", height: "0.875rem", objectFit: "contain", borderRadius: "0.125rem", flexShrink: 0 }} />}
-                  {tag}
-                </span>
-              );
-            })}
-          </div>
-          <h3
-            className="font-bold text-stone-900 text-[20px]"
-            style={titleColor ? { color: titleColor } : undefined}
+        {/* Live Now badge */}
+        {isLive && (
+          <span
+            style={{
+              position: "absolute",
+              right: "2.75rem",
+              top: "0.875rem",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "0.3rem",
+              fontSize: "11px",
+              fontWeight: 700,
+              color: BRAND_RED,
+              letterSpacing: "0.04em",
+              textTransform: "uppercase",
+              pointerEvents: "none",
+            }}
           >
-            {session.title}
-          </h3>
-          {session.room && (
-            <div
-              className="flex items-center gap-1.5 mt-1.5 text-base font-medium text-stone-500"
-              style={textColor ? { color: textColor } : undefined}
-            >
-              <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={textColor ? { color: textColor } : { color: "#a8a29e" }} />
-              {session.room}
-            </div>
-          )}
-          {hasSpeakers && !open && (
-            <div className="flex items-center gap-2 mt-3">
-              <div className="flex -space-x-2">
-                {session.speakers.slice(0, 4).map((sp) => (
-                  <img
-                    key={sp.id}
-                    src={
-                      resolveImgSrc(sp.photo) ||
-                      `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
-                    }
-                    alt={sp.name}
-                    style={{
-                      width: "3rem",
-                      height: "3rem",
-                      minWidth: "3rem",
-                      borderRadius: "9999px",
-                      objectFit: "cover",
-                      outline: "2px solid white",
-                      outlineOffset: "-1px",
-                      backgroundColor: "#f5f5f4",
-                    }}
-                  />
-                ))}
-              </div>
-              <span
-                className="font-medium text-stone-500 text-[18px]"
-                style={textColor ? { color: textColor } : undefined}
-              >
-                {session.speakers.map((s) => s.name).join(", ")}
-              </span>
-            </div>
-          )}
-        </div>
-
-        {/* Thumbnail (non-banner, non-strip sizes) */}
-        {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
-          <div
-            className={`flex-shrink-0 overflow-hidden rounded-md ${
-              session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-            } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : session.sessionImageSize === "extraLarge" ? "w-[300px]" : "w-[300px]"}`}
-            style={{ outline: "1px solid #f5f5f4" }}
-          >
-            <img
-              src={resolveImgSrc(session.sessionImage)}
-              alt=""
-              style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }}
+            <span
+              style={{
+                display: "inline-block",
+                width: "6px",
+                height: "6px",
+                borderRadius: "50%",
+                backgroundColor: BRAND_RED,
+                animation: "agenda-pulse 1.5s infinite",
+              }}
             />
-          </div>
+            Live
+          </span>
         )}
 
-        {canExpand && (
-          <div className="flex-shrink-0 pt-2.5">
-            <div
-              className={`p-1 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}
-            >
-              <ChevronDown
-                className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
-              />
-            </div>
+        {/* Session image — banner mode: full-width strip above content */}
+        {session.sessionImage && session.sessionImageSize === "banner" && (
+          <div className={`w-full overflow-hidden rounded-t ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
+            <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
           </div>
         )}
-      </button>
-      {open && canExpand && (
-        <div
-          className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
+        {/* Session image — strip mode: fixed-height full-width strip */}
+        {session.sessionImage && session.sessionImageSize === "strip" && (
+          <div className="w-full overflow-hidden" style={{ height: "120px" }}>
+            <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
+          </div>
+        )}
+        <button
+          onClick={handleToggle}
+          className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
+          aria-expanded={open}
         >
-          {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
-          <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.5rem" }} />
-          {session.description && (
-            <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[17px]" />
+          {/* Time column */}
+          {showTimeCol && (
+            <div className="flex-shrink-0 w-24 text-right pt-0.5">
+              {showTime && (
+                <span
+                  className="text-base font-semibold text-stone-800 block leading-tight"
+                  style={textColor ? { color: textColor } : undefined}
+                >
+                  {session.time}
+                </span>
+              )}
+              {showDuration && (
+                <span
+                  className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1"
+                  style={textColor ? { color: textColor } : undefined}
+                >
+                  <Clock className="w-3 h-3" />
+                  {session.duration}
+                </span>
+              )}
+            </div>
           )}
-          {hasSpeakers && (
-            <div className="pt-1">
-              <p className="text-sm font-bold text-stone-400 uppercase tracking-widest mb-3">
-                {session.speakers.length === 1 ? "Speaker" : "Speakers"}
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {session.speakers.map((speaker) => (
-                  <SpeakerCard key={speaker.id} speaker={speaker} />
-                ))}
+
+          {/* Timeline dot */}
+          {showTimeCol && (
+            <div className="flex-shrink-0 flex flex-col items-center pt-2.5">
+              <div className="relative">
+                {/* Pulse ring — outline instead of border (Squarespace kills border) */}
+                <div
+                  className="absolute rounded-full animate-ping"
+                  style={{
+                    width: isLive ? "26px" : "20px",
+                    height: isLive ? "26px" : "20px",
+                    top: isLive ? "-7px" : "-4px",
+                    left: isLive ? "-7px" : "-4px",
+                    outline: `2px solid ${dotColor || (isBreak ? "#d6d3d1" : BRAND_RED)}`,
+                    opacity: isLive ? 0.6 : 0.4,
+                    pointerEvents: "none",
+                    animationDuration: isLive ? "1.2s" : "2s",
+                  }}
+                />
+                <div
+                  className="relative w-3 h-3 rounded-full shadow-sm"
+                  style={
+                    dotColor
+                      ? { backgroundColor: "white", outline: `3px solid ${dotColor}`, outlineOffset: "-1px" }
+                      : isBreak
+                      ? { backgroundColor: "#fafaf9", outline: "3px solid #d6d3d1", outlineOffset: "-1px" }
+                      : { backgroundColor: "white", outline: `3px solid ${BRAND_RED}`, outlineOffset: "-1px" }
+                  }
+                />
               </div>
             </div>
           )}
-        </div>
-      )}
+
+          {/* Content */}
+          <div className="flex-1 min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
+              <SessionTypeLabel type={session.type} showType={showType} />
+              {session.tags?.map((tag) => {
+                const ts = getTagStyle(tag, session.tagStyles);
+                const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
+                return (
+                  <span
+                    key={tag}
+                    className="text-sm px-2.5 py-0.5 rounded font-medium inline-flex items-center gap-1.5"
+                    style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
+                      backgroundColor: ts.bgColor || "#f5f5f4",
+                      color: ts.textColor || "#57534e",
+                      outline: `1px solid ${tagBc}`,
+                    } : { backgroundColor: "#f5f5f4", color: "#57534e", outline: "1px solid #d6d3d1" }}
+                  >
+                    {ts?.image && <img src={resolveImgSrc(ts.image)} alt="" style={{ width: "0.875rem", height: "0.875rem", objectFit: "contain", borderRadius: "0.125rem", flexShrink: 0 }} />}
+                    {tag}
+                  </span>
+                );
+              })}
+            </div>
+            <h3
+              className="font-bold text-stone-900"
+              style={{
+                fontSize: isKeynote && !hasCustomStyle ? "22px" : "20px",
+                fontWeight: isKeynote && !hasCustomStyle ? 800 : 700,
+                ...(titleColor ? { color: titleColor } : undefined),
+              }}
+            >
+              {session.title}
+            </h3>
+            {session.room && (
+              <div
+                className="flex items-center gap-1.5 mt-1.5 text-base font-medium text-stone-500"
+                style={textColor ? { color: textColor } : undefined}
+              >
+                <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={textColor ? { color: textColor } : { color: "#a8a29e" }} />
+                {session.room}
+              </div>
+            )}
+            {hasSpeakers && !open && (
+              <div className="flex items-center gap-2 mt-3">
+                <div className="flex -space-x-2">
+                  {session.speakers.slice(0, 4).map((sp) => (
+                    <img
+                      key={sp.id}
+                      src={
+                        resolveImgSrc(sp.photo) ||
+                        `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
+                      }
+                      alt={sp.name}
+                      style={{
+                        width: "3rem",
+                        height: "3rem",
+                        minWidth: "3rem",
+                        borderRadius: "9999px",
+                        objectFit: "cover",
+                        outline: "2px solid white",
+                        outlineOffset: "-1px",
+                        backgroundColor: "#f5f5f4",
+                      }}
+                    />
+                  ))}
+                </div>
+                <span
+                  className="font-medium text-stone-500 text-[18px]"
+                  style={textColor ? { color: textColor } : undefined}
+                >
+                  {session.speakers.map((s) => s.name).join(", ")}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Thumbnail (non-banner, non-strip sizes) */}
+          {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
+            <div
+              className={`flex-shrink-0 overflow-hidden rounded-md ${
+                session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+              } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : session.sessionImageSize === "extraLarge" ? "w-[300px]" : "w-[300px]"}`}
+              style={{ outline: "1px solid #f5f5f4" }}
+            >
+              <img
+                src={resolveImgSrc(session.sessionImage)}
+                alt=""
+                style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }}
+              />
+            </div>
+          )}
+
+          {canExpand && (
+            <div className="flex-shrink-0 pt-2.5">
+              <div
+                className={`p-1 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : isHovered ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "bg-stone-50 text-stone-400 hover:bg-stone-100"}`}
+              >
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                />
+              </div>
+            </div>
+          )}
+        </button>
+        {open && canExpand && (
+          <div
+            className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
+          >
+            {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
+            <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.5rem" }} />
+            {session.description && (
+              <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[17px]" />
+            )}
+            {hasSpeakers && (
+              <div className="pt-1">
+                <p className="text-sm font-bold text-stone-400 uppercase tracking-widest mb-3">
+                  {session.speakers.length === 1 ? "Speaker" : "Speakers"}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {session.speakers.map((speaker) => (
+                    <SpeakerCard key={speaker.id} speaker={speaker} />
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 /* ─── Parallel track card (compact, inside a 3-col grid) ────────────────── */
-function TrackCard({ session }: { session: Session }) {
+function TrackCard({ session, isLive = false }: { session: Session; isLive?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
   const resolveImgSrc = useResolveImgSrc();
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
@@ -470,11 +657,14 @@ function TrackCard({ session }: { session: Session }) {
 
   return (
     <div
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
       className={`rounded ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 agenda-card overflow-hidden`}
       style={{
-        outline: "1px solid #e7e5e4",
+        outline: isLive ? "1px solid rgba(231,79,62,0.35)" : "1px solid #e7e5e4",
         ...(cardBg ? { backgroundColor: cardBg } : undefined),
         ...(open ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.05)" } : undefined),
+        ...(isLive && !cardBg ? { backgroundColor: "rgba(231,79,62,0.025)" } : undefined),
       }}
     >
       {/* Track header strip */}
@@ -486,6 +676,11 @@ function TrackCard({ session }: { session: Session }) {
         <span className="text-sm font-bold text-white tracking-wide uppercase truncate" title={session.room}>
           {session.room}
         </span>
+        {isLive && (
+          <span style={{ marginLeft: "auto", fontSize: "10px", fontWeight: 700, color: "rgba(255,255,255,0.85)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+            ● Live
+          </span>
+        )}
       </div>
       {/* Session image — banner mode */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
@@ -545,7 +740,7 @@ function TrackCard({ session }: { session: Session }) {
           )}
           {canExpand && (
             <div
-              className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "text-stone-300 hover:text-stone-500"}`}
+              className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : isHovered ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "text-stone-300 hover:text-stone-500"}`}
             >
               <ChevronDown
                 className={`w-4 h-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
@@ -624,17 +819,34 @@ function ParallelTrackGroup({
   time,
   duration,
   sessions,
+  animDelay = 0,
+  nowMinutes = -1,
 }: {
   time: string;
   duration: string;
   sessions: Session[];
+  animDelay?: number;
+  nowMinutes?: number;
 }) {
   const showTime = sessions[0]?.showTime ?? true;
   const showDuration = sessions[0]?.showDuration ?? true;
   const showTimeCol = showTime || showDuration;
+  const [rowRef, inView] = useInView();
+
+  const groupStart = parseTimeToMinutes(time);
+  const groupDur = parseDurationToMinutes(duration);
+  const isGroupLive = nowMinutes >= 0 && nowMinutes >= groupStart && nowMinutes < groupStart + groupDur;
 
   return (
-    <div className="space-y-2.5">
+    <div
+      ref={rowRef}
+      className="space-y-2.5"
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translateY(0)" : "translateY(18px)",
+        transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
+      }}
+    >
       {/* Time + dot header row — same visual language as single sessions */}
       <div className="flex items-center gap-5">
         {showTimeCol && (
@@ -658,18 +870,19 @@ function ParallelTrackGroup({
               <div
                 className="absolute rounded-full animate-ping"
                 style={{
-                  width: "20px",
-                  height: "20px",
-                  top: "-4px",
-                  left: "-4px",
-                  outline: "2px solid #E74F3E",
+                  width: isGroupLive ? "26px" : "20px",
+                  height: isGroupLive ? "26px" : "20px",
+                  top: isGroupLive ? "-7px" : "-4px",
+                  left: isGroupLive ? "-7px" : "-4px",
+                  outline: `2px solid ${BRAND_RED}`,
+                  opacity: isGroupLive ? 0.6 : 0.4,
                   pointerEvents: "none",
-                  animationDuration: "2s",
+                  animationDuration: isGroupLive ? "1.2s" : "2s",
                 }}
               />
               <div
                 className="relative w-3 h-3 rounded-full shadow-sm"
-                style={{ backgroundColor: "white", outline: "3px solid #E74F3E", outlineOffset: "-1px" }}
+                style={{ backgroundColor: "white", outline: `3px solid ${BRAND_RED}`, outlineOffset: "-1px" }}
               />
             </div>
           </div>
@@ -685,9 +898,12 @@ function ParallelTrackGroup({
           gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))`,
         }}
       >
-        {sessions.map((session) => (
-          <TrackCard key={session.id} session={session} />
-        ))}
+        {sessions.map((session) => {
+          const sStart = parseTimeToMinutes(session.time);
+          const sDur = parseDurationToMinutes(session.duration);
+          const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
+          return <TrackCard key={session.id} session={session} isLive={sLive} />;
+        })}
       </div>
     </div>
   );
@@ -737,6 +953,12 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const { data: days, isLoading, error } = useListDays();
   const { data: sessionTypes = [] } = useListSessionTypes();
+  const nowMinutes = useNowMinutes();
+  const scrollProgress = useScrollProgress();
+
+  useEffect(() => {
+    injectAgendaStyles();
+  }, []);
 
   const sortedDays =
     days
@@ -760,6 +982,9 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   const isEmbed = isEmbedProp ?? new URLSearchParams(window.location.search).get("embed") === "1";
   const isProdDomain = window.location.hostname.endsWith(".replit.app");
 
+  const todayStr = new Date().toISOString().slice(0, 10);
+  const isToday = day?.date === todayStr;
+
   return (
     <SessionTypesCtx.Provider value={sessionTypes}>
     <div
@@ -769,6 +994,21 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
         fontFamily: "'Figtree', sans-serif",
       }}
     >
+      {/* Scroll progress bar */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          height: "3px",
+          background: `linear-gradient(90deg, ${BRAND_RED}, ${BRAND_YELLOW})`,
+          width: `${scrollProgress * 100}%`,
+          transition: "width 0.1s linear",
+          zIndex: 99999,
+          pointerEvents: "none",
+        }}
+      />
+
       {isLoading ? (
         <div className="flex flex-col items-center justify-center py-32 space-y-4">
           <Loader2
@@ -823,21 +1063,33 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
               style={{ left: "124px" }}
             />
 
-            {groups.map((group) =>
-              group.sessions.length > 1 ? (
-                <ParallelTrackGroup
-                  key={group.time}
-                  time={group.time}
-                  duration={group.duration}
-                  sessions={group.sessions}
-                />
-              ) : (
+            {groups.map((group, idx) => {
+              const animDelay = Math.min(idx * 40, 200);
+              if (group.sessions.length > 1) {
+                return (
+                  <ParallelTrackGroup
+                    key={group.time}
+                    time={group.time}
+                    duration={group.duration}
+                    sessions={group.sessions}
+                    animDelay={animDelay}
+                    nowMinutes={isToday ? nowMinutes : -1}
+                  />
+                );
+              }
+              const session = group.sessions[0];
+              const sessionStart = parseTimeToMinutes(session.time);
+              const sessionDur = parseDurationToMinutes(session.duration);
+              const isLive = isToday && nowMinutes >= sessionStart && nowMinutes < sessionStart + sessionDur;
+              return (
                 <SessionItem
-                  key={group.sessions[0].id}
-                  session={group.sessions[0]}
+                  key={session.id}
+                  session={session}
+                  isLive={isLive}
+                  animDelay={animDelay}
                 />
-              ),
-            )}
+              );
+            })}
           </main>
         </>
       )}
