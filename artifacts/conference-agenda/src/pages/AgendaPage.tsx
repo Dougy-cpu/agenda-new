@@ -1,4 +1,4 @@
-import { useState, createContext, useContext, useEffect, useRef, type ReactNode } from "react";
+import { useState, createContext, useContext, useEffect, useRef } from "react";
 import { conferenceInfo } from "@/data/config";
 import { useListDays, useListSessionTypes } from "@workspace/api-client-react";
 import {
@@ -355,6 +355,7 @@ function SessionItem({
   return (
     <div
       ref={cardRef}
+      data-group-time={session.time}
       style={{
         opacity: inView ? 1 : 0,
         transform: inView ? "translateY(0)" : "translateY(18px)",
@@ -641,6 +642,7 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
   const [open, setOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const resolveImgSrc = useResolveImgSrc();
+  const sessionTypes = useContext(SessionTypesCtx);
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const canExpand = !!session.description || hasSpeakers;
   const showType = session.showType ?? true;
@@ -649,11 +651,21 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
     setOpen((v) => !v);
     setTimeout(() => window.dispatchEvent(new Event("resize")), 350);
   };
-  const trackColor = { header: "bg-[#E74F3E]" };
   const headerColor = session.boxColor || "";
   const cardBg = session.cardBg || "";
   const titleColor = session.titleColor || "";
   const textColor = session.textColor || "";
+  const hasCustomStyle = !!(headerColor || cardBg);
+  const isKeynote = !hasCustomStyle && (
+    session.type === "keynote" ||
+    sessionTypes.find((t) => t.id === session.type)?.label?.toLowerCase() === "keynote"
+  );
+
+  const headerBg = headerColor
+    ? { backgroundColor: headerColor }
+    : isKeynote
+    ? { background: `linear-gradient(135deg, ${BRAND_RED} 0%, #c0392b 100%)` }
+    : { backgroundColor: BRAND_RED };
 
   return (
     <div
@@ -663,14 +675,16 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
       style={{
         outline: isLive ? "1px solid rgba(231,79,62,0.35)" : "1px solid #e7e5e4",
         ...(cardBg ? { backgroundColor: cardBg } : undefined),
+        ...(isKeynote && !cardBg ? { background: "linear-gradient(135deg, #fff9f8 0%, #ffffff 70%)" } : undefined),
         ...(open ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.05)" } : undefined),
         ...(isLive && !cardBg ? { backgroundColor: "rgba(231,79,62,0.025)" } : undefined),
+        ...(isKeynote && !hasCustomStyle ? { borderLeft: `3px solid ${BRAND_RED}`, borderRadius: "0 6px 6px 0" } : undefined),
       }}
     >
       {/* Track header strip */}
       <div
-        className={`${headerColor ? "" : trackColor.header} px-3 py-2 flex items-center gap-2`}
-        style={headerColor ? { backgroundColor: headerColor } : undefined}
+        className="px-3 py-2 flex items-center gap-2"
+        style={headerBg}
       >
         <div className="w-2 h-2 rounded-full bg-white/50" />
         <span className="text-sm font-bold text-white tracking-wide uppercase truncate" title={session.room}>
@@ -840,6 +854,7 @@ function ParallelTrackGroup({
   return (
     <div
       ref={rowRef}
+      data-group-time={time}
       className="space-y-2.5"
       style={{
         opacity: inView ? 1 : 0,
@@ -909,20 +924,24 @@ function ParallelTrackGroup({
   );
 }
 
-/* ─── Now indicator line ─────────────────────────────────────────────────── */
-function NowLine() {
+/* ─── Now indicator — absolutely positioned overlay on the timeline ───────── */
+function NowOverlay({ top }: { top: number }) {
   return (
     <div
       style={{
-        padding: "2px 20px",
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: `${top}px`,
         display: "flex",
         alignItems: "center",
         gap: "20px",
-        position: "relative",
-        zIndex: 2,
+        padding: "0 20px",
+        zIndex: 10,
+        pointerEvents: "none",
       }}
     >
-      {/* Same width as the session time column (w-24 = 96px) so the pill aligns with the timeline */}
+      {/* Spacer matching the w-24 time column so the pill sits on the timeline */}
       <div style={{ flexShrink: 0, width: "96px" }} />
       {/* "Now" pill */}
       <span
@@ -946,7 +965,7 @@ function NowLine() {
         <span style={{ fontSize: "7px", display: "inline-block" }}>●</span>
         Now
       </span>
-      {/* Red gradient line extending to the right */}
+      {/* Red gradient line crossing the timeline to the right */}
       <div
         style={{
           flex: 1,
@@ -1006,6 +1025,8 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   const { data: sessionTypes = [] } = useListSessionTypes();
   const nowMinutes = useNowMinutes();
   const scrollProgress = useScrollProgress();
+  const mainRef = useRef<HTMLElement | null>(null);
+  const [indicatorTop, setIndicatorTop] = useState<number | null>(null);
 
   useEffect(() => {
     injectAgendaStyles();
@@ -1033,8 +1054,56 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   const isEmbed = isEmbedProp ?? new URLSearchParams(window.location.search).get("embed") === "1";
   const isProdDomain = window.location.hostname.endsWith(".replit.app");
 
-  const todayStr = new Date().toISOString().slice(0, 10);
+  // Use local date string to avoid UTC/timezone day mismatch
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   const isToday = day?.date === todayStr;
+
+  // Compute absolute-positioned NowOverlay top after every render where isToday applies
+  useEffect(() => {
+    if (!isToday || !mainRef.current || groups.length === 0) {
+      setIndicatorTop(null);
+      return;
+    }
+    const mainEl = mainRef.current;
+    const mainRect = mainEl.getBoundingClientRect();
+
+    // 1. Check if there is a currently live group
+    const liveGroup = groups.find((g) => {
+      const start = parseTimeToMinutes(g.time);
+      const dur = parseDurationToMinutes(g.duration);
+      return nowMinutes >= start && nowMinutes < start + dur;
+    }) ?? null;
+
+    if (liveGroup) {
+      const el = mainEl.querySelector<HTMLElement>(`[data-group-time="${liveGroup.time}"]`);
+      if (!el) { setIndicatorTop(null); return; }
+      const start = parseTimeToMinutes(liveGroup.time);
+      const dur = parseDurationToMinutes(liveGroup.duration);
+      const progress = Math.max(0, Math.min(1, dur > 0 ? (nowMinutes - start) / dur : 0));
+      const elRect = el.getBoundingClientRect();
+      const top = elRect.top - mainRect.top + progress * el.offsetHeight;
+      setIndicatorTop(top);
+      return;
+    }
+
+    // 2. Between sessions — anchor to the top of the next upcoming group
+    const nextGroup = groups.find((g) => parseTimeToMinutes(g.time) > nowMinutes);
+    if (nextGroup) {
+      const el = mainEl.querySelector<HTMLElement>(`[data-group-time="${nextGroup.time}"]`);
+      if (!el) { setIndicatorTop(null); return; }
+      const elRect = el.getBoundingClientRect();
+      setIndicatorTop(elRect.top - mainRect.top - 4);
+      return;
+    }
+
+    // 3. After all sessions — anchor below the last group
+    const lastGroup = groups[groups.length - 1];
+    const el = mainEl.querySelector<HTMLElement>(`[data-group-time="${lastGroup.time}"]`);
+    if (!el) { setIndicatorTop(null); return; }
+    const elRect = el.getBoundingClientRect();
+    setIndicatorTop(elRect.top - mainRect.top + el.offsetHeight + 4);
+  });
 
   return (
     <SessionTypesCtx.Provider value={sessionTypes}>
@@ -1107,54 +1176,43 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
             </div>
           )}
 
-          <main className={`${isEmbed ? "w-full px-2 pb-6" : "max-w-6xl mx-auto px-4 pb-24"} pt-2 space-y-4 relative`}>
+          <main ref={mainRef} className={`${isEmbed ? "w-full px-2 pb-6" : "max-w-6xl mx-auto px-4 pb-24"} pt-2 space-y-4 relative`}>
             {/* Vertical timeline line */}
             <div
               className="absolute top-4 bottom-4 w-px bg-stone-200 -z-10 hidden sm:block"
               style={{ left: "124px" }}
             />
 
-            {(() => {
-              const nodes: ReactNode[] = [];
-              let nowLineInserted = false;
-              groups.forEach((group, idx) => {
-                const animDelay = Math.min(idx * 40, 200);
-                const groupStart = parseTimeToMinutes(group.time);
-                if (isToday && !nowLineInserted && groupStart > nowMinutes) {
-                  nodes.push(<NowLine key="now-indicator" />);
-                  nowLineInserted = true;
-                }
-                if (group.sessions.length > 1) {
-                  nodes.push(
-                    <ParallelTrackGroup
-                      key={group.time}
-                      time={group.time}
-                      duration={group.duration}
-                      sessions={group.sessions}
-                      animDelay={animDelay}
-                      nowMinutes={isToday ? nowMinutes : -1}
-                    />
-                  );
-                } else {
-                  const session = group.sessions[0];
-                  const sessionStart = parseTimeToMinutes(session.time);
-                  const sessionDur = parseDurationToMinutes(session.duration);
-                  const isLive = isToday && nowMinutes >= sessionStart && nowMinutes < sessionStart + sessionDur;
-                  nodes.push(
-                    <SessionItem
-                      key={session.id}
-                      session={session}
-                      isLive={isLive}
-                      animDelay={animDelay}
-                    />
-                  );
-                }
-              });
-              if (isToday && !nowLineInserted && groups.length > 0) {
-                nodes.push(<NowLine key="now-indicator" />);
+            {/* Now live absolute overlay */}
+            {isToday && indicatorTop !== null && <NowOverlay top={indicatorTop} />}
+
+            {groups.map((group, idx) => {
+              const animDelay = Math.min(idx * 40, 200);
+              if (group.sessions.length > 1) {
+                return (
+                  <ParallelTrackGroup
+                    key={group.time}
+                    time={group.time}
+                    duration={group.duration}
+                    sessions={group.sessions}
+                    animDelay={animDelay}
+                    nowMinutes={isToday ? nowMinutes : -1}
+                  />
+                );
               }
-              return nodes;
-            })()}
+              const session = group.sessions[0];
+              const sessionStart = parseTimeToMinutes(session.time);
+              const sessionDur = parseDurationToMinutes(session.duration);
+              const isLive = isToday && nowMinutes >= sessionStart && nowMinutes < sessionStart + sessionDur;
+              return (
+                <SessionItem
+                  key={session.id}
+                  session={session}
+                  isLive={isLive}
+                  animDelay={animDelay}
+                />
+              );
+            })}
           </main>
         </>
       )}
