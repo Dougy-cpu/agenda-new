@@ -785,10 +785,9 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
     >
       {/* Track header strip — time + duration left, room label right */}
       <div
-        className="px-3 pt-2 pb-2 flex flex-col gap-1"
+        className="px-3 py-2 flex items-center gap-2 justify-between"
         style={headerBg}
       >
-        <div className="flex items-center gap-2 justify-between">
         <div className="flex items-center gap-2 flex-shrink-0">
           <div className="relative flex-shrink-0" style={{ width: "10px", height: "10px" }}>
             <div
@@ -823,20 +822,20 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
             )}
           </div>
         </div>
-        {!hideLabelInHeader && (session.subTrackLabel?.trim() || session.room) && (
-          <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
-            {session.subTrackLabel?.trim() || session.room}
+        {(session.showHeaderNote ?? true) && session.headerNote?.trim() ? (
+          <span className="text-[17px] font-bold ml-2 leading-snug flex-1 text-left" style={{ color: headerTextColor }}>
+            {session.headerNote}
           </span>
+        ) : (
+          !hideLabelInHeader && (session.subTrackLabel?.trim() || session.room) && (
+            <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
+              {session.subTrackLabel?.trim() || session.room}
+            </span>
+          )
         )}
         {isLive && (
-          <span style={{ flexShrink: 0, marginLeft: (!hideLabelInHeader && (session.subTrackLabel?.trim() || session.room)) ? "0.5rem" : "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <span style={{ flexShrink: 0, marginLeft: "0.5rem", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
             ● Live
-          </span>
-        )}
-        </div>
-        {(session.showHeaderNote ?? true) && session.headerNote?.trim() && (
-          <span className="text-xs px-1 leading-snug" style={{ color: headerTextColor }}>
-            {session.headerNote}
           </span>
         )}
       </div>
