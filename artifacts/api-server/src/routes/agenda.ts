@@ -129,7 +129,7 @@ router.delete("/days/:dayId", async (req, res) => {
 router.post("/days/:dayId/sessions", async (req, res) => {
   try {
     const dayId = Number(req.params.dayId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles, showTitle, showRoom, showTags, showSpeakers, showDescription, showBullets } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles, showTitle, showRoom, showTags, showSpeakers, showDescription, showBullets, headerNote, showHeaderNote } = req.body;
     const existing = await db
       .select()
       .from(sessionsTable)
@@ -165,6 +165,8 @@ router.post("/days/:dayId/sessions", async (req, res) => {
         showSpeakers: showSpeakers ?? true,
         showDescription: showDescription ?? true,
         showBullets: showBullets ?? true,
+        headerNote: headerNote ?? "",
+        showHeaderNote: showHeaderNote ?? true,
       })
       .returning();
     res.status(201).json({ ...session, speakers: [] });
@@ -178,7 +180,7 @@ router.post("/days/:dayId/sessions", async (req, res) => {
 router.put("/sessions/:sessionId", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles, showTitle, showRoom, showTags, showSpeakers, showDescription, showBullets } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles, showTitle, showRoom, showTags, showSpeakers, showDescription, showBullets, headerNote, showHeaderNote } = req.body;
     const [session] = await db
       .update(sessionsTable)
       .set({
@@ -209,6 +211,8 @@ router.put("/sessions/:sessionId", async (req, res) => {
         showSpeakers: showSpeakers ?? true,
         showDescription: showDescription ?? true,
         showBullets: showBullets ?? true,
+        headerNote: headerNote ?? "",
+        showHeaderNote: showHeaderNote ?? true,
       })
       .where(eq(sessionsTable.id, sessionId))
       .returning();

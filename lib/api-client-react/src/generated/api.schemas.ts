@@ -64,6 +64,8 @@ export interface Session {
   showSpeakers: boolean;
   showDescription: boolean;
   showBullets: boolean;
+  headerNote: string;
+  showHeaderNote: boolean;
   speakers: Speaker[];
 }
 
@@ -112,6 +114,8 @@ export interface CreateSessionInput {
   showSpeakers?: boolean;
   showDescription?: boolean;
   showBullets?: boolean;
+  headerNote?: string;
+  showHeaderNote?: boolean;
 }
 
 export interface CreateSpeakerInput {

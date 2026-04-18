@@ -902,6 +902,8 @@ export default function AdminPage() {
   const [styleShowDescription, setStyleShowDescription] = useState(true);
   const [styleShowBullets, setStyleShowBullets] = useState(true);
   const [styleSelectedStreamId, setStyleSelectedStreamId] = useState<number | null>(null);
+  const [styleHeaderNote, setStyleHeaderNote] = useState("");
+  const [styleShowHeaderNote, setStyleShowHeaderNote] = useState(true);
 
   // Image panel state
   const [imagingSession, setImagingSession] = useState<Session | null>(null);
@@ -935,6 +937,8 @@ export default function AdminPage() {
       setStyleShowSpeakers(stylingSession.showSpeakers ?? true);
       setStyleShowDescription(stylingSession.showDescription ?? true);
       setStyleShowBullets(stylingSession.showBullets ?? true);
+      setStyleHeaderNote(stylingSession.headerNote ?? "");
+      setStyleShowHeaderNote(stylingSession.showHeaderNote ?? true);
       setStyleSubTrackLabel(stylingSession.subTrackLabel ?? "");
       setStyleBoxColor(stylingSession.boxColor ?? "");
       setStyleDotColor(stylingSession.dotColor ?? "");
@@ -1836,6 +1840,8 @@ export default function AdminPage() {
                     showSpeakers: editingSession.session?.showSpeakers ?? true,
                     showDescription: editingSession.session?.showDescription ?? true,
                     showBullets: editingSession.session?.showBullets ?? true,
+                    headerNote: editingSession.session?.headerNote ?? "",
+                    showHeaderNote: editingSession.session?.showHeaderNote ?? true,
                   };
                   if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
                   else updateSession.mutate({ sessionId: editingSession.session.id, data });
@@ -1946,6 +1952,7 @@ export default function AdminPage() {
                     ["Show Speakers",    styleShowSpeakers,    setStyleShowSpeakers],
                     ["Show Description", styleShowDescription, setStyleShowDescription],
                     ["Show Bullets",     styleShowBullets,     setStyleShowBullets],
+                    ["Show Header Note", styleShowHeaderNote,  setStyleShowHeaderNote],
                   ] as [string, boolean, React.Dispatch<React.SetStateAction<boolean>>][]).map(([label, val, setter]) => (
                     <label key={label} className="flex items-center gap-2 cursor-pointer select-none">
                       <button
@@ -2003,6 +2010,17 @@ export default function AdminPage() {
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm"
                   />
                   <HintRow>Shown in the card header instead of room name when set.</HintRow>
+                </div>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Header Note</label>
+                  <textarea
+                    rows={2}
+                    value={styleHeaderNote}
+                    onChange={e => setStyleHeaderNote(e.target.value)}
+                    placeholder="e.g. Sponsored by Acme Corp"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm resize-none"
+                  />
+                  <HintRow>Small note displayed below the time/room row in the card header strip.</HintRow>
                 </div>
               </div>
 
@@ -2071,6 +2089,8 @@ export default function AdminPage() {
                       textColor: styleTextColor,
                       bulletColor: styleBulletColor,
                       tagStyles: styleTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.borderColor || ts.image),
+                      headerNote: styleHeaderNote,
+                      showHeaderNote: styleShowHeaderNote,
                     }
                   }, {
                     onSuccess: () => {
@@ -2195,6 +2215,8 @@ export default function AdminPage() {
                       sessionImageFit: imgFit, sessionImageBleedWidth: imgBleedWidth,
                       sessionImageBleedGradient: imgBleedGradient,
                       sessionImageFocalX: imgFocalX, sessionImageFocalY: imgFocalY,
+                      headerNote: imagingSession.headerNote ?? "",
+                      showHeaderNote: imagingSession.showHeaderNote ?? true,
                     }
                   }, {
                     onSuccess: () => {
@@ -2323,6 +2345,8 @@ export default function AdminPage() {
                       sessionImageFocalX: taggingSession.sessionImageFocalX ?? 50,
                       sessionImageFocalY: taggingSession.sessionImageFocalY ?? 50,
                       tagStyles: tagsTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.borderColor || ts.image),
+                      headerNote: taggingSession.headerNote ?? "",
+                      showHeaderNote: taggingSession.showHeaderNote ?? true,
                     }
                   }, {
                     onSuccess: () => {

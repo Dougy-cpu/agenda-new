@@ -622,6 +622,10 @@ components:
           type: boolean
         showBullets:
           type: boolean
+        headerNote:
+          type: string
+        showHeaderNote:
+          type: boolean
         speakers:
           type: array
           items:
@@ -661,6 +665,8 @@ components:
         - showSpeakers
         - showDescription
         - showBullets
+        - headerNote
+        - showHeaderNote
         - speakers
 
     Day:
@@ -764,6 +770,10 @@ components:
         showDescription:
           type: boolean
         showBullets:
+          type: boolean
+        headerNote:
+          type: string
+        showHeaderNote:
           type: boolean
       required:
         - time
