@@ -912,8 +912,8 @@ export default function AdminPage() {
   const [styleShowDescription, setStyleShowDescription] = useState(true);
   const [styleShowBullets, setStyleShowBullets] = useState(true);
   const [styleSelectedStreamId, setStyleSelectedStreamId] = useState<number | null>(null);
-  const [styleHeaderNote, setStyleHeaderNote] = useState("");
-  const [styleShowHeaderNote, setStyleShowHeaderNote] = useState(true);
+  const [styleHeaderTitle, setStyleHeaderTitle] = useState("");
+  const [styleShowHeaderTitle, setStyleShowHeaderTitle] = useState(true);
 
   // Image panel state
   const [imagingSession, setImagingSession] = useState<Session | null>(null);
@@ -947,8 +947,8 @@ export default function AdminPage() {
       setStyleShowSpeakers(stylingSession.showSpeakers ?? true);
       setStyleShowDescription(stylingSession.showDescription ?? true);
       setStyleShowBullets(stylingSession.showBullets ?? true);
-      setStyleHeaderNote(stylingSession.headerNote ?? "");
-      setStyleShowHeaderNote(stylingSession.showHeaderNote ?? true);
+      setStyleHeaderTitle(stylingSession.headerTitle ?? "");
+      setStyleShowHeaderTitle(stylingSession.showHeaderTitle ?? true);
       setStyleSubTrackLabel(stylingSession.subTrackLabel ?? "");
       setStyleBoxColor(stylingSession.boxColor ?? "");
       setStyleDotColor(stylingSession.dotColor ?? "");
@@ -2005,7 +2005,7 @@ export default function AdminPage() {
                     ["Show Speakers",    styleShowSpeakers,    setStyleShowSpeakers],
                     ["Show Description", styleShowDescription, setStyleShowDescription],
                     ["Show Bullets",     styleShowBullets,     setStyleShowBullets],
-                    ["Show Header Note", styleShowHeaderNote,  setStyleShowHeaderNote],
+                    ["Show Header Title", styleShowHeaderTitle,  setStyleShowHeaderTitle],
                   ] as [string, boolean, React.Dispatch<React.SetStateAction<boolean>>][]).map(([label, val, setter]) => (
                     <label key={label} className="flex items-center gap-2 cursor-pointer select-none">
                       <button
@@ -2065,15 +2065,15 @@ export default function AdminPage() {
                   <HintRow>Shown in the card header instead of room name when set.</HintRow>
                 </div>
                 <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Header Note</label>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Header Title</label>
                   <textarea
                     rows={2}
-                    value={styleHeaderNote}
-                    onChange={e => setStyleHeaderNote(e.target.value)}
-                    placeholder="e.g. Sponsored by Acme Corp"
+                    value={styleHeaderTitle}
+                    onChange={e => setStyleHeaderTitle(e.target.value)}
+                    placeholder="e.g. AI & Data Track"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm resize-none"
                   />
-                  <HintRow>Small note displayed below the time/room row in the card header strip.</HintRow>
+                  <HintRow>Displayed to the right of the time in the card header, replacing the room or stream label.</HintRow>
                 </div>
               </div>
 
@@ -2126,8 +2126,8 @@ export default function AdminPage() {
                       titleColor: styleTitleColor,
                       textColor: styleTextColor,
                       bulletColor: styleBulletColor,
-                      headerNote: styleHeaderNote,
-                      showHeaderNote: styleShowHeaderNote,
+                      headerTitle: styleHeaderTitle,
+                      showHeaderTitle: styleShowHeaderTitle,
                     }
                   }, {
                     onSuccess: () => {

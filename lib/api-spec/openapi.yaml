@@ -645,9 +645,9 @@ components:
           type: boolean
         showBullets:
           type: boolean
-        headerNote:
+        headerTitle:
           type: string
-        showHeaderNote:
+        showHeaderTitle:
           type: boolean
         speakers:
           type: array
@@ -688,8 +688,8 @@ components:
         - showSpeakers
         - showDescription
         - showBullets
-        - headerNote
-        - showHeaderNote
+        - headerTitle
+        - showHeaderTitle
         - speakers
 
     Day:
@@ -794,9 +794,9 @@ components:
           type: boolean
         showBullets:
           type: boolean
-        headerNote:
+        headerTitle:
           type: string
-        showHeaderNote:
+        showHeaderTitle:
           type: boolean
       required:
         - time
@@ -879,9 +879,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TagStyle"
-        headerNote:
+        headerTitle:
           type: string
-        showHeaderNote:
+        showHeaderTitle:
           type: boolean
 
     CreateSpeakerInput:

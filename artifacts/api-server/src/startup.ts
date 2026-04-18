@@ -95,7 +95,30 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS show_description boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS show_bullets boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS header_note text NOT NULL DEFAULT '',
-      ADD COLUMN IF NOT EXISTS show_header_note boolean NOT NULL DEFAULT true;
+      ADD COLUMN IF NOT EXISTS show_header_note boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS header_title text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS show_header_title boolean NOT NULL DEFAULT true;
+  `);
+
+  // Migrate any data from the old header_note / show_header_note columns to the new names.
+  // The DO block is idempotent: it only copies rows where header_note is non-empty and
+  // header_title is still empty, so re-running on restart is always safe.
+  await client.query(`
+    DO $$
+    BEGIN
+      IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'sessions' AND column_name = 'header_note'
+      ) AND EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'sessions' AND column_name = 'header_title'
+      ) THEN
+        UPDATE sessions
+           SET header_title     = header_note,
+               show_header_title = show_header_note
+         WHERE header_note <> '' AND header_title = '';
+      END IF;
+    END $$;
   `);
 
   await client.query(`

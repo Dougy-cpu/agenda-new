@@ -64,8 +64,8 @@ export interface Session {
   showSpeakers: boolean;
   showDescription: boolean;
   showBullets: boolean;
-  headerNote: string;
-  showHeaderNote: boolean;
+  headerTitle: string;
+  showHeaderTitle: boolean;
   speakers: Speaker[];
 }
 
@@ -114,8 +114,8 @@ export interface CreateSessionInput {
   showSpeakers?: boolean;
   showDescription?: boolean;
   showBullets?: boolean;
-  headerNote?: string;
-  showHeaderNote?: boolean;
+  headerTitle?: string;
+  showHeaderTitle?: boolean;
 }
 
 export interface PatchSessionInput {
@@ -151,8 +151,8 @@ export interface PatchSessionInput {
   textColor?: string;
   bulletColor?: string;
   tagStyles?: TagStyle[];
-  headerNote?: string;
-  showHeaderNote?: boolean;
+  headerTitle?: string;
+  showHeaderTitle?: boolean;
 }
 
 export interface CreateSpeakerInput {

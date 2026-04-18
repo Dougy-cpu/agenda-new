@@ -49,8 +49,8 @@ export const sessionsTable = pgTable("sessions", {
   showSpeakers: boolean("show_speakers").notNull().default(true),
   showDescription: boolean("show_description").notNull().default(true),
   showBullets: boolean("show_bullets").notNull().default(true),
-  headerNote: text("header_note").notNull().default(""),
-  showHeaderNote: boolean("show_header_note").notNull().default(true),
+  headerTitle: text("header_title").notNull().default(""),
+  showHeaderTitle: boolean("show_header_title").notNull().default(true),
 });
 
 export const speakersTable = pgTable("speakers", {
