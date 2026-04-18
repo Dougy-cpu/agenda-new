@@ -334,6 +334,23 @@ function SessionItem({
 
   const hasCustomStyle = !!(boxColor || cardBg);
 
+  // Derive the session type's background colour for tinting and bleed gradient
+  const sessionTypeCfg = !hasCustomStyle ? sessionTypes.find(t => t.id === session.type) : null;
+  const sessionTypeBgColor = sessionTypeCfg?.bgColor || "";
+  const typeHasTint = !!sessionTypeBgColor &&
+    sessionTypeBgColor !== "#f5f5f4" &&
+    sessionTypeBgColor !== "#fafaf9" &&
+    sessionTypeBgColor !== "#ffffff";
+
+  // Base colour used for the bleed-image left-fade gradient
+  const bleedBase = cardBg
+    ? cardBg
+    : isKeynote && !hasCustomStyle
+    ? "#fff9f8"
+    : typeHasTint
+    ? sessionTypeBgColor
+    : "#ffffff";
+
   const cardOutlineColor = isLive
     ? "rgba(231,79,62,0.35)"
     : boxColor || (isBreak ? "#f5f5f4" : "#e7e5e4");
@@ -350,6 +367,8 @@ function SessionItem({
     ? { background: "linear-gradient(135deg, #fff9f8 0%, #ffffff 60%)" }
     : isLive && !hasCustomStyle
     ? { backgroundColor: "rgba(231,79,62,0.03)" }
+    : !hasCustomStyle && !isBreak && typeHasTint
+    ? { backgroundColor: sessionTypeBgColor }
     : {};
 
   return (
@@ -443,6 +462,39 @@ function SessionItem({
         {session.sessionImage && session.sessionImageSize === "strip" && (
           <div className="w-full overflow-hidden" style={{ height: "120px" }}>
             <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
+          </div>
+        )}
+        {/* Bleed image — flush to right edge, gradient fades left so text stays readable */}
+        {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
+          <div
+            style={{
+              position: "absolute",
+              right: 0,
+              top: 0,
+              bottom: 0,
+              width: "42%",
+              pointerEvents: "none",
+              zIndex: 0,
+            }}
+          >
+            <img
+              src={resolveImgSrc(session.sessionImage)}
+              alt=""
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: session.sessionImageFit === "contain" ? "contain" : "cover",
+                objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%`,
+                display: "block",
+              }}
+            />
+            <div
+              style={{
+                position: "absolute",
+                inset: 0,
+                background: `linear-gradient(to right, ${bleedBase} 0%, ${bleedBase}dd 18%, transparent 62%)`,
+              }}
+            />
           </div>
         )}
         <button
@@ -581,21 +633,6 @@ function SessionItem({
             )}
           </div>
 
-          {/* Thumbnail (non-banner, non-strip sizes) */}
-          {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
-            <div
-              className={`flex-shrink-0 overflow-hidden rounded-md ${
-                session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-              } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : session.sessionImageSize === "extraLarge" ? "w-[300px]" : "w-[300px]"}`}
-              style={{ outline: "1px solid #f5f5f4" }}
-            >
-              <img
-                src={resolveImgSrc(session.sessionImage)}
-                alt=""
-                style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }}
-              />
-            </div>
-          )}
 
           {canExpand && (
             <div className="flex-shrink-0 pt-2.5">
@@ -661,11 +698,29 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
     sessionTypes.find((t) => t.id === session.type)?.label?.toLowerCase() === "keynote"
   );
 
+  // session boxColor → session type bgColor → brand red
+  const sessionTypeCfgStrip = !headerColor && !isKeynote
+    ? sessionTypes.find(t => t.id === session.type)
+    : null;
+  const sessionTypeStripBg = sessionTypeCfgStrip?.bgColor || "";
+  const sessionTypeStripText = sessionTypeCfgStrip?.textColor || "";
+  const typeStripHasTint = !!sessionTypeStripBg &&
+    sessionTypeStripBg !== "#f5f5f4" &&
+    sessionTypeStripBg !== "#fafaf9" &&
+    sessionTypeStripBg !== "#ffffff";
+
   const headerBg = headerColor
     ? { backgroundColor: headerColor }
     : isKeynote
     ? { background: `linear-gradient(135deg, ${BRAND_RED} 0%, #c0392b 100%)` }
+    : typeStripHasTint
+    ? { backgroundColor: sessionTypeStripBg }
     : { backgroundColor: BRAND_RED };
+
+  // Use dark text from session type when using a light bgColor tint; white otherwise
+  const headerTextColor = typeStripHasTint && sessionTypeStripText
+    ? sessionTypeStripText
+    : "#ffffff";
 
   return (
     <div
@@ -686,12 +741,12 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
         className="px-3 py-2 flex items-center gap-2"
         style={headerBg}
       >
-        <div className="w-2 h-2 rounded-full bg-white/50" />
-        <span className="text-sm font-bold text-white tracking-wide uppercase truncate" title={session.room}>
+        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: `${headerTextColor}55` }} />
+        <span className="text-sm font-bold tracking-wide uppercase truncate" style={{ color: headerTextColor }} title={session.room}>
           {session.room}
         </span>
         {isLive && (
-          <span style={{ marginLeft: "auto", fontSize: "10px", fontWeight: 700, color: "rgba(255,255,255,0.85)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <span style={{ marginLeft: "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
             ● Live
           </span>
         )}
@@ -906,20 +961,33 @@ function ParallelTrackGroup({
         <div className="flex-1 h-px bg-stone-200" />
       </div>
 
-      {/* Track cards — full container width */}
-      <div
-        className="grid gap-3"
-        style={{
-          gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))`,
-        }}
-      >
-        {sessions.map((session) => {
-          const sStart = parseTimeToMinutes(session.time);
-          const sDur = parseDurationToMinutes(session.duration);
-          const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
-          return <TrackCard key={session.id} session={session} isLive={sLive} />;
-        })}
-      </div>
+      {/* Track cards — coloured band wraps the grid */}
+      {(() => {
+        const bandColor = sessions.find(s => s.boxColor)?.boxColor || "";
+        return (
+          <div
+            className="rounded-lg"
+            style={{
+              backgroundColor: bandColor ? `${bandColor}18` : "rgba(0,0,0,0.025)",
+              padding: "10px 10px 10px 10px",
+            }}
+          >
+            <div
+              className="grid gap-3"
+              style={{
+                gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))`,
+              }}
+            >
+              {sessions.map((session) => {
+                const sStart = parseTimeToMinutes(session.time);
+                const sDur = parseDurationToMinutes(session.duration);
+                const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
+                return <TrackCard key={session.id} session={session} isLive={sLive} />;
+              })}
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

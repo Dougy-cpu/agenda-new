@@ -79,6 +79,45 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
   `);
 }
 
+async function applyDataMigrations(client: Awaited<ReturnType<typeof pool.connect>>) {
+  // Update session type colours — runs on every boot so admin edits persist but
+  // a code-level palette change will propagate on next restart.
+  await client.query(`
+    INSERT INTO session_types (id, label, bg_color, text_color, icon_emoji, icon_image, sort_order) VALUES
+    ('keynote',    'Keynote',    '#E74F3E', '#FFFFFF',  '🎤', '', 0),
+    ('talk',       'Talk',       '#dbeafe', '#1e3a5f',  '💬', '', 1),
+    ('workshop',   'Workshop',   '#fef3c7', '#92400e',  '🛠️', '', 2),
+    ('panel',      'Panel',      '#fef9c3', '#78350f',  '👥', '', 3),
+    ('break',      'Break',      '#f5f5f4', '#78716c',  '☕', '', 4),
+    ('networking', 'Networking', '#ede9fe', '#4c1d95',  '🤝', '', 5)
+    ON CONFLICT (id) DO UPDATE SET
+      bg_color   = EXCLUDED.bg_color,
+      text_color = EXCLUDED.text_color;
+  `);
+
+  // Rename legacy track room names → canonical track names
+  await client.query(`
+    UPDATE sessions SET room = 'Decision Forum'
+    WHERE room = 'Strategy, Decisions and Influence';
+  `);
+  await client.query(`
+    UPDATE sessions SET room = 'Insight Studio'
+    WHERE room = 'Data, Governance and Activation';
+  `);
+  await client.query(`
+    UPDATE sessions SET room = 'Challenge Lab'
+    WHERE room = '' AND type = 'workshop';
+  `);
+
+  // Assign box_color to Decision Forum sessions that don't have one yet
+  await client.query(`
+    UPDATE sessions
+    SET box_color = '#166534'
+    WHERE room = 'Decision Forum'
+      AND (box_color = '' OR box_color IS NULL);
+  `);
+}
+
 async function clearData(client: Awaited<ReturnType<typeof pool.connect>>) {
   await client.query(`TRUNCATE TABLE speakers, sessions, session_types, days RESTART IDENTITY CASCADE`);
 }
@@ -96,12 +135,14 @@ async function seedData(client: Awaited<ReturnType<typeof pool.connect>>) {
   await client.query(`
     INSERT INTO session_types (id, label, bg_color, text_color, icon_emoji, icon_image, sort_order) VALUES
     ('keynote',    'Keynote',    '#E74F3E', '#FFFFFF',  '🎤', '', 0),
-    ('talk',       'Talk',       '#f5f5f4', '#44403c',  '💬', '', 1),
-    ('workshop',   'Workshop',   '#fef9c3', '#1c1917',  '🛠️', '', 2),
-    ('panel',      'Panel',      '#F7E25E', '#1c1917',  '👥', '', 3),
-    ('break',      'Break',      '#fafaf9', '#78716c',  '☕', '', 4),
-    ('networking', 'Networking', '#F7E25E', '#1c1917',  '🤝', '', 5)
-    ON CONFLICT (id) DO NOTHING;
+    ('talk',       'Talk',       '#dbeafe', '#1e3a5f',  '💬', '', 1),
+    ('workshop',   'Workshop',   '#fef3c7', '#92400e',  '🛠️', '', 2),
+    ('panel',      'Panel',      '#fef9c3', '#78350f',  '👥', '', 3),
+    ('break',      'Break',      '#f5f5f4', '#78716c',  '☕', '', 4),
+    ('networking', 'Networking', '#ede9fe', '#4c1d95',  '🤝', '', 5)
+    ON CONFLICT (id) DO UPDATE SET
+      bg_color   = EXCLUDED.bg_color,
+      text_color = EXCLUDED.text_color;
   `);
 
   // --- Sessions ---
@@ -317,26 +358,29 @@ export async function initializeDatabase(): Promise<void> {
         await client.query("ROLLBACK");
         throw err;
       }
-      return;
-    }
-
-    const { rows } = await client.query("SELECT COUNT(*) AS count FROM days");
-    const count = parseInt(rows[0].count as string, 10);
-
-    if (count === 0) {
-      logger.info("Database is empty — seeding conference data");
-      await client.query("BEGIN");
-      try {
-        await seedData(client);
-        await client.query("COMMIT");
-        logger.info("Conference data seeded successfully");
-      } catch (err) {
-        await client.query("ROLLBACK");
-        throw err;
-      }
     } else {
-      logger.info({ days: count }, "Database already has data — skipping seed");
+      const { rows } = await client.query("SELECT COUNT(*) AS count FROM days");
+      const count = parseInt(rows[0].count as string, 10);
+
+      if (count === 0) {
+        logger.info("Database is empty — seeding conference data");
+        await client.query("BEGIN");
+        try {
+          await seedData(client);
+          await client.query("COMMIT");
+          logger.info("Conference data seeded successfully");
+        } catch (err) {
+          await client.query("ROLLBACK");
+          throw err;
+        }
+      } else {
+        logger.info({ days: count }, "Database already has data — skipping seed");
+      }
     }
+
+    // Always run idempotent data migrations (colour updates, room renames, etc.)
+    await applyDataMigrations(client);
+    logger.info("Data migrations applied");
   } finally {
     client.release();
   }
