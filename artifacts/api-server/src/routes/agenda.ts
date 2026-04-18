@@ -372,6 +372,23 @@ router.delete("/session-types/:id", async (req, res) => {
   }
 });
 
+// POST /api/streams/reorder
+router.post("/streams/reorder", async (req, res) => {
+  try {
+    const { streamIds } = req.body as { streamIds: number[] };
+    if (!Array.isArray(streamIds)) return res.status(400).json({ error: "streamIds must be an array" });
+    await Promise.all(
+      streamIds.map((id, index) =>
+        db.update(streamsTable).set({ sortOrder: index }).where(eq(streamsTable.id, id))
+      )
+    );
+    res.json({ success: true });
+  } catch (err) {
+    req.log.error({ err }, "Failed to reorder streams");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // GET /api/streams
 router.get("/streams", async (req, res) => {
   try {

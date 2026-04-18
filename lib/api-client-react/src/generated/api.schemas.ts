@@ -223,3 +223,11 @@ export interface ErrorEnvelope {
 export type ReorderSessions200 = {
   success: boolean;
 };
+
+export interface ReorderStreamsInput {
+  streamIds: number[];
+}
+
+export type ReorderStreams200 = {
+  success: boolean;
+};

@@ -326,6 +326,29 @@ paths:
         "204":
           description: Deleted
 
+  /streams/reorder:
+    post:
+      operationId: reorderStreams
+      tags: [streams]
+      summary: Reorder streams
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReorderStreamsInput"
+      responses:
+        "200":
+          description: Reorder successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                required: [success]
+
   /stream-settings:
     get:
       operationId: getStreamSettings
@@ -730,6 +753,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TagStyle"
+        showTitle:
+          type: boolean
+        showRoom:
+          type: boolean
+        showTags:
+          type: boolean
+        showSpeakers:
+          type: boolean
+        showDescription:
+          type: boolean
+        showBullets:
+          type: boolean
       required:
         - time
         - duration
@@ -878,6 +913,80 @@ components:
           type: string
         sortOrder:
           type: integer
+
+    Stream:
+      type: object
+      properties:
+        id:
+          type: integer
+        label:
+          type: string
+        color:
+          type: string
+        sortOrder:
+          type: integer
+      required:
+        - id
+        - label
+        - color
+        - sortOrder
+
+    CreateStreamInput:
+      type: object
+      properties:
+        label:
+          type: string
+        color:
+          type: string
+      required:
+        - label
+
+    UpdateStreamInput:
+      type: object
+      properties:
+        label:
+          type: string
+        color:
+          type: string
+        sortOrder:
+          type: integer
+
+    StreamSettings:
+      type: object
+      properties:
+        id:
+          type: integer
+        pillRadius:
+          type: string
+        bandOpacity:
+          type: number
+        columnGap:
+          type: number
+      required:
+        - id
+        - pillRadius
+        - bandOpacity
+        - columnGap
+
+    UpdateStreamSettingsInput:
+      type: object
+      properties:
+        pillRadius:
+          type: string
+        bandOpacity:
+          type: number
+        columnGap:
+          type: number
+
+    ReorderStreamsInput:
+      type: object
+      properties:
+        streamIds:
+          type: array
+          items:
+            type: integer
+      required:
+        - streamIds
 
     ErrorEnvelope:
       type: object

@@ -21,6 +21,7 @@ import {
   useCreateStream,
   useUpdateStream,
   useDeleteStream,
+  useReorderStreams,
   useGetStreamSettings,
   useUpdateStreamSettings,
 } from "@workspace/api-client-react";
@@ -801,6 +802,63 @@ function HintRow({ children }: { children: ReactNode }) {
   );
 }
 
+function SortableStreamRow({
+  stream,
+  editingStreamId,
+  editingStreamDraft,
+  setEditingStreamId,
+  setEditingStreamDraft,
+  onSave,
+  onDelete,
+}: {
+  stream: Stream;
+  editingStreamId: number | null;
+  editingStreamDraft: { label: string; color: string };
+  setEditingStreamId: (id: number | null) => void;
+  setEditingStreamDraft: (d: { label: string; color: string }) => void;
+  onSave: () => void;
+  onDelete: () => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stream.id });
+  const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 1 };
+  return (
+    <div ref={setNodeRef} style={style} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+      {editingStreamId === stream.id ? (
+        <div className="flex items-end gap-3">
+          <div className="flex-1">
+            <input
+              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              value={editingStreamDraft.label}
+              onChange={e => setEditingStreamDraft({ ...editingStreamDraft, label: e.target.value })}
+            />
+          </div>
+          <div className="flex items-center gap-2">
+            <input type="color" value={editingStreamDraft.color} onChange={e => setEditingStreamDraft({ ...editingStreamDraft, color: e.target.value })} className="w-9 h-9 rounded border border-slate-200 cursor-pointer p-0.5 bg-white" />
+          </div>
+          <Button size="sm" onClick={onSave} className="gap-1">
+            <Save className="w-3.5 h-3.5" /> Save
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setEditingStreamId(null)}>Cancel</Button>
+        </div>
+      ) : (
+        <div className="flex items-center gap-3">
+          <button {...attributes} {...listeners} className="cursor-grab text-slate-300 hover:text-slate-500 flex-shrink-0">
+            <GripVertical className="w-4 h-4" />
+          </button>
+          <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: stream.color }} />
+          <span className="font-semibold text-slate-800 flex-1">{stream.label}</span>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-700" onClick={() => { setEditingStreamId(stream.id); setEditingStreamDraft({ label: stream.label, color: stream.color }); }}>
+            <Edit2 className="w-4 h-4" />
+          </Button>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50" onClick={onDelete}>
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function AdminPage() {
   const queryClient = useQueryClient();
   const { data: days, isLoading } = useListDays();
@@ -986,6 +1044,7 @@ export default function AdminPage() {
   const createStreamMut = useCreateStream({ mutation: { onSuccess: () => { invalidateStreams(); setStreamsDraft({ label: "", color: "#E74F3E" }); } }});
   const updateStreamMut = useUpdateStream({ mutation: { onSuccess: () => { invalidateStreams(); setEditingStreamId(null); } }});
   const deleteStreamMut = useDeleteStream({ mutation: { onSuccess: invalidateStreams }});
+  const reorderStreamsMut = useReorderStreams({ mutation: { onSuccess: invalidateStreams }});
   const updateStreamSettingsMut = useUpdateStreamSettings({ mutation: { onSuccess: invalidateStreamSettings }});
 
   // Session types
@@ -1039,6 +1098,18 @@ export default function AdminPage() {
           sessionIds: newSessions.map(s => s.id)
         }
       });
+    }
+  };
+
+  const handleStreamDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const sortedStreams = streams.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+      const oldIndex = sortedStreams.findIndex(s => s.id === active.id);
+      const newIndex = sortedStreams.findIndex(s => s.id === over.id);
+      const reordered = arrayMove(sortedStreams, oldIndex, newIndex);
+      queryClient.setQueryData(['/api/streams'], reordered.map((s, i) => ({ ...s, sortOrder: i })));
+      reorderStreamsMut.mutate({ data: { streamIds: reordered.map(s => s.id) } });
     }
   };
 
@@ -1481,39 +1552,22 @@ export default function AdminPage() {
                 </div>
                 {/* Streams list */}
                 <div className="space-y-2">
-                  {streams.map((stream) => (
-                    <div key={stream.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-                      {editingStreamId === stream.id ? (
-                        <div className="flex items-end gap-3">
-                          <div className="flex-1">
-                            <input
-                              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                              value={editingStreamDraft.label}
-                              onChange={e => setEditingStreamDraft(d => ({ ...d, label: e.target.value }))}
-                            />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <input type="color" value={editingStreamDraft.color} onChange={e => setEditingStreamDraft(d => ({ ...d, color: e.target.value }))} className="w-9 h-9 rounded border border-slate-200 cursor-pointer p-0.5 bg-white" />
-                          </div>
-                          <Button size="sm" onClick={() => updateStreamMut.mutate({ streamId: stream.id, data: { label: editingStreamDraft.label.trim(), color: editingStreamDraft.color } })} className="gap-1">
-                            <Save className="w-3.5 h-3.5" /> Save
-                          </Button>
-                          <Button size="sm" variant="outline" onClick={() => setEditingStreamId(null)}>Cancel</Button>
-                        </div>
-                      ) : (
-                        <div className="flex items-center gap-3">
-                          <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: stream.color }} />
-                          <span className="font-semibold text-slate-800 flex-1">{stream.label}</span>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-700" onClick={() => { setEditingStreamId(stream.id); setEditingStreamDraft({ label: stream.label, color: stream.color }); }}>
-                            <Edit2 className="w-4 h-4" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50" onClick={() => { if (confirm(`Delete stream "${stream.label}"?`)) deleteStreamMut.mutate({ streamId: stream.id }); }}>
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleStreamDragEnd}>
+                    <SortableContext items={streams.slice().sort((a, b) => a.sortOrder - b.sortOrder).map(s => s.id)} strategy={verticalListSortingStrategy}>
+                      {streams.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((stream) => (
+                        <SortableStreamRow
+                          key={stream.id}
+                          stream={stream}
+                          editingStreamId={editingStreamId}
+                          editingStreamDraft={editingStreamDraft}
+                          setEditingStreamId={setEditingStreamId}
+                          setEditingStreamDraft={setEditingStreamDraft}
+                          onSave={() => updateStreamMut.mutate({ streamId: stream.id, data: { label: editingStreamDraft.label.trim(), color: editingStreamDraft.color } })}
+                          onDelete={() => { if (confirm(`Delete stream "${stream.label}"?`)) deleteStreamMut.mutate({ streamId: stream.id }); }}
+                        />
+                      ))}
+                    </SortableContext>
+                  </DndContext>
                   {streams.length === 0 && (
                     <div className="text-center py-12 text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
                       <Tag className="w-8 h-8 mx-auto mb-2 opacity-30" />
@@ -1754,7 +1808,7 @@ export default function AdminPage() {
                     type: fd.get('type') as SessionType,
                     room: fd.get('room') as string,
                     description: (() => { const intro = descriptionIntro.trim(); const bullets = descriptionBullets.split("\n").map(b => b.trim()).filter(Boolean).map(b => `• ${b}`); return intro ? [intro, ...bullets].join(" | ") : bullets.join(" | "); })(),
-                    tags: (fd.get('tags') as string).split(',').map(s => s.trim()).filter(Boolean),
+                    tags: editingSession.session?.tags ?? [],
                     showTime: editingSession.session?.showTime ?? true,
                     showDuration: editingSession.session?.showDuration ?? true,
                     showType: editingSession.session?.showType ?? true,
@@ -1823,11 +1877,6 @@ export default function AdminPage() {
                     <label className="block text-sm font-semibold text-slate-700 mb-1.5">Room</label>
                     <input name="room" defaultValue={editingSession.session?.room} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
                   </div>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Tags (comma separated)</label>
-                  <input name="tags" placeholder="AI, Design, Leadership" defaultValue={editingSession.session?.tags?.join(', ')} className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all" />
                 </div>
 
                 <div>

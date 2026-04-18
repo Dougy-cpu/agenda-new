@@ -27,6 +27,8 @@ import type {
   HealthStatus,
   ReorderInput,
   ReorderSessions200,
+  ReorderStreamsInput,
+  ReorderStreams200,
   Session,
   SessionTypeConfig,
   Speaker,
@@ -1683,6 +1685,40 @@ export const useDeleteStream = <TError = ErrorType<unknown>, TContext = unknown>
     Awaited<ReturnType<typeof deleteStream>>,
     { streamId: number }
   > = ({ streamId }) => deleteStream(streamId, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
+export const reorderStreams = async (
+  body: BodyType<ReorderStreamsInput>,
+  options?: RequestInit,
+): Promise<ReorderStreams200> =>
+  customFetch<ReorderStreams200>(`/api/streams/reorder`, {
+    ...options,
+    method: "POST",
+    body: JSON.stringify(body),
+  });
+export type ReorderStreamsMutationResult = NonNullable<Awaited<ReturnType<typeof reorderStreams>>>;
+export type ReorderStreamsMutationBody = BodyType<ReorderStreamsInput>;
+export type ReorderStreamsMutationError = ErrorType<unknown>;
+export const useReorderStreams = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof reorderStreams>>,
+    TError,
+    { data: BodyType<ReorderStreamsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof reorderStreams>>,
+  TError,
+  { data: BodyType<ReorderStreamsInput> },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof reorderStreams>>,
+    { data: BodyType<ReorderStreamsInput> }
+  > = ({ data }) => reorderStreams(data, requestOptions);
   return useMutation({ mutationFn, ...mutationOptions });
 };
 

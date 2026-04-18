@@ -1,6 +1,6 @@
 import { useState, createContext, useContext, useEffect, useRef } from "react";
 import { conferenceInfo } from "@/data/config";
-import { useListDays, useListSessionTypes, useGetStreamSettings } from "@workspace/api-client-react";
+import { useListDays, useListSessionTypes, useGetStreamSettings, useListStreams } from "@workspace/api-client-react";
 import {
   ChevronDown,
   MapPin,
@@ -12,6 +12,7 @@ import type {
   Day,
   TagStyle,
   SessionTypeConfig,
+  Stream,
 } from "@workspace/api-client-react/src/generated/api.schemas";
 
 // Brand colours
@@ -1159,12 +1160,29 @@ function streamFingerprint(group: TimeGroup): string {
     .join("||");
 }
 
-function groupIntoStreamBlocks(timeGroups: TimeGroup[]): RenderItem[] {
+function sessionHasStreamMetadata(session: Session): boolean {
+  return !!(session.boxColor?.trim());
+}
+
+function sortGroupByStreams(group: TimeGroup, streams: Stream[]): TimeGroup {
+  if (streams.length === 0) return group;
+  const sorted = group.sessions.slice().sort((a, b) => {
+    const sa = streams.find(s => s.color === a.boxColor);
+    const sb = streams.find(s => s.color === b.boxColor);
+    return (sa?.sortOrder ?? 999) - (sb?.sortOrder ?? 999);
+  });
+  return { ...group, sessions: sorted };
+}
+
+function groupIntoStreamBlocks(timeGroups: TimeGroup[], streams: Stream[] = []): RenderItem[] {
   const items: RenderItem[] = [];
   let i = 0;
   while (i < timeGroups.length) {
-    const g = timeGroups[i];
-    if (g.sessions.length <= 1) {
+    const g = sortGroupByStreams(timeGroups[i], streams);
+    const isStreamGroup =
+      g.sessions.length > 1 ||
+      (g.sessions.length === 1 && sessionHasStreamMetadata(g.sessions[0]));
+    if (!isStreamGroup) {
       items.push({ kind: "single", group: g });
       i++;
     } else {
@@ -1172,13 +1190,21 @@ function groupIntoStreamBlocks(timeGroups: TimeGroup[]): RenderItem[] {
       const blockFingerprint = streamFingerprint(g);
       const blockGroups: TimeGroup[] = [g];
       i++;
-      while (
-        i < timeGroups.length &&
-        timeGroups[i].sessions.length === streamCount &&
-        streamFingerprint(timeGroups[i]) === blockFingerprint
-      ) {
-        blockGroups.push(timeGroups[i]);
-        i++;
+      while (i < timeGroups.length) {
+        const next = sortGroupByStreams(timeGroups[i], streams);
+        const nextIsStream =
+          next.sessions.length > 1 ||
+          (next.sessions.length === 1 && sessionHasStreamMetadata(next.sessions[0]));
+        if (
+          nextIsStream &&
+          next.sessions.length === streamCount &&
+          streamFingerprint(next) === blockFingerprint
+        ) {
+          blockGroups.push(next);
+          i++;
+        } else {
+          break;
+        }
       }
       items.push({ kind: "stream-block", groups: blockGroups });
     }
@@ -1214,6 +1240,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   const { data: days, isLoading, error } = useListDays();
   const { data: sessionTypes = [] } = useListSessionTypes();
   const { data: streamSettingsData } = useGetStreamSettings();
+  const { data: streams = [] } = useListStreams();
   const streamSettings = {
     pillRadius: streamSettingsData?.pillRadius ?? "full",
     bandOpacity: streamSettingsData?.bandOpacity ?? 10,
@@ -1383,7 +1410,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
             {/* Now live absolute overlay */}
             {isToday && indicatorTop !== null && <NowOverlay top={indicatorTop} />}
 
-            {groupIntoStreamBlocks(groups).map((item, idx) => {
+            {groupIntoStreamBlocks(groups, streams).map((item, idx) => {
               const animDelay = Math.min(idx * 40, 200);
               if (item.kind === "stream-block") {
                 return (
