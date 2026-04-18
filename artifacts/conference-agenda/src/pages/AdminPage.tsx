@@ -2374,6 +2374,58 @@ export default function AdminPage() {
                           ))}
                         </div>
                       </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Preview</label>
+                        <div className="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50" style={{ height: "80px" }}>
+                          <div
+                            style={{
+                              position: "absolute",
+                              right: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: imgBleedWidth === "narrow" ? "25%" : imgBleedWidth === "wide" ? "45%" : imgBleedWidth === "full" ? "55%" : "35%",
+                              pointerEvents: "none",
+                            }}
+                          >
+                            <img
+                              src={imgImage}
+                              alt=""
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: imgFit === "contain" ? "contain" : "cover",
+                                objectPosition: `${imgFocalX ?? 50}% ${imgFocalY ?? 50}%`,
+                                display: "block",
+                              }}
+                            />
+                            <div
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                background: (() => {
+                                  const w = imgBleedWidth;
+                                  const [s1, s2] =
+                                    w === "narrow" ? [10, 45] :
+                                    w === "wide"   ? [22, 68] :
+                                    w === "full"   ? [25, 72] :
+                                                     [18, 62];
+                                  const bleedHex = "#f8fafc";
+                                  const midOpacity =
+                                    imgBleedGradient === "soft"  ? "77" :
+                                    imgBleedGradient === "sharp" ? "f0" :
+                                                                    "dd";
+                                  return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}${midOpacity} ${s1}%, ${bleedHex}00 ${s2}%)`;
+                                })(),
+                              }}
+                            />
+                          </div>
+                          <div className="absolute inset-0 p-3 flex flex-col justify-center gap-1.5" style={{ zIndex: 1 }}>
+                            <div className="h-2.5 rounded bg-slate-300/80" style={{ width: "58%" }} />
+                            <div className="h-2 rounded bg-slate-200/80" style={{ width: "38%" }} />
+                            <div className="h-2 rounded bg-slate-200/80" style={{ width: "46%" }} />
+                          </div>
+                        </div>
+                      </div>
                     </>
                   )}
                 </>
