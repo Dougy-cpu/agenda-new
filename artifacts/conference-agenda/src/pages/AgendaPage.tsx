@@ -500,7 +500,9 @@ function SessionItem({
                     w === "wide"   ? [22, 68] :
                     w === "full"   ? [25, 72] :
                                      [18, 62];
-                  return `linear-gradient(to right, ${bleedBase} 0%, ${bleedBase}dd ${s1}%, transparent ${s2}%)`;
+                  // Use same colour at alpha-0 so CSS doesn't interpolate through black
+                  const bleedHex = bleedBase.startsWith('#') ? bleedBase.slice(0, 7) : bleedBase;
+                  return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}dd ${s1}%, ${bleedHex}00 ${s2}%)`;
                 })(),
               }}
             />
@@ -509,6 +511,13 @@ function SessionItem({
         <button
           onClick={handleToggle}
           className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
+          style={{
+            position: "relative",
+            zIndex: 1,
+            ...(session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip"
+              ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} + 1rem)` }
+              : {}),
+          }}
           aria-expanded={open}
         >
           {/* Time column */}
@@ -658,6 +667,13 @@ function SessionItem({
         {open && canExpand && (
           <div
             className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
+            style={{
+              position: "relative",
+              zIndex: 1,
+              ...(session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip"
+                ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} + 1.5rem)` }
+                : {}),
+            }}
           >
             {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
             <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.5rem" }} />
