@@ -1727,6 +1727,57 @@ export default function AdminPage() {
                         <p className="text-xs text-slate-400 mt-1.5">
                           {styleImageBleedWidth === "narrow" ? "25% of card width" : styleImageBleedWidth === "medium" ? "35% of card width" : styleImageBleedWidth === "wide" ? "45% of card width" : "55% of card width"}
                         </p>
+                        <div
+                          className="mt-3 rounded-lg overflow-hidden border border-slate-200 relative"
+                          style={{ height: 68, background: styleCardBg || "#ffffff" }}
+                        >
+                          <div
+                            style={{
+                              position: "absolute",
+                              right: 0,
+                              top: 0,
+                              bottom: 0,
+                              width: styleImageBleedWidth === "narrow" ? "25%" : styleImageBleedWidth === "wide" ? "45%" : styleImageBleedWidth === "full" ? "55%" : "35%",
+                              transition: "width 0.25s ease",
+                              zIndex: 0,
+                            }}
+                          >
+                            <img
+                              src={styleImage ?? ""}
+                              alt=""
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: styleImageFit === "contain" ? "contain" : "cover",
+                                objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
+                                display: "block",
+                              }}
+                            />
+                            <div
+                              style={{
+                                position: "absolute",
+                                inset: 0,
+                                background: (() => {
+                                  const base = styleCardBg || "#ffffff";
+                                  const [s1, s2] =
+                                    styleImageBleedWidth === "narrow" ? [10, 45] :
+                                    styleImageBleedWidth === "wide"   ? [22, 68] :
+                                    styleImageBleedWidth === "full"   ? [25, 72] :
+                                                                        [18, 62];
+                                  return `linear-gradient(to right, ${base} 0%, ${base}dd ${s1}%, transparent ${s2}%)`;
+                                })(),
+                              }}
+                            />
+                          </div>
+                          <div
+                            className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
+                            style={{ zIndex: 1, pointerEvents: "none" }}
+                          >
+                            <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.25)" }} />
+                            <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.18)" }} />
+                          </div>
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">Preview of bleed at selected width</p>
                       </div>
                     )}
                   </>
