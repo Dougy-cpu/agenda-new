@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, type ReactNode } from "react";
 import { Link } from "wouter";
 import { conferenceInfo } from "@/data/config";
 import { 
@@ -771,6 +771,17 @@ const colorHex = (c: string) => c && c.length >= 7 ? c.slice(0, 7) : (c || '#000
 const colorAlpha = (c: string): number => c && c.length === 9 ? Math.round(parseInt(c.slice(7, 9), 16) / 255 * 100) : 100;
 const withAlpha = (c: string, a: number): string =>
   a >= 100 ? (c || '#000000').slice(0, 7) : `${(c || '#000000').slice(0, 7)}${Math.round(a / 100 * 255).toString(16).padStart(2, '0')}`;
+
+function HintRow({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-xs text-sky-600 mt-1 flex items-start gap-1">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 mt-px shrink-0">
+        <path fillRule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clipRule="evenodd" />
+      </svg>
+      <span>{children}</span>
+    </p>
+  );
+}
 
 export default function AdminPage() {
   const queryClient = useQueryClient();
@@ -1678,7 +1689,7 @@ export default function AdminPage() {
                     placeholder="e.g. Strategy, Decisions and Influence"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm"
                   />
-                  <p className="text-xs text-slate-400 mt-1">Shown in the card header instead of room name when set.</p>
+                  <HintRow>Shown in the card header instead of room name when set.</HintRow>
                 </div>
               </div>
 
@@ -1715,9 +1726,9 @@ export default function AdminPage() {
                           </button>
                         ))}
                       </div>
-                      <p className="text-xs text-slate-400 mt-1.5">
+                      <HintRow>
                         {styleImageSize === "banner" ? "Full-width, aspect ratio height (16:9 or square)" : styleImageSize === "strip" ? "Full-width strip at fixed 120px height" : `Corner thumbnail (${styleImageSize === "small" ? "80–112px" : styleImageSize === "medium" ? "112–160px" : styleImageSize === "large" ? "144–220px" : "220–300px"} wide)`}
-                      </p>
+                      </HintRow>
                     </div>
                     <div>
                       <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Shape</label>
@@ -1817,21 +1828,16 @@ export default function AdminPage() {
                             </div>
                           </div>
                         )}
-                        <p className="text-xs text-slate-400 mt-1">
+                        <HintRow>
                           {styleImageSize === "strip"
                             ? "Preview of strip — image fills full card width at fixed height"
                             : `Preview of banner — image fills full card width (${styleImageFormat === "square" ? "1:1" : "16:9"})`}
-                        </p>
-                        <p className="text-xs text-sky-600 mt-0.5 flex items-start gap-1">
-                          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" className="w-3.5 h-3.5 mt-px shrink-0">
-                            <path fillRule="evenodd" d="M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0Zm-7-4a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM9 9a.75.75 0 0 0 0 1.5h.253a.25.25 0 0 1 .244.304l-.459 2.066A1.75 1.75 0 0 0 10.747 15H11a.75.75 0 0 0 0-1.5h-.253a.25.25 0 0 1-.244-.304l.459-2.066A1.75 1.75 0 0 0 9.253 9H9Z" clipRule="evenodd" />
-                          </svg>
-                          <span>
-                            {styleImageFit === "contain"
-                              ? "Card background shows around letterboxed image"
-                              : "Image fills the full area — card background hidden"}
-                          </span>
-                        </p>
+                        </HintRow>
+                        <HintRow>
+                          {styleImageFit === "contain"
+                            ? "Card background shows around letterboxed image"
+                            : "Image fills the full area — card background hidden"}
+                        </HintRow>
                       </div>
                     )}
                     {styleImageSize !== "banner" && styleImageSize !== "strip" && (
@@ -1846,9 +1852,9 @@ export default function AdminPage() {
                               </button>
                             ))}
                           </div>
-                          <p className="text-xs text-slate-400 mt-1.5">
+                          <HintRow>
                             {styleImageBleedWidth === "narrow" ? "25% of card width" : styleImageBleedWidth === "medium" ? "35% of card width" : styleImageBleedWidth === "wide" ? "45% of card width" : "55% of card width"}
-                          </p>
+                          </HintRow>
                           <div
                             className="mt-3 rounded-lg overflow-hidden border border-slate-200 relative"
                             style={{ height: 68, background: styleCardBg || "#ffffff" }}
@@ -1903,7 +1909,7 @@ export default function AdminPage() {
                               <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.18)" }} />
                             </div>
                           </div>
-                          <p className="text-xs text-slate-400 mt-1">Preview of bleed at selected width</p>
+                          <HintRow>Preview of bleed at selected width</HintRow>
                         </div>
                         <div>
                           <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fade Intensity</label>
@@ -1915,9 +1921,9 @@ export default function AdminPage() {
                               </button>
                             ))}
                           </div>
-                          <p className="text-xs text-slate-400 mt-1.5">
+                          <HintRow>
                             {styleImageBleedGradient === "soft" ? "Gentle, gradual blend into the card" : styleImageBleedGradient === "sharp" ? "Bold, dramatic cut-off edge" : "Balanced blend (default)"}
-                          </p>
+                          </HintRow>
                         </div>
                       </>
 
