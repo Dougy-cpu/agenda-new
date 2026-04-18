@@ -111,12 +111,14 @@ function getTagStyle(tag: string, tagStyles?: TagStyle[]) {
 const SessionTypesCtx = createContext<SessionTypeConfig[]>([]);
 
 // Context for stream appearance settings
-const StreamSettingsCtx = createContext<{ pillRadius: string; bandOpacity: number; columnGap: number; showCardHeaders: boolean; bandBgColor: string }>({
+const StreamSettingsCtx = createContext<{ pillRadius: string; bandOpacity: number; columnGap: number; showCardHeaders: boolean; bandBgColor: string; showTrackHeadings: boolean; soloSessionAsPlenary: boolean }>({
   pillRadius: "full",
   bandOpacity: 10,
   columnGap: 12,
   showCardHeaders: true,
   bandBgColor: "",
+  showTrackHeadings: true,
+  soloSessionAsPlenary: false,
 });
 
 // Context that provides the embed base URL — set in embed.tsx, empty in main app.
@@ -1085,7 +1087,7 @@ function StreamBlock({
   nowMinutes?: number;
 }) {
   const [blockRef, inView] = useInView();
-  const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders } = useContext(StreamSettingsCtx);
+  const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, showTrackHeadings } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
 
   // Pill border-radius
@@ -1168,15 +1170,17 @@ function StreamBlock({
       }}
     >
       {/* Pill row — stream name labels, one per column */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
-          columnGap: `${columnGap}px`,
-        }}
-      >
-        {pillRow}
-      </div>
+      {showTrackHeadings && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
+            columnGap: `${columnGap}px`,
+          }}
+        >
+          {pillRow}
+        </div>
+      )}
 
       {/* Session grid */}
       <div
@@ -1341,14 +1345,14 @@ function sortGroupByStreams(group: TimeGroup, streams: Stream[]): TimeGroup {
   return { ...group, sessions: sorted };
 }
 
-function groupIntoStreamBlocks(timeGroups: TimeGroup[], streams: Stream[] = []): RenderItem[] {
+function groupIntoStreamBlocks(timeGroups: TimeGroup[], streams: Stream[] = [], soloSessionAsPlenary = false): RenderItem[] {
   const items: RenderItem[] = [];
   let i = 0;
   while (i < timeGroups.length) {
     const g = sortGroupByStreams(timeGroups[i], streams);
     const isStreamGroup =
       g.sessions.length > 1 ||
-      (g.sessions.length === 1 && sessionHasStreamMetadata(g.sessions[0]));
+      (!soloSessionAsPlenary && g.sessions.length === 1 && sessionHasStreamMetadata(g.sessions[0]));
     if (!isStreamGroup) {
       items.push({ kind: "single", group: g });
       i++;
@@ -1361,7 +1365,7 @@ function groupIntoStreamBlocks(timeGroups: TimeGroup[], streams: Stream[] = []):
         const next = sortGroupByStreams(timeGroups[i], streams);
         const nextIsStream =
           next.sessions.length > 1 ||
-          (next.sessions.length === 1 && sessionHasStreamMetadata(next.sessions[0]));
+          (!soloSessionAsPlenary && next.sessions.length === 1 && sessionHasStreamMetadata(next.sessions[0]));
         if (
           nextIsStream &&
           next.sessions.length === streamCount &&
@@ -1414,6 +1418,8 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
     columnGap: streamSettingsData?.columnGap ?? 12,
     showCardHeaders: streamSettingsData?.showCardHeaders ?? true,
     bandBgColor: streamSettingsData?.bandBgColor ?? "",
+    showTrackHeadings: streamSettingsData?.showTrackHeadings ?? true,
+    soloSessionAsPlenary: streamSettingsData?.soloSessionAsPlenary ?? false,
   };
   const nowMinutes = useNowMinutes();
   const scrollProgress = useScrollProgress();
@@ -1579,7 +1585,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
             {/* Now live absolute overlay */}
             {isToday && indicatorTop !== null && <NowOverlay top={indicatorTop} />}
 
-            {groupIntoStreamBlocks(groups, streams).map((item, idx) => {
+            {groupIntoStreamBlocks(groups, streams, streamSettings.soloSessionAsPlenary).map((item, idx) => {
               const animDelay = Math.min(idx * 40, 200);
               if (item.kind === "stream-block") {
                 return (

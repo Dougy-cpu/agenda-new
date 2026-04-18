@@ -252,6 +252,8 @@ export interface UpdateStreamInput {
 }
 
 export interface StreamSettings {
+  showTrackHeadings: boolean;
+  soloSessionAsPlenary: boolean;
   id: number;
   pillRadius: string;
   bandOpacity: number;
@@ -266,6 +268,8 @@ export interface UpdateStreamSettingsInput {
   columnGap?: number;
   showCardHeaders?: boolean;
   bandBgColor?: string;
+  showTrackHeadings?: boolean;
+  soloSessionAsPlenary?: boolean;
 }
 
 export interface ErrorEnvelope {

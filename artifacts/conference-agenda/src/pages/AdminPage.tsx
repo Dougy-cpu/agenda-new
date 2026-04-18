@@ -1116,7 +1116,7 @@ export default function AdminPage() {
   const [streamsDraft, setStreamsDraft] = useState({ label: "", color: "#E74F3E" });
   const [editingStreamId, setEditingStreamId] = useState<number | null>(null);
   const [editingStreamDraft, setEditingStreamDraft] = useState<StreamDraft>({ label: "", color: "#E74F3E", bandBgColor: null, showCardHeaders: null });
-  const [streamSettingsDraft, setStreamSettingsDraft] = useState({ pillRadius: "full", bandOpacity: 10, columnGap: 12, showCardHeaders: true, bandBgColor: "" });
+  const [streamSettingsDraft, setStreamSettingsDraft] = useState({ pillRadius: "full", bandOpacity: 10, columnGap: 12, showCardHeaders: true, bandBgColor: "", showTrackHeadings: true, soloSessionAsPlenary: false });
   useEffect(() => {
     if (streamSettings) {
       setStreamSettingsDraft({
@@ -1125,6 +1125,8 @@ export default function AdminPage() {
         columnGap: streamSettings.columnGap ?? 12,
         showCardHeaders: streamSettings.showCardHeaders ?? true,
         bandBgColor: streamSettings.bandBgColor ?? "",
+        showTrackHeadings: streamSettings.showTrackHeadings ?? true,
+        soloSessionAsPlenary: streamSettings.soloSessionAsPlenary ?? false,
       });
     }
   }, [streamSettings]);
@@ -1716,9 +1718,31 @@ export default function AdminPage() {
                       {streamSettingsDraft.showCardHeaders ? "Shown" : "Hidden"}
                     </button>
                   </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Track Headings</label>
+                    <p className="text-xs text-slate-500 mb-2">The coloured pill labels above each stream column showing the track name. Hide to let the cards speak for themselves.</p>
+                    <button
+                      type="button"
+                      onClick={() => setStreamSettingsDraft(d => ({ ...d, showTrackHeadings: !d.showTrackHeadings }))}
+                      className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${streamSettingsDraft.showTrackHeadings ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
+                    >
+                      {streamSettingsDraft.showTrackHeadings ? "Shown" : "Hidden"}
+                    </button>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Solo Sessions as Plenary</label>
+                    <p className="text-xs text-slate-500 mb-2">When a stream time slot has only one session (no parallel sessions), display it in the full-width plenary style instead of as a stream card.</p>
+                    <button
+                      type="button"
+                      onClick={() => setStreamSettingsDraft(d => ({ ...d, soloSessionAsPlenary: !d.soloSessionAsPlenary }))}
+                      className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${streamSettingsDraft.soloSessionAsPlenary ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
+                    >
+                      {streamSettingsDraft.soloSessionAsPlenary ? "Enabled" : "Disabled"}
+                    </button>
+                  </div>
                   <div className="pt-2">
                     <Button
-                      onClick={() => updateStreamSettingsMut.mutate({ data: { pillRadius: streamSettingsDraft.pillRadius, bandOpacity: streamSettingsDraft.bandOpacity, columnGap: streamSettingsDraft.columnGap, showCardHeaders: streamSettingsDraft.showCardHeaders, bandBgColor: streamSettingsDraft.bandBgColor } })}
+                      onClick={() => updateStreamSettingsMut.mutate({ data: { pillRadius: streamSettingsDraft.pillRadius, bandOpacity: streamSettingsDraft.bandOpacity, columnGap: streamSettingsDraft.columnGap, showCardHeaders: streamSettingsDraft.showCardHeaders, bandBgColor: streamSettingsDraft.bandBgColor, showTrackHeadings: streamSettingsDraft.showTrackHeadings, soloSessionAsPlenary: streamSettingsDraft.soloSessionAsPlenary } })}
                       disabled={updateStreamSettingsMut.isPending}
                       className="gap-2"
                     >

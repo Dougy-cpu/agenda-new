@@ -93,6 +93,8 @@ export const streamSettingsTable = pgTable("stream_settings", {
   columnGap: integer("column_gap").notNull().default(12),
   showCardHeaders: boolean("show_card_headers").notNull().default(true),
   bandBgColor: text("band_bg_color").notNull().default(""),
+  showTrackHeadings: boolean("show_track_headings").notNull().default(true),
+  soloSessionAsPlenary: boolean("solo_session_as_plenary").notNull().default(false),
 });
 
 export const uploadsTable = pgTable("uploads", {

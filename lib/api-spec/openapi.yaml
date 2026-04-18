@@ -1094,6 +1094,10 @@ components:
           type: boolean
         bandBgColor:
           type: string
+        showTrackHeadings:
+          type: boolean
+        soloSessionAsPlenary:
+          type: boolean
       required:
         - id
         - pillRadius
@@ -1101,6 +1105,8 @@ components:
         - columnGap
         - showCardHeaders
         - bandBgColor
+        - showTrackHeadings
+        - soloSessionAsPlenary
 
     UpdateStreamSettingsInput:
       type: object
@@ -1115,6 +1121,10 @@ components:
           type: boolean
         bandBgColor:
           type: string
+        showTrackHeadings:
+          type: boolean
+        soloSessionAsPlenary:
+          type: boolean
 
     ReorderStreamsInput:
       type: object
