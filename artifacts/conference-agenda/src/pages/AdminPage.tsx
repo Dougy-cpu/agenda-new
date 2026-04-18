@@ -1701,6 +1701,12 @@ export default function AdminPage() {
                 </div>
                 {/* Streams list */}
                 <div className="space-y-2">
+                  {streams.length > 0 && (
+                    <p className="text-xs text-slate-400 flex items-center gap-1">
+                      <span>Drag to set column order on the agenda</span>
+                      <span className="font-medium text-slate-500">(top = leftmost column)</span>
+                    </p>
+                  )}
                   <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleStreamDragEnd}>
                     <SortableContext items={streams.slice().sort((a, b) => a.sortOrder - b.sortOrder).map(s => s.id)} strategy={verticalListSortingStrategy}>
                       {streams.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((stream) => (
