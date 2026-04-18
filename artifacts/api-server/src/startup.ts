@@ -97,30 +97,12 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS accent_style text NOT NULL DEFAULT 'border';
   `);
 
-  // Idempotent rename: header_note → header_title, show_header_note → show_header_title.
-  // RENAME when old column exists (preserves all values); copy+drop when both exist
-  // (partial migration); ADD directly if neither exists (fresh DB).
+  // Ensure header_title columns exist (fresh DB path; legacy header_note columns
+  // were already dropped by the DROP COLUMN IF EXISTS block that follows).
   await client.query(`
-    DO $$
-    BEGIN
-      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_note')
-         AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_title')
-      THEN
-        ALTER TABLE sessions RENAME COLUMN header_note TO header_title;
-        ALTER TABLE sessions RENAME COLUMN show_header_note TO show_header_title;
-      ELSIF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_note')
-         AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_title')
-      THEN
-        UPDATE sessions SET header_title = header_note, show_header_title = show_header_note;
-        ALTER TABLE sessions DROP COLUMN header_note;
-        ALTER TABLE sessions DROP COLUMN show_header_note;
-      ELSIF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_title')
-      THEN
-        ALTER TABLE sessions
-          ADD COLUMN header_title      text    NOT NULL DEFAULT '',
-          ADD COLUMN show_header_title boolean NOT NULL DEFAULT true;
-      END IF;
-    END $$;
+    ALTER TABLE sessions
+      ADD COLUMN IF NOT EXISTS header_title      text    NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS show_header_title boolean NOT NULL DEFAULT true;
   `);
 
   // Drop legacy columns now that the header_note → header_title migration has run everywhere.
