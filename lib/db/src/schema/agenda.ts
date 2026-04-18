@@ -82,6 +82,8 @@ export const streamsTable = pgTable("streams", {
   label: text("label").notNull(),
   color: text("color").notNull().default("#E74F3E"),
   sortOrder: integer("sort_order").notNull().default(0),
+  bandBgColor: text("band_bg_color"),
+  showCardHeaders: boolean("show_card_headers"),
 });
 
 export const streamSettingsTable = pgTable("stream_settings", {

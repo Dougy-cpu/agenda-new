@@ -1041,6 +1041,12 @@ components:
           type: string
         sortOrder:
           type: integer
+        bandBgColor:
+          type: string
+          nullable: true
+        showCardHeaders:
+          type: boolean
+          nullable: true
       required:
         - id
         - label
@@ -1066,6 +1072,12 @@ components:
           type: string
         sortOrder:
           type: integer
+        bandBgColor:
+          type: string
+          nullable: true
+        showCardHeaders:
+          type: boolean
+          nullable: true
 
     StreamSettings:
       type: object

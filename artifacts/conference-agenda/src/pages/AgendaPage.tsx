@@ -718,12 +718,13 @@ function SessionItem({
 }
 
 /* ─── Parallel track card (compact, inside a 3-col grid) ────────────────── */
-function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { session: Session; isLive?: boolean; hideLabelInHeader?: boolean }) {
+function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCardHeadersOverride }: { session: Session; isLive?: boolean; hideLabelInHeader?: boolean; showCardHeadersOverride?: boolean }) {
   const [open, setOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const resolveImgSrc = useResolveImgSrc();
   const sessionTypes = useContext(SessionTypesCtx);
-  const { showCardHeaders } = useContext(StreamSettingsCtx);
+  const { showCardHeaders: globalShowCardHeaders } = useContext(StreamSettingsCtx);
+  const showCardHeaders = showCardHeadersOverride ?? globalShowCardHeaders;
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const showType = session.showType ?? true;
   const showTitle = session.showTitle ?? true;
@@ -992,17 +993,18 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
 /* ─── Stream block — merges consecutive parallel time-slots into columns ─── */
 function StreamBlock({
   groups,
+  streams = [],
   animDelay = 0,
   nowMinutes = -1,
 }: {
   groups: Array<{ time: string; duration: string; sessions: Session[] }>;
+  streams?: Stream[];
   animDelay?: number;
   nowMinutes?: number;
 }) {
   const [blockRef, inView] = useInView();
-  const { pillRadius, bandOpacity, columnGap, bandBgColor } = useContext(StreamSettingsCtx);
+  const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
-  const hasBandBg = !!bandBgColor?.trim();
 
   // Pill border-radius
   const pillBr =
@@ -1020,69 +1022,36 @@ function StreamBlock({
     groups.find(g => g.sessions[i])?.sessions[i]
   );
 
+  // Match each column rep to a Stream object (for per-stream overrides)
+  const colStreams: (Stream | undefined)[] = colReps.map(rep => {
+    if (!rep) return undefined;
+    return streams.find(s => s.color === (rep.boxColor ?? "") && s.label === (rep.subTrackLabel?.trim() ?? ""))
+      ?? streams.find(s => s.color === (rep.boxColor ?? ""));
+  });
+
   const totalRows = groups.length;
 
-  // Cell border-radius: connected look — only round the top of first row and bottom of last row
-  function cellBr(groupIdx: number): string {
-    if (hasBandBg) return "8px"; // cells are separate cards within the band
+  // Per-column effective band background (stream override → global → null)
+  const colBandBg = (colIdx: number): string | null => {
+    const streamOverride = colStreams[colIdx]?.bandBgColor;
+    if (streamOverride !== undefined && streamOverride !== null) return streamOverride;
+    return bandBgColor?.trim() || null;
+  };
+
+  // Per-column effective showCardHeaders (stream override → global)
+  const colShowHeaders = (colIdx: number): boolean =>
+    colStreams[colIdx]?.showCardHeaders ?? globalShowCardHeaders;
+
+  // Cell border-radius: connected look — only round top of first row / bottom of last row
+  function cellBr(groupIdx: number, hasSolidBg: boolean): string {
+    if (hasSolidBg) return "8px";
     if (totalRows === 1) return "10px";
     if (groupIdx === 0) return "10px 10px 0 0";
     if (groupIdx === totalRows - 1) return "0 0 10px 10px";
     return "0";
   }
 
-  const grid = (
-    <div
-      style={{
-        display: "grid",
-        gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
-        columnGap: `${columnGap}px`,
-        rowGap: hasBandBg ? "8px" : "2px",
-        alignItems: "stretch",
-      }}
-    >
-      {/* Rows — one row per time group; cards in the same row share height */}
-      {groups.flatMap((group, groupIdx) =>
-        Array.from({ length: streamCount }, (_, colIdx) => {
-          const session = group.sessions[colIdx];
-          const rep = colReps[colIdx];
-          const streamColor = rep?.boxColor || BRAND_RED;
-          if (!session) {
-            return (
-              <div
-                key={`empty-${groupIdx}-${colIdx}`}
-                style={{
-                  backgroundColor: hasBandBg ? "transparent" : `${streamColor}${bandAlphaHex}`,
-                  borderRadius: cellBr(groupIdx),
-                  minHeight: "24px",
-                }}
-              />
-            );
-          }
-          const sStart = parseTimeToMinutes(session.time);
-          const sDur = parseDurationToMinutes(session.duration);
-          const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
-          return (
-            <div
-              key={session.id}
-              data-group-time={colIdx === 0 ? session.time : undefined}
-              style={{
-                backgroundColor: hasBandBg ? "transparent" : `${streamColor}${bandAlphaHex}`,
-                borderRadius: cellBr(groupIdx),
-                padding: hasBandBg ? "0" : "8px",
-                display: "flex",
-                flexDirection: "column",
-              }}
-            >
-              <TrackCard session={session} isLive={sLive} hideLabelInHeader />
-            </div>
-          );
-        })
-      )}
-    </div>
-  );
-
-  // Outer wrapper — fade-in animation + optional band background container
+  // Pill row — stream name labels, one per column
   const pillRow = colReps.map((rep, colIdx) => {
     if (!rep) return <div key={`pill-${colIdx}`} />;
     const streamColor = rep.boxColor || BRAND_RED;
@@ -1127,18 +1096,56 @@ function StreamBlock({
         {pillRow}
       </div>
 
-      {/* Session grid — optionally wrapped in band background */}
-      {hasBandBg ? (
-        <div
-          style={{
-            backgroundColor: bandBgColor,
-            borderRadius: "10px",
-            padding: "10px",
-          }}
-        >
-          {grid}
-        </div>
-      ) : grid}
+      {/* Session grid */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
+          columnGap: `${columnGap}px`,
+          rowGap: "2px",
+          alignItems: "stretch",
+        }}
+      >
+        {groups.flatMap((group, groupIdx) =>
+          Array.from({ length: streamCount }, (_, colIdx) => {
+            const session = group.sessions[colIdx];
+            const rep = colReps[colIdx];
+            const streamColor = rep?.boxColor || BRAND_RED;
+            const bg = colBandBg(colIdx);
+            const hasSolidBg = !!bg;
+            if (!session) {
+              return (
+                <div
+                  key={`empty-${groupIdx}-${colIdx}`}
+                  style={{
+                    backgroundColor: hasSolidBg ? bg : `${streamColor}${bandAlphaHex}`,
+                    borderRadius: cellBr(groupIdx, hasSolidBg),
+                    minHeight: "24px",
+                  }}
+                />
+              );
+            }
+            const sStart = parseTimeToMinutes(session.time);
+            const sDur = parseDurationToMinutes(session.duration);
+            const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
+            return (
+              <div
+                key={session.id}
+                data-group-time={colIdx === 0 ? session.time : undefined}
+                style={{
+                  backgroundColor: hasSolidBg ? bg : `${streamColor}${bandAlphaHex}`,
+                  borderRadius: cellBr(groupIdx, hasSolidBg),
+                  padding: "8px",
+                  display: "flex",
+                  flexDirection: "column",
+                }}
+              >
+                <TrackCard session={session} isLive={sLive} hideLabelInHeader showCardHeadersOverride={colShowHeaders(colIdx)} />
+              </div>
+            );
+          })
+        )}
+      </div>
     </div>
   );
 }
@@ -1497,6 +1504,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
                   <StreamBlock
                     key={item.groups[0].time}
                     groups={item.groups}
+                    streams={streams}
                     animDelay={animDelay}
                     nowMinutes={isToday ? nowMinutes : -1}
                   />

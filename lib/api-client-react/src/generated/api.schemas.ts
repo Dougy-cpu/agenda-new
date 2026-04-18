@@ -234,6 +234,8 @@ export interface Stream {
   label: string;
   color: string;
   sortOrder: number;
+  bandBgColor?: string | null;
+  showCardHeaders?: boolean | null;
 }
 
 export interface CreateStreamInput {
@@ -245,6 +247,8 @@ export interface UpdateStreamInput {
   label?: string;
   color?: string;
   sortOrder?: number;
+  bandBgColor?: string | null;
+  showCardHeaders?: boolean | null;
 }
 
 export interface StreamSettings {

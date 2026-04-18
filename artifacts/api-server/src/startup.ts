@@ -123,6 +123,12 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
   `);
 
   await client.query(`
+    ALTER TABLE streams
+      ADD COLUMN IF NOT EXISTS band_bg_color text,
+      ADD COLUMN IF NOT EXISTS show_card_headers boolean;
+  `);
+
+  await client.query(`
     ALTER TABLE stream_settings
       ADD COLUMN IF NOT EXISTS show_card_headers boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS band_bg_color text NOT NULL DEFAULT '';

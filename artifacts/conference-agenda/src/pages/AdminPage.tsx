@@ -812,6 +812,8 @@ function HintRow({ children }: { children: ReactNode }) {
   );
 }
 
+type StreamDraft = { label: string; color: string; bandBgColor: string | null; showCardHeaders: boolean | null };
+
 function SortableStreamRow({
   stream,
   editingStreamId,
@@ -823,32 +825,86 @@ function SortableStreamRow({
 }: {
   stream: Stream;
   editingStreamId: number | null;
-  editingStreamDraft: { label: string; color: string };
+  editingStreamDraft: StreamDraft;
   setEditingStreamId: (id: number | null) => void;
-  setEditingStreamDraft: (d: { label: string; color: string }) => void;
+  setEditingStreamDraft: (d: StreamDraft) => void;
   onSave: () => void;
   onDelete: () => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: stream.id });
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 1 };
+  const isEditing = editingStreamId === stream.id;
+
+  const headerOverrideOptions: Array<{ value: boolean | null; label: string }> = [
+    { value: null, label: "Global" },
+    { value: true, label: "Show" },
+    { value: false, label: "Hide" },
+  ];
+
   return (
     <div ref={setNodeRef} style={style} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
-      {editingStreamId === stream.id ? (
-        <div className="flex items-end gap-3">
-          <div className="flex-1">
-            <input
-              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
-              value={editingStreamDraft.label}
-              onChange={e => setEditingStreamDraft({ ...editingStreamDraft, label: e.target.value })}
-            />
+      {isEditing ? (
+        <div className="space-y-3">
+          {/* Row 1 — label, colour, save/cancel */}
+          <div className="flex items-end gap-3">
+            <div className="flex-1">
+              <label className="block text-xs font-medium text-slate-500 mb-1">Label</label>
+              <input
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                value={editingStreamDraft.label}
+                onChange={e => setEditingStreamDraft({ ...editingStreamDraft, label: e.target.value })}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1">Colour</label>
+              <input type="color" value={editingStreamDraft.color} onChange={e => setEditingStreamDraft({ ...editingStreamDraft, color: e.target.value })} className="w-9 h-9 rounded border border-slate-200 cursor-pointer p-0.5 bg-white" />
+            </div>
+            <Button size="sm" onClick={onSave} className="gap-1 flex-shrink-0">
+              <Save className="w-3.5 h-3.5" /> Save
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setEditingStreamId(null)} className="flex-shrink-0">Cancel</Button>
           </div>
-          <div className="flex items-center gap-2">
-            <input type="color" value={editingStreamDraft.color} onChange={e => setEditingStreamDraft({ ...editingStreamDraft, color: e.target.value })} className="w-9 h-9 rounded border border-slate-200 cursor-pointer p-0.5 bg-white" />
+
+          {/* Row 2 — per-stream overrides */}
+          <div className="border-t border-slate-100 pt-3 grid grid-cols-2 gap-4">
+            {/* Band Background override */}
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1.5">Band Background</label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="color"
+                  value={editingStreamDraft.bandBgColor || "#f5f3f0"}
+                  onChange={e => setEditingStreamDraft({ ...editingStreamDraft, bandBgColor: e.target.value })}
+                  className="w-8 h-8 rounded border border-slate-200 cursor-pointer p-0.5 bg-white"
+                  disabled={editingStreamDraft.bandBgColor === null}
+                />
+                <button
+                  type="button"
+                  onClick={() => setEditingStreamDraft({ ...editingStreamDraft, bandBgColor: editingStreamDraft.bandBgColor === null ? "#f5f3f0" : null })}
+                  className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${editingStreamDraft.bandBgColor !== null ? "bg-primary text-white border-primary" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}
+                >
+                  {editingStreamDraft.bandBgColor !== null ? "On" : "Global"}
+                </button>
+              </div>
+            </div>
+
+            {/* Card Headers override */}
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1.5">Card Headers</label>
+              <div className="flex rounded-lg border border-slate-200 overflow-hidden w-fit">
+                {headerOverrideOptions.map(opt => (
+                  <button
+                    key={String(opt.value)}
+                    type="button"
+                    onClick={() => setEditingStreamDraft({ ...editingStreamDraft, showCardHeaders: opt.value })}
+                    className={`px-2.5 py-1 text-xs font-medium transition-colors ${editingStreamDraft.showCardHeaders === opt.value ? "bg-primary text-white" : "bg-white text-slate-500 hover:bg-slate-50"}`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
-          <Button size="sm" onClick={onSave} className="gap-1">
-            <Save className="w-3.5 h-3.5" /> Save
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => setEditingStreamId(null)}>Cancel</Button>
         </div>
       ) : (
         <div className="flex items-center gap-3">
@@ -856,8 +912,23 @@ function SortableStreamRow({
             <GripVertical className="w-4 h-4" />
           </button>
           <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: stream.color }} />
-          <span className="font-semibold text-slate-800 flex-1">{stream.label}</span>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-700" onClick={() => { setEditingStreamId(stream.id); setEditingStreamDraft({ label: stream.label, color: stream.color }); }}>
+          <div className="flex-1 min-w-0">
+            <span className="font-semibold text-slate-800">{stream.label}</span>
+            {(stream.bandBgColor || stream.showCardHeaders !== null) && (
+              <div className="flex items-center gap-2 mt-0.5">
+                {stream.bandBgColor && (
+                  <span className="flex items-center gap-1 text-xs text-slate-400">
+                    <span className="w-2.5 h-2.5 rounded-sm inline-block flex-shrink-0" style={{ backgroundColor: stream.bandBgColor }} />
+                    Band
+                  </span>
+                )}
+                {stream.showCardHeaders !== null && (
+                  <span className="text-xs text-slate-400">Headers: {stream.showCardHeaders ? "Shown" : "Hidden"}</span>
+                )}
+              </div>
+            )}
+          </div>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-700" onClick={() => { setEditingStreamId(stream.id); setEditingStreamDraft({ label: stream.label, color: stream.color, bandBgColor: stream.bandBgColor ?? null, showCardHeaders: stream.showCardHeaders ?? null }); }}>
             <Edit2 className="w-4 h-4" />
           </Button>
           <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50" onClick={onDelete}>
@@ -1047,7 +1118,7 @@ export default function AdminPage() {
   // Streams
   const [streamsDraft, setStreamsDraft] = useState({ label: "", color: "#E74F3E" });
   const [editingStreamId, setEditingStreamId] = useState<number | null>(null);
-  const [editingStreamDraft, setEditingStreamDraft] = useState({ label: "", color: "#E74F3E" });
+  const [editingStreamDraft, setEditingStreamDraft] = useState<StreamDraft>({ label: "", color: "#E74F3E", bandBgColor: null, showCardHeaders: null });
   const [streamSettingsDraft, setStreamSettingsDraft] = useState({ pillRadius: "full", bandOpacity: 10, columnGap: 12, showCardHeaders: true, bandBgColor: "" });
   useEffect(() => {
     if (streamSettings) {
@@ -1589,7 +1660,7 @@ export default function AdminPage() {
                           editingStreamDraft={editingStreamDraft}
                           setEditingStreamId={setEditingStreamId}
                           setEditingStreamDraft={setEditingStreamDraft}
-                          onSave={() => updateStreamMut.mutate({ streamId: stream.id, data: { label: editingStreamDraft.label.trim(), color: editingStreamDraft.color } })}
+                          onSave={() => updateStreamMut.mutate({ streamId: stream.id, data: { label: editingStreamDraft.label.trim(), color: editingStreamDraft.color, bandBgColor: editingStreamDraft.bandBgColor, showCardHeaders: editingStreamDraft.showCardHeaders } })}
                           onDelete={() => { if (confirm(`Delete stream "${stream.label}"?`)) deleteStreamMut.mutate({ streamId: stream.id }); }}
                         />
                       ))}
