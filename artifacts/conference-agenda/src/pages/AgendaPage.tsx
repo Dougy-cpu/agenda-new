@@ -348,21 +348,14 @@ function SessionItem({
 
   const hasCustomStyle = !!(boxColor || cardBg);
 
-  // Derive the session type's background colour for tinting and bleed gradient
+  // Derive the session type config (used for outline colour only — not card background)
   const sessionTypeCfg = !hasCustomStyle ? sessionTypes.find(t => t.id === session.type) : null;
-  const sessionTypeBgColor = sessionTypeCfg?.bgColor || "";
-  const typeHasTint = !!sessionTypeBgColor &&
-    sessionTypeBgColor !== "#f5f5f4" &&
-    sessionTypeBgColor !== "#fafaf9" &&
-    sessionTypeBgColor !== "#ffffff";
 
   // Base colour used for the bleed-image left-fade gradient
   const bleedBase = cardBg
     ? cardBg
     : isKeynote && !hasCustomStyle
     ? "#fff9f8"
-    : typeHasTint
-    ? sessionTypeBgColor
     : "#ffffff";
 
   const sessionTypeOutline = sessionTypeCfg?.outlineColor || "";
@@ -382,8 +375,6 @@ function SessionItem({
     ? { background: "linear-gradient(135deg, #fff9f8 0%, #ffffff 60%)" }
     : isLive && !hasCustomStyle
     ? { backgroundColor: "rgba(231,79,62,0.03)" }
-    : !hasCustomStyle && !isBreak && typeHasTint
-    ? { backgroundColor: sessionTypeBgColor }
     : {};
 
   return (
