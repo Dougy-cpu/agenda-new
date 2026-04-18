@@ -34,7 +34,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType, SessionTypeConfig, Stream, StreamSettings } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, PatchSessionInput, CreateSpeakerInput, SessionType, SessionTypeConfig, Stream, StreamSettings } from "@workspace/api-client-react/src/generated/api.schemas";
 import { 
   DndContext, closestCenter, KeyboardSensor, PointerSensor, 
   useSensor, useSensors, DragEndEvent, DragStartEvent, DragOverlay 
@@ -1872,42 +1872,34 @@ export default function AdminPage() {
                 onSubmit={(e) => {
                   e.preventDefault();
                   const fd = new FormData(e.currentTarget);
-                  const data: CreateSessionInput = { 
-                    title: fd.get('title') as string,
-                    time: fd.get('time') as string,
-                    duration: fd.get('duration') as string,
-                    type: fd.get('type') as SessionType,
-                    room: fd.get('room') as string,
-                    description: (() => { const intro = descriptionIntro.trim(); const bullets = descriptionBullets.split("\n").map(b => b.trim()).filter(Boolean).map(b => `• ${b}`); return intro ? [intro, ...bullets].join(" | ") : bullets.join(" | "); })(),
-                    tags: editingSession.session?.tags ?? [],
-                    showTime: editingSession.session?.showTime ?? true,
-                    showDuration: editingSession.session?.showDuration ?? true,
-                    showType: editingSession.session?.showType ?? true,
-                    boxColor: editingSession.session?.boxColor ?? "",
-                    dotColor: editingSession.session?.dotColor ?? "",
-                    sessionImage: editingSession.session?.sessionImage ?? "",
-                    sessionImageFormat: editingSession.session?.sessionImageFormat ?? "landscape",
-                    sessionImageSize: editingSession.session?.sessionImageSize ?? "small",
-                    sessionImageFit: editingSession.session?.sessionImageFit ?? "cover",
-                    sessionImageBleedWidth: editingSession.session?.sessionImageBleedWidth ?? "medium",
-                    sessionImageFocalX: editingSession.session?.sessionImageFocalX ?? 50,
-                    sessionImageFocalY: editingSession.session?.sessionImageFocalY ?? 50,
-                    cardBg: editingSession.session?.cardBg ?? "",
-                    titleColor: editingSession.session?.titleColor ?? "",
-                    textColor: editingSession.session?.textColor ?? "",
-                    bulletColor: editingSession.session?.bulletColor ?? "",
-                    tagStyles: editingSession.session?.tagStyles ?? [],
-                    showTitle: editingSession.session?.showTitle ?? true,
-                    showRoom: editingSession.session?.showRoom ?? true,
-                    showTags: editingSession.session?.showTags ?? true,
-                    showSpeakers: editingSession.session?.showSpeakers ?? true,
-                    showDescription: editingSession.session?.showDescription ?? true,
-                    showBullets: editingSession.session?.showBullets ?? true,
-                    headerNote: editingSession.session?.headerNote ?? "",
-                    showHeaderNote: editingSession.session?.showHeaderNote ?? true,
-                  };
-                  if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
-                  else updateSession.mutate({ sessionId: editingSession.session.id, data });
+                  const description = (() => { const intro = descriptionIntro.trim(); const bullets = descriptionBullets.split("\n").map(b => b.trim()).filter(Boolean).map(b => `• ${b}`); return intro ? [intro, ...bullets].join(" | ") : bullets.join(" | "); })();
+                  if (!editingSession.session) {
+                    const data: CreateSessionInput = {
+                      title: fd.get('title') as string,
+                      time: fd.get('time') as string,
+                      duration: fd.get('duration') as string,
+                      type: fd.get('type') as SessionType,
+                      room: fd.get('room') as string,
+                      description,
+                      tags: [],
+                    };
+                    createSession.mutate({ dayId: editingSession.dayId, data });
+                  } else {
+                    const patch: PatchSessionInput = {
+                      title: fd.get('title') as string,
+                      time: fd.get('time') as string,
+                      duration: fd.get('duration') as string,
+                      type: fd.get('type') as string,
+                      room: fd.get('room') as string,
+                      description,
+                    };
+                    patchSessionMutation.mutate({ sessionId: editingSession.session.id, data: patch }, {
+                      onSuccess: () => {
+                        queryClient.invalidateQueries({ queryKey: ['/api/days'] });
+                        setEditingSession(null);
+                      },
+                    });
+                  }
                 }}
                 className="space-y-5"
               >
@@ -1978,9 +1970,9 @@ export default function AdminPage() {
             
             <div className="p-5 border-t border-slate-200 bg-slate-50 flex gap-3 justify-end">
               <Button type="button" variant="outline" onClick={() => setEditingSession(null)}>Cancel</Button>
-              <Button type="submit" form="session-form" disabled={createSession.isPending || updateSession.isPending} className="gap-2">
+              <Button type="submit" form="session-form" disabled={createSession.isPending || patchSessionMutation.isPending} className="gap-2">
                 <Save className="w-4 h-4" />
-                {createSession.isPending || updateSession.isPending ? 'Saving...' : 'Save Session'}
+                {createSession.isPending || patchSessionMutation.isPending ? 'Saving...' : 'Save Session'}
               </Button>
             </div>
           </div>
