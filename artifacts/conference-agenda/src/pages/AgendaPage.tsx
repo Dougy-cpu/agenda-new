@@ -1166,9 +1166,15 @@ function sessionHasStreamMetadata(session: Session): boolean {
 
 function sortGroupByStreams(group: TimeGroup, streams: Stream[]): TimeGroup {
   if (streams.length === 0) return group;
+  const matchStream = (session: Session) =>
+    streams.find(
+      s =>
+        s.color === (session.boxColor ?? "") &&
+        s.label === (session.subTrackLabel?.trim() ?? "")
+    ) ?? streams.find(s => s.color === (session.boxColor ?? ""));
   const sorted = group.sessions.slice().sort((a, b) => {
-    const sa = streams.find(s => s.color === a.boxColor);
-    const sb = streams.find(s => s.color === b.boxColor);
+    const sa = matchStream(a);
+    const sb = matchStream(b);
     return (sa?.sortOrder ?? 999) - (sb?.sortOrder ?? 999);
   });
   return { ...group, sessions: sorted };

@@ -918,6 +918,10 @@ export default function AdminPage() {
   const [tagsNewTag, setTagsNewTag] = useState("");
   const [tagsTagStyles, setTagsTagStyles] = useState<{ tag: string; textColor: string; bgColor: string; borderColor: string; image: string }[]>([]);
 
+  // Streams (declared early so the stylingSession effect can reference them)
+  const { data: streams = [] } = useListStreams();
+  const { data: streamSettings } = useGetStreamSettings();
+
   useEffect(() => {
     if (stylingSession) {
       setStyleShowTime(stylingSession.showTime ?? true);
@@ -957,7 +961,7 @@ export default function AdminPage() {
       );
       setStyleSelectedStreamId(matchingStream?.id ?? null);
     }
-  }, [stylingSession]);
+  }, [stylingSession, streams]);
 
   useEffect(() => {
     if (imagingSession) {
@@ -1023,8 +1027,6 @@ export default function AdminPage() {
   const deleteSpeaker = useDeleteSpeaker({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
 
   // Streams
-  const { data: streams = [] } = useListStreams();
-  const { data: streamSettings } = useGetStreamSettings();
   const [streamsDraft, setStreamsDraft] = useState({ label: "", color: "#E74F3E" });
   const [editingStreamId, setEditingStreamId] = useState<number | null>(null);
   const [editingStreamDraft, setEditingStreamDraft] = useState({ label: "", color: "#E74F3E" });
