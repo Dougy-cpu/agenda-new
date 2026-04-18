@@ -1738,63 +1738,82 @@ export default function AdminPage() {
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fill Preview</label>
                         {styleImageSize === "strip" ? (
                           <div
-                            className="mt-1 rounded-lg overflow-hidden border border-slate-200 relative"
-                            style={{
-                              background: styleCardBg || "#ffffff",
-                              height: 120,
-                              boxSizing: "border-box",
-                              padding: styleImageFit === "contain" ? 8 : 0,
-                              transition: "padding 0.2s ease",
-                            }}
+                            className="mt-1 rounded-lg overflow-hidden border border-slate-200"
+                            style={{ background: styleCardBg || "#ffffff" }}
                           >
-                            <img
-                              src={styleImage ?? ""}
-                              alt=""
-                              style={{
-                                width: "100%",
-                                height: "100%",
-                                objectFit: styleImageFit === "contain" ? "contain" : "cover",
-                                objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
-                                display: "block",
-                                borderRadius: styleImageFit === "contain" ? 4 : 0,
-                              }}
-                            />
                             <div
-                              className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
-                              style={{ zIndex: 1, pointerEvents: "none" }}
+                              style={{
+                                height: 88,
+                                boxSizing: "border-box",
+                                padding: styleImageFit === "contain" ? 8 : 0,
+                                transition: "padding 0.2s ease",
+                              }}
                             >
-                              <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.18)" }} />
-                              <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.12)" }} />
+                              <img
+                                src={styleImage ?? ""}
+                                alt=""
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: styleImageFit === "contain" ? "contain" : "cover",
+                                  objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
+                                  display: "block",
+                                  borderRadius: styleImageFit === "contain" ? 4 : 0,
+                                }}
+                              />
+                            </div>
+                            <div className="px-3 py-2 flex flex-col gap-1.5">
+                              {(() => {
+                                const hex = (styleCardBg || "#ffffff").replace("#", "");
+                                const r = parseInt(hex.substring(0, 2), 16);
+                                const g = parseInt(hex.substring(2, 4), 16);
+                                const b = parseInt(hex.substring(4, 6), 16);
+                                const isLight = (r * 299 + g * 587 + b * 114) / 1000 > 128;
+                                return <>
+                                  <div className="h-2 w-28 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.35)" }} />
+                                  <div className="h-1.5 w-16 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.22)" }} />
+                                </>;
+                              })()}
                             </div>
                           </div>
                         ) : (
                           <div
-                            className={`mt-1 rounded-lg overflow-hidden border border-slate-200 relative ${styleImageFormat === "square" ? "aspect-square" : "aspect-video"}`}
-                            style={{
-                              background: styleCardBg || "#ffffff",
-                              boxSizing: "border-box",
-                              padding: styleImageFit === "contain" ? 8 : 0,
-                              transition: "padding 0.2s ease",
-                            }}
+                            className="mt-1 rounded-lg overflow-hidden border border-slate-200"
+                            style={{ background: styleCardBg || "#ffffff" }}
                           >
-                            <img
-                              src={styleImage ?? ""}
-                              alt=""
-                              style={{
-                                width: "100%",
-                                height: "100%",
-                                objectFit: styleImageFit === "contain" ? "contain" : "cover",
-                                objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
-                                display: "block",
-                                borderRadius: styleImageFit === "contain" ? 4 : 0,
-                              }}
-                            />
                             <div
-                              className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
-                              style={{ zIndex: 1, pointerEvents: "none" }}
+                              className={styleImageFormat === "square" ? "aspect-square" : "aspect-video"}
+                              style={{
+                                boxSizing: "border-box",
+                                padding: styleImageFit === "contain" ? 8 : 0,
+                                transition: "padding 0.2s ease",
+                              }}
                             >
-                              <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.18)" }} />
-                              <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.12)" }} />
+                              <img
+                                src={styleImage ?? ""}
+                                alt=""
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: styleImageFit === "contain" ? "contain" : "cover",
+                                  objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
+                                  display: "block",
+                                  borderRadius: styleImageFit === "contain" ? 4 : 0,
+                                }}
+                              />
+                            </div>
+                            <div className="px-3 py-2 flex flex-col gap-1.5">
+                              {(() => {
+                                const hex = (styleCardBg || "#ffffff").replace("#", "");
+                                const r = parseInt(hex.substring(0, 2), 16);
+                                const g = parseInt(hex.substring(2, 4), 16);
+                                const b = parseInt(hex.substring(4, 6), 16);
+                                const isLight = (r * 299 + g * 587 + b * 114) / 1000 > 128;
+                                return <>
+                                  <div className="h-2 w-28 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.35)" }} />
+                                  <div className="h-1.5 w-16 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.22)" }} />
+                                </>;
+                              })()}
                             </div>
                           </div>
                         )}
