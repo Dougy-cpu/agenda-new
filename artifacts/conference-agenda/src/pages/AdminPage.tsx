@@ -7,7 +7,6 @@ import {
   useDeleteDay, 
   useUpdateDay,
   useCreateSession,
-  useUpdateSession,
   usePatchSession,
   useDeleteSession,
   useReorderSessions,
@@ -1035,7 +1034,6 @@ export default function AdminPage() {
   const deleteDay = useDeleteDay({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
   
   const createSession = useCreateSession({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSession(null); } }});
-  const updateSession = useUpdateSession({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSession(null); } }});
   const patchSessionMutation = usePatchSession();
   const deleteSession = useDeleteSession({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
   const reorderSessions = useReorderSessions({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
@@ -2231,31 +2229,11 @@ export default function AdminPage() {
                   type="button"
                   variant="outline"
                   className="gap-2 text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300 hover:text-red-700"
-                  disabled={updateSession.isPending}
+                  disabled={patchSessionMutation.isPending}
                   onClick={() => {
-                    updateSession.mutate({
+                    patchSessionMutation.mutate({
                       sessionId: imagingSession.id,
-                      data: {
-                        title: imagingSession.title, time: imagingSession.time, duration: imagingSession.duration,
-                        type: imagingSession.type as SessionType, room: imagingSession.room,
-                        description: imagingSession.description, tags: imagingSession.tags,
-                        showTime: imagingSession.showTime ?? true, showDuration: imagingSession.showDuration ?? true,
-                        showType: imagingSession.showType ?? true,
-                        showTitle: imagingSession.showTitle ?? true, showRoom: imagingSession.showRoom ?? true,
-                        showTags: imagingSession.showTags ?? true, showSpeakers: imagingSession.showSpeakers ?? true,
-                        showDescription: imagingSession.showDescription ?? true, showBullets: imagingSession.showBullets ?? true,
-                        boxColor: imagingSession.boxColor, dotColor: imagingSession.dotColor,
-                        subTrackLabel: imagingSession.subTrackLabel,
-                        cardBg: imagingSession.cardBg, titleColor: imagingSession.titleColor,
-                        textColor: imagingSession.textColor, bulletColor: imagingSession.bulletColor,
-                        tagStyles: imagingSession.tagStyles ?? [],
-                        sessionImage: "", sessionImageFormat: imgFormat, sessionImageSize: imgSize,
-                        sessionImageFit: imgFit, sessionImageBleedWidth: imgBleedWidth,
-                        sessionImageBleedGradient: imgBleedGradient,
-                        sessionImageFocalX: imgFocalX, sessionImageFocalY: imgFocalY,
-                        headerNote: imagingSession.headerNote ?? "",
-                        showHeaderNote: imagingSession.showHeaderNote ?? true,
-                      }
+                      data: { sessionImage: "" },
                     }, {
                       onSuccess: () => {
                         queryClient.invalidateQueries({ queryKey: ['/api/days'] });
