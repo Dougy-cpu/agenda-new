@@ -692,6 +692,8 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
   const cardBg = session.cardBg || "";
   const titleColor = session.titleColor || "";
   const textColor = session.textColor || "";
+  const showTime = session.showTime ?? true;
+  const showDuration = session.showDuration ?? true;
   const hasCustomStyle = !!(headerColor || cardBg);
   const isKeynote = !hasCustomStyle && (
     session.type === "keynote" ||
@@ -817,6 +819,23 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
             </div>
           )}
         </div>
+
+        {(showTime || showDuration) && (
+          <div className="flex items-center gap-2" style={{ fontSize: "13px", color: "#78716c" }}>
+            {showTime && (
+              <span className="font-semibold" style={{ color: "#292524" }}>{session.time}</span>
+            )}
+            {showTime && showDuration && (
+              <span style={{ color: "#d6d3d1" }}>·</span>
+            )}
+            {showDuration && (
+              <span className="flex items-center gap-1">
+                <Clock className="w-3 h-3" />
+                {session.duration}
+              </span>
+            )}
+          </div>
+        )}
 
         <h3
           className="font-bold text-stone-900 text-lg leading-snug"
