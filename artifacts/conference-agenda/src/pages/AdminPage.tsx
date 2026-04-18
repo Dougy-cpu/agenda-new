@@ -2231,6 +2231,8 @@ export default function AdminPage() {
                   className="gap-2 text-red-600 border-red-200 hover:bg-red-50 hover:border-red-300 hover:text-red-700"
                   disabled={patchSessionMutation.isPending}
                   onClick={() => {
+                    // Only clear the image URL; presentation fields (size, fit, focal, etc.)
+                    // are intentionally left intact so they're available when a new image is uploaded.
                     patchSessionMutation.mutate({
                       sessionId: imagingSession.id,
                       data: { sessionImage: "" },
