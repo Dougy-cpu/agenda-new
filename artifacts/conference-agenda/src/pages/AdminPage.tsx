@@ -2403,13 +2403,22 @@ export default function AdminPage() {
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Size</label>
                     <div className="grid grid-cols-3 gap-1.5">
                       {(["small", "medium", "large", "extraLarge", "strip", "banner"] as const).map(opt => (
-                        <button key={opt} type="button" onClick={() => setImgSize(opt)}
+                        <button key={opt} type="button" onClick={() => {
+                          setImgSize(opt);
+                          const sizeBleedMap: Record<string, "narrow" | "medium" | "wide" | "full"> = {
+                            small: "narrow",
+                            medium: "medium",
+                            large: "wide",
+                            extraLarge: "full",
+                          };
+                          if (sizeBleedMap[opt]) setImgBleedWidth(sizeBleedMap[opt]);
+                        }}
                           className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${imgSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
                           {opt === "extraLarge" ? "XL" : opt.charAt(0).toUpperCase() + opt.slice(1)}
                         </button>
                       ))}
                     </div>
-                    <HintRow>{imgSize === "banner" ? "Full-width banner (16:9 or square)" : imgSize === "strip" ? "Full-width strip at 120px height" : `Corner thumbnail (${imgSize === "small" ? "80–112px" : imgSize === "medium" ? "112–160px" : imgSize === "large" ? "144–220px" : "220–300px"} wide)`}</HintRow>
+                    <HintRow>{imgSize === "banner" ? "Full-width banner (16:9 or square)" : imgSize === "strip" ? "Full-width strip at 120px height" : `Right-side bleed image — ${imgSize === "small" ? "25%" : imgSize === "medium" ? "35%" : imgSize === "large" ? "45%" : "55%"} of card width (fine-tune with Bleed Width below)`}</HintRow>
                   </div>
                   <div>
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Shape</label>
