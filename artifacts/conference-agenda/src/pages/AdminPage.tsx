@@ -1721,7 +1721,13 @@ export default function AdminPage() {
                         {styleImageSize === "strip" ? (
                           <div
                             className="mt-1 rounded-lg overflow-hidden border border-slate-200"
-                            style={{ background: styleCardBg || "#ffffff", height: 120 }}
+                            style={{
+                              background: styleCardBg || "#ffffff",
+                              height: 120,
+                              boxSizing: "border-box",
+                              padding: styleImageFit === "contain" ? 8 : 0,
+                              transition: "padding 0.2s ease",
+                            }}
                           >
                             <img
                               src={styleImage ?? ""}
@@ -1732,13 +1738,19 @@ export default function AdminPage() {
                                 objectFit: styleImageFit === "contain" ? "contain" : "cover",
                                 objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
                                 display: "block",
+                                borderRadius: styleImageFit === "contain" ? 4 : 0,
                               }}
                             />
                           </div>
                         ) : (
                           <div
                             className={`mt-1 rounded-lg overflow-hidden border border-slate-200 ${styleImageFormat === "square" ? "aspect-square" : "aspect-video"}`}
-                            style={{ background: styleCardBg || "#ffffff" }}
+                            style={{
+                              background: styleCardBg || "#ffffff",
+                              boxSizing: "border-box",
+                              padding: styleImageFit === "contain" ? 8 : 0,
+                              transition: "padding 0.2s ease",
+                            }}
                           >
                             <img
                               src={styleImage ?? ""}
@@ -1749,6 +1761,7 @@ export default function AdminPage() {
                                 objectFit: styleImageFit === "contain" ? "contain" : "cover",
                                 objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
                                 display: "block",
+                                borderRadius: styleImageFit === "contain" ? 4 : 0,
                               }}
                             />
                           </div>
