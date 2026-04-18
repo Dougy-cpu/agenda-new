@@ -1231,7 +1231,7 @@ function StreamBlock({
                 style={{
                   backgroundColor: hasSolidBg ? bg : `${streamColor}${bandAlphaHex}`,
                   borderRadius: cellBr(groupIdx, hasSolidBg),
-                  padding: renderAsPlenary ? "0" : "8px",
+                  padding: renderAsPlenary ? "6px" : "8px",
                   display: "flex",
                   flexDirection: "column",
                 }}
