@@ -471,6 +471,8 @@ components:
           type: string
         sessionImageBleedGradient:
           type: string
+        subTrackLabel:
+          type: string
         cardBg:
           type: string
         titleColor:
@@ -510,6 +512,7 @@ components:
         - sessionImageFocalY
         - sessionImageBleedWidth
         - sessionImageBleedGradient
+        - subTrackLabel
         - cardBg
         - titleColor
         - textColor
@@ -592,6 +595,8 @@ components:
         sessionImageBleedWidth:
           type: string
         sessionImageBleedGradient:
+          type: string
+        subTrackLabel:
           type: string
         cardBg:
           type: string

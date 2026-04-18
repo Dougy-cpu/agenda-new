@@ -71,7 +71,8 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS bullet_color text NOT NULL DEFAULT '',
       ADD COLUMN IF NOT EXISTS tag_styles jsonb NOT NULL DEFAULT '[]',
       ADD COLUMN IF NOT EXISTS show_type boolean NOT NULL DEFAULT true,
-      ADD COLUMN IF NOT EXISTS session_image_bleed_width text NOT NULL DEFAULT 'medium';
+      ADD COLUMN IF NOT EXISTS session_image_bleed_width text NOT NULL DEFAULT 'medium',
+      ADD COLUMN IF NOT EXISTS sub_track_label text NOT NULL DEFAULT '';
   `);
 
   await client.query(`

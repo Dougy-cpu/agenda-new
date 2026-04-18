@@ -790,6 +790,7 @@ export default function AdminPage() {
   const [styleShowTime, setStyleShowTime] = useState(true);
   const [styleShowDuration, setStyleShowDuration] = useState(true);
   const [styleShowType, setStyleShowType] = useState(true);
+  const [styleSubTrackLabel, setStyleSubTrackLabel] = useState("");
   const [styleBoxColor, setStyleBoxColor] = useState("");
   const [styleDotColor, setStyleDotColor] = useState("");
   const [styleImage, setStyleImage] = useState("");
@@ -811,6 +812,7 @@ export default function AdminPage() {
       setStyleShowTime(stylingSession.showTime ?? true);
       setStyleShowDuration(stylingSession.showDuration ?? true);
       setStyleShowType(stylingSession.showType ?? true);
+      setStyleSubTrackLabel(stylingSession.subTrackLabel ?? "");
       setStyleBoxColor(stylingSession.boxColor ?? "");
       setStyleDotColor(stylingSession.dotColor ?? "");
       setStyleImage(stylingSession.sessionImage ?? "");
@@ -1664,6 +1666,22 @@ export default function AdminPage() {
                 </div>
               </div>
 
+              {/* Header */}
+              <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
+                <p className="text-sm font-bold text-slate-700">Header</p>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Sub-track Label</label>
+                  <input
+                    type="text"
+                    value={styleSubTrackLabel}
+                    onChange={e => setStyleSubTrackLabel(e.target.value)}
+                    placeholder="e.g. Strategy, Decisions and Influence"
+                    className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm"
+                  />
+                  <p className="text-xs text-slate-400 mt-1">Shown in the card header instead of room name when set.</p>
+                </div>
+              </div>
+
               {/* Colours */}
               <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
                 <p className="text-sm font-bold text-slate-700">Colours</p>
@@ -1936,6 +1954,7 @@ export default function AdminPage() {
                       sessionImageBleedGradient: styleImageBleedGradient,
                       sessionImageFocalX: styleImageFocalX,
                       sessionImageFocalY: styleImageFocalY,
+                      subTrackLabel: styleSubTrackLabel,
                       cardBg: styleCardBg,
                       titleColor: styleTitleColor,
                       textColor: styleTextColor,

@@ -52,6 +52,7 @@ export interface Session {
   sessionImageFocalY: number;
   sessionImageBleedWidth: string;
   sessionImageBleedGradient: string;
+  subTrackLabel: string;
   cardBg: string;
   titleColor: string;
   textColor: string;

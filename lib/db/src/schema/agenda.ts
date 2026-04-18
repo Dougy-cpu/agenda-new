@@ -37,6 +37,7 @@ export const sessionsTable = pgTable("sessions", {
   sessionImageFocalY: integer("session_image_focal_y").notNull().default(50),
   sessionImageBleedWidth: text("session_image_bleed_width").notNull().default("medium"),
   sessionImageBleedGradient: text("session_image_bleed_gradient").notNull().default("medium"),
+  subTrackLabel: text("sub_track_label").notNull().default(""),
   cardBg: text("card_bg").notNull().default(""),
   titleColor: text("title_color").notNull().default(""),
   textColor: text("text_color").notNull().default(""),
