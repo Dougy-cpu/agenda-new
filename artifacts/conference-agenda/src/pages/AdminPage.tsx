@@ -797,6 +797,7 @@ export default function AdminPage() {
   const [styleImageSize, setStyleImageSize] = useState<"small" | "medium" | "large" | "extraLarge" | "strip" | "banner">("small");
   const [styleImageFit, setStyleImageFit] = useState<"cover" | "contain">("cover");
   const [styleImageBleedWidth, setStyleImageBleedWidth] = useState<"narrow" | "medium" | "wide" | "full">("medium");
+  const [styleImageBleedGradient, setStyleImageBleedGradient] = useState<"soft" | "medium" | "sharp">("medium");
   const [styleImageFocalX, setStyleImageFocalX] = useState(50);
   const [styleImageFocalY, setStyleImageFocalY] = useState(50);
   const [styleCardBg, setStyleCardBg] = useState("");
@@ -817,6 +818,7 @@ export default function AdminPage() {
       setStyleImageSize((stylingSession.sessionImageSize as "small" | "medium" | "large" | "extraLarge" | "strip" | "banner") ?? "small");
       setStyleImageFit((stylingSession.sessionImageFit as "cover" | "contain") ?? "cover");
       setStyleImageBleedWidth((stylingSession.sessionImageBleedWidth as "narrow" | "medium" | "wide" | "full") ?? "medium");
+      setStyleImageBleedGradient((stylingSession.sessionImageBleedGradient as "soft" | "medium" | "sharp") ?? "medium");
       setStyleImageFocalX(stylingSession.sessionImageFocalX ?? 50);
       setStyleImageFocalY(stylingSession.sessionImageFocalY ?? 50);
       setStyleCardBg(stylingSession.cardBg ?? "");
@@ -1714,71 +1716,92 @@ export default function AdminPage() {
                       </div>
                     </div>
                     {styleImageSize !== "banner" && styleImageSize !== "strip" && (
-                      <div>
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Bleed Width</label>
-                        <div className="flex gap-2">
-                          {(["narrow", "medium", "wide", "full"] as const).map(opt => (
-                            <button key={opt} type="button" onClick={() => setStyleImageBleedWidth(opt)}
-                              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageBleedWidth === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                            </button>
-                          ))}
-                        </div>
-                        <p className="text-xs text-slate-400 mt-1.5">
-                          {styleImageBleedWidth === "narrow" ? "25% of card width" : styleImageBleedWidth === "medium" ? "35% of card width" : styleImageBleedWidth === "wide" ? "45% of card width" : "55% of card width"}
-                        </p>
-                        <div
-                          className="mt-3 rounded-lg overflow-hidden border border-slate-200 relative"
-                          style={{ height: 68, background: styleCardBg || "#ffffff" }}
-                        >
+                      <>
+                        <div>
+                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Bleed Width</label>
+                          <div className="flex gap-2">
+                            {(["narrow", "medium", "wide", "full"] as const).map(opt => (
+                              <button key={opt} type="button" onClick={() => setStyleImageBleedWidth(opt)}
+                                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageBleedWidth === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                                {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                              </button>
+                            ))}
+                          </div>
+                          <p className="text-xs text-slate-400 mt-1.5">
+                            {styleImageBleedWidth === "narrow" ? "25% of card width" : styleImageBleedWidth === "medium" ? "35% of card width" : styleImageBleedWidth === "wide" ? "45% of card width" : "55% of card width"}
+                          </p>
                           <div
-                            style={{
-                              position: "absolute",
-                              right: 0,
-                              top: 0,
-                              bottom: 0,
-                              width: styleImageBleedWidth === "narrow" ? "25%" : styleImageBleedWidth === "wide" ? "45%" : styleImageBleedWidth === "full" ? "55%" : "35%",
-                              transition: "width 0.25s ease",
-                              zIndex: 0,
-                            }}
+                            className="mt-3 rounded-lg overflow-hidden border border-slate-200 relative"
+                            style={{ height: 68, background: styleCardBg || "#ffffff" }}
                           >
-                            <img
-                              src={styleImage ?? ""}
-                              alt=""
-                              style={{
-                                width: "100%",
-                                height: "100%",
-                                objectFit: styleImageFit === "contain" ? "contain" : "cover",
-                                objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
-                                display: "block",
-                              }}
-                            />
                             <div
                               style={{
                                 position: "absolute",
-                                inset: 0,
-                                background: (() => {
-                                  const base = styleCardBg || "#ffffff";
-                                  const [s1, s2] =
-                                    styleImageBleedWidth === "narrow" ? [10, 45] :
-                                    styleImageBleedWidth === "wide"   ? [22, 68] :
-                                    styleImageBleedWidth === "full"   ? [25, 72] :
-                                                                        [18, 62];
-                                  return `linear-gradient(to right, ${base} 0%, ${base}dd ${s1}%, transparent ${s2}%)`;
-                                })(),
+                                right: 0,
+                                top: 0,
+                                bottom: 0,
+                                width: styleImageBleedWidth === "narrow" ? "25%" : styleImageBleedWidth === "wide" ? "45%" : styleImageBleedWidth === "full" ? "55%" : "35%",
+                                transition: "width 0.25s ease",
+                                zIndex: 0,
                               }}
-                            />
+                            >
+                              <img
+                                src={styleImage ?? ""}
+                                alt=""
+                                style={{
+                                  width: "100%",
+                                  height: "100%",
+                                  objectFit: styleImageFit === "contain" ? "contain" : "cover",
+                                  objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
+                                  display: "block",
+                                }}
+                              />
+                              <div
+                                style={{
+                                  position: "absolute",
+                                  inset: 0,
+                                  background: (() => {
+                                    const base = styleCardBg || "#ffffff";
+                                    const [s1, s2] =
+                                      styleImageBleedWidth === "narrow" ? [10, 45] :
+                                      styleImageBleedWidth === "wide"   ? [22, 68] :
+                                      styleImageBleedWidth === "full"   ? [25, 72] :
+                                                                          [18, 62];
+                                    const midOpacity =
+                                      styleImageBleedGradient === "soft"  ? "77" :
+                                      styleImageBleedGradient === "sharp" ? "f0" :
+                                                                            "dd";
+                                    return `linear-gradient(to right, ${base} 0%, ${base}${midOpacity} ${s1}%, transparent ${s2}%)`;
+                                  })(),
+                                }}
+                              />
+                            </div>
+                            <div
+                              className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
+                              style={{ zIndex: 1, pointerEvents: "none" }}
+                            >
+                              <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.25)" }} />
+                              <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.18)" }} />
+                            </div>
                           </div>
-                          <div
-                            className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
-                            style={{ zIndex: 1, pointerEvents: "none" }}
-                          >
-                            <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.25)" }} />
-                            <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.18)" }} />
-                          </div>
+                          <p className="text-xs text-slate-400 mt-1">Preview of bleed at selected width</p>
                         </div>
-                        <p className="text-xs text-slate-400 mt-1">Preview of bleed at selected width</p>
-                      </div>
+                        <div>
+                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fade Intensity</label>
+                          <div className="flex gap-2">
+                            {(["soft", "medium", "sharp"] as const).map(opt => (
+                              <button key={opt} type="button" onClick={() => setStyleImageBleedGradient(opt)}
+                                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageBleedGradient === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                                {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                              </button>
+                            ))}
+                          </div>
+                          <p className="text-xs text-slate-400 mt-1.5">
+                            {styleImageBleedGradient === "soft" ? "Gentle, gradual blend into the card" : styleImageBleedGradient === "sharp" ? "Bold, dramatic cut-off edge" : "Balanced blend (default)"}
+                          </p>
+                        </div>
+                      </>
+
                     )}
                   </>
                 )}
@@ -1833,6 +1856,7 @@ export default function AdminPage() {
                       sessionImageSize: styleImageSize,
                       sessionImageFit: styleImageFit,
                       sessionImageBleedWidth: styleImageBleedWidth,
+                      sessionImageBleedGradient: styleImageBleedGradient,
                       sessionImageFocalX: styleImageFocalX,
                       sessionImageFocalY: styleImageFocalY,
                       cardBg: styleCardBg,

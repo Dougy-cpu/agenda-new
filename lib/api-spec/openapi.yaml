@@ -469,6 +469,8 @@ components:
           type: integer
         sessionImageBleedWidth:
           type: string
+        sessionImageBleedGradient:
+          type: string
         cardBg:
           type: string
         titleColor:
@@ -507,6 +509,7 @@ components:
         - sessionImageFocalX
         - sessionImageFocalY
         - sessionImageBleedWidth
+        - sessionImageBleedGradient
         - cardBg
         - titleColor
         - textColor
@@ -587,6 +590,8 @@ components:
         sessionImageFocalY:
           type: integer
         sessionImageBleedWidth:
+          type: string
+        sessionImageBleedGradient:
           type: string
         cardBg:
           type: string

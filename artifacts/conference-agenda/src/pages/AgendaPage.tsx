@@ -502,9 +502,12 @@ function SessionItem({
                     w === "wide"   ? [22, 68] :
                     w === "full"   ? [25, 72] :
                                      [18, 62];
-                  // Use same colour at alpha-0 so CSS doesn't interpolate through black
                   const bleedHex = bleedBase.startsWith('#') ? bleedBase.slice(0, 7) : bleedBase;
-                  return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}dd ${s1}%, ${bleedHex}00 ${s2}%)`;
+                  const midOpacity =
+                    session.sessionImageBleedGradient === "soft"  ? "77" :
+                    session.sessionImageBleedGradient === "sharp" ? "f0" :
+                                                                    "dd";
+                  return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}${midOpacity} ${s1}%, ${bleedHex}00 ${s2}%)`;
                 })(),
               }}
             />
