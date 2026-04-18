@@ -119,7 +119,8 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
         ALTER TABLE sessions RENAME COLUMN header_note TO header_title;
         ALTER TABLE sessions RENAME COLUMN show_header_note TO show_header_title;
 
-      -- Case 2: both columns present → sync every row so no row is left behind
+      -- Case 2: both columns present (partial migration) → sync all rows then drop old columns
+      --         so future restarts cannot re-enter this branch and overwrite user edits
       ELSIF EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_name = 'sessions' AND column_name = 'header_note'
@@ -130,6 +131,8 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
         UPDATE sessions
            SET header_title      = header_note,
                show_header_title = show_header_note;
+        ALTER TABLE sessions DROP COLUMN header_note;
+        ALTER TABLE sessions DROP COLUMN show_header_note;
 
       -- Case 3: neither old column exists — add the new columns directly (edge case: truly
       --         fresh DB where the ADD COLUMN block above was somehow skipped)
