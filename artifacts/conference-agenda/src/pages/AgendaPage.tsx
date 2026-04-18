@@ -761,17 +761,34 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
         ...(isKeynote && !hasCustomStyle ? { borderLeft: `3px solid ${BRAND_RED}`, borderRadius: "0 6px 6px 0" } : undefined),
       }}
     >
-      {/* Track header strip */}
+      {/* Track header strip — time + duration left, room label right */}
       <div
-        className="px-3 py-2 flex items-center gap-2"
+        className="px-3 py-2 flex items-center gap-2 justify-between"
         style={headerBg}
       >
-        <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: `${headerTextColor}55` }} />
-        <span className="text-sm font-bold tracking-wide uppercase truncate" style={{ color: headerTextColor }} title={session.room}>
-          {session.room}
-        </span>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: `${headerTextColor}55` }} />
+          <div>
+            {showTime && (
+              <span className="text-sm font-bold leading-none block" style={{ color: headerTextColor }}>
+                {session.time}
+              </span>
+            )}
+            {showDuration && (
+              <span className="text-xs flex items-center gap-0.5 mt-0.5" style={{ color: `${headerTextColor}bb` }}>
+                <Clock className="w-2.5 h-2.5 flex-shrink-0" />
+                {session.duration}
+              </span>
+            )}
+          </div>
+        </div>
+        {session.room && (
+          <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
+            {session.room}
+          </span>
+        )}
         {isLive && (
-          <span style={{ marginLeft: "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <span style={{ flexShrink: 0, marginLeft: session.room ? "0.5rem" : "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
             ● Live
           </span>
         )}
@@ -790,39 +807,23 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
       )}
       <button
         onClick={handleToggle}
-        className={`flex-1 text-left p-3 flex flex-col gap-2.5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
+        className={`flex-1 text-left p-3 flex flex-col gap-2 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
         aria-expanded={open}
       >
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
-              <SessionTypeLabel type={session.type} showType={showType} />
-            {session.tags
-              ?.filter((t) => !t.includes("Track"))
-              .map((tag) => {
-                const ts = getTagStyle(tag, session.tagStyles);
-                const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
-                return (
-                  <span
-                    key={tag}
-                    className="text-sm px-2 py-0.5 rounded font-medium inline-flex items-center gap-1.5"
-                    style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
-                      backgroundColor: ts.bgColor || "#f5f5f4",
-                      color: ts.textColor || "#57534e",
-                      outline: `1px solid ${tagBc}`,
-                    } : { backgroundColor: "#f5f5f4", color: "#57534e", outline: "1px solid #d6d3d1" }}
-                  >
-                    {ts?.image && <img src={resolveImgSrc(ts.image)} alt="" style={{ width: "0.875rem", height: "0.875rem", objectFit: "contain", borderRadius: "0.125rem", flexShrink: 0 }} />}
-                    {tag}
-                  </span>
-                );
-              })}
-          </div>
+        {/* Title row with optional thumbnail and expand chevron */}
+        <div className="flex items-start gap-2">
+          <h3
+            className="font-bold text-stone-900 text-[17px] leading-snug flex-1"
+            style={titleColor ? { color: titleColor } : undefined}
+          >
+            {session.title}
+          </h3>
           {/* Thumbnail (non-banner, non-strip) — shown in the top-right of the button */}
           {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
-          <div
-            className={`flex-shrink-0 overflow-hidden rounded ${
-              session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-            } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : "w-[300px]"}`}
+            <div
+              className={`flex-shrink-0 overflow-hidden rounded ${
+                session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
+              } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : "w-[300px]"}`}
               style={{ outline: "1px solid #f5f5f4" }}
             >
               <img
@@ -843,33 +844,40 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
           )}
         </div>
 
-        {(showTime || showDuration) && (
-          <div className="flex items-center gap-2" style={{ fontSize: "13px", color: "#78716c" }}>
-            {showTime && (
-              <span className="font-semibold" style={{ color: "#292524" }}>{session.time}</span>
-            )}
-            {showTime && showDuration && (
-              <span style={{ color: "#d6d3d1" }}>·</span>
-            )}
-            {showDuration && (
-              <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3" />
-                {session.duration}
-              </span>
-            )}
-          </div>
-        )}
-
-        <h3
-          className="font-bold text-stone-900 text-lg leading-snug"
-          style={titleColor ? { color: titleColor } : undefined}
-        >
-          {session.title}
-        </h3>
+        {/* Room + type + tags row */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          {session.room && (
+            <span className="flex items-center gap-1 text-sm text-stone-500 mr-0.5">
+              <MapPin className="w-3 h-3 text-stone-400 flex-shrink-0" />
+              {session.room}
+            </span>
+          )}
+          <SessionTypeLabel type={session.type} showType={showType} />
+          {session.tags
+            ?.filter((t) => !t.includes("Track"))
+            .map((tag) => {
+              const ts = getTagStyle(tag, session.tagStyles);
+              const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
+              return (
+                <span
+                  key={tag}
+                  className="text-sm px-2 py-0.5 rounded font-medium inline-flex items-center gap-1.5"
+                  style={ts?.bgColor || ts?.textColor || ts?.borderColor ? {
+                    backgroundColor: ts.bgColor || "#f5f5f4",
+                    color: ts.textColor || "#57534e",
+                    outline: `1px solid ${tagBc}`,
+                  } : { backgroundColor: "#f5f5f4", color: "#57534e", outline: "1px solid #d6d3d1" }}
+                >
+                  {ts?.image && <img src={resolveImgSrc(ts.image)} alt="" style={{ width: "0.875rem", height: "0.875rem", objectFit: "contain", borderRadius: "0.125rem", flexShrink: 0 }} />}
+                  {tag}
+                </span>
+              );
+            })}
+        </div>
 
         {hasSpeakers && !open && (
-          <div className="flex items-center gap-2 mt-auto pt-0.5">
-            <div className="flex -space-x-2">
+          <div className="flex items-center gap-2 mt-1">
+            <div className="flex -space-x-2.5">
               {session.speakers.slice(0, 3).map((sp) => (
                 <img
                   key={sp.id}
@@ -879,9 +887,9 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
                   }
                   alt={sp.name}
                   style={{
-                    width: "0.95rem",
-                    height: "0.95rem",
-                    minWidth: "0.95rem",
+                    width: "2.5rem",
+                    height: "2.5rem",
+                    minWidth: "2.5rem",
                     borderRadius: "9999px",
                     objectFit: "cover",
                     outline: "2px solid white",
@@ -892,7 +900,7 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
               ))}
             </div>
             <span
-              className="text-xs font-medium text-stone-500 truncate"
+              className="text-sm font-medium text-stone-500 truncate"
               style={textColor ? { color: textColor } : undefined}
             >
               {session.speakers.map((s) => s.name).join(", ")}
