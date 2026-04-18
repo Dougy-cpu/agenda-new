@@ -252,12 +252,16 @@ export interface StreamSettings {
   pillRadius: string;
   bandOpacity: number;
   columnGap: number;
+  showCardHeaders: boolean;
+  bandBgColor: string;
 }
 
 export interface UpdateStreamSettingsInput {
   pillRadius?: string;
   bandOpacity?: number;
   columnGap?: number;
+  showCardHeaders?: boolean;
+  bandBgColor?: string;
 }
 
 export interface ErrorEnvelope {

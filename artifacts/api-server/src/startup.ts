@@ -122,10 +122,16 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS outline_color text NOT NULL DEFAULT '';
   `);
 
+  await client.query(`
+    ALTER TABLE stream_settings
+      ADD COLUMN IF NOT EXISTS show_card_headers boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS band_bg_color text NOT NULL DEFAULT '';
+  `);
+
   // Ensure default stream_settings row exists
   await client.query(`
-    INSERT INTO stream_settings (id, pill_radius, band_opacity, column_gap)
-    VALUES (1, 'full', 10, 12)
+    INSERT INTO stream_settings (id, pill_radius, band_opacity, column_gap, show_card_headers, band_bg_color)
+    VALUES (1, 'full', 10, 12, true, '')
     ON CONFLICT (id) DO NOTHING;
   `);
 }

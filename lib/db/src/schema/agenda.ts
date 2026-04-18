@@ -89,6 +89,8 @@ export const streamSettingsTable = pgTable("stream_settings", {
   pillRadius: text("pill_radius").notNull().default("full"),
   bandOpacity: integer("band_opacity").notNull().default(10),
   columnGap: integer("column_gap").notNull().default(12),
+  showCardHeaders: boolean("show_card_headers").notNull().default(true),
+  bandBgColor: text("band_bg_color").notNull().default(""),
 });
 
 export const uploadsTable = pgTable("uploads", {

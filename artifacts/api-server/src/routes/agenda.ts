@@ -519,7 +519,7 @@ router.delete("/streams/:streamId", async (req, res) => {
 router.get("/stream-settings", async (req, res) => {
   try {
     const rows = await db.select().from(streamSettingsTable).where(eq(streamSettingsTable.id, 1));
-    const settings = rows[0] ?? { id: 1, pillRadius: "full", bandOpacity: 10, columnGap: 12 };
+    const settings = rows[0] ?? { id: 1, pillRadius: "full", bandOpacity: 10, columnGap: 12, showCardHeaders: true, bandBgColor: "" };
     res.json(settings);
   } catch (err) {
     req.log.error({ err }, "Failed to get stream settings");
@@ -530,7 +530,7 @@ router.get("/stream-settings", async (req, res) => {
 // PUT /api/stream-settings
 router.put("/stream-settings", async (req, res) => {
   try {
-    const { pillRadius, bandOpacity, columnGap } = req.body;
+    const { pillRadius, bandOpacity, columnGap, showCardHeaders, bandBgColor } = req.body;
     if (pillRadius !== undefined && !VALID_PILL_RADII.has(pillRadius)) {
       return res.status(400).json({ error: "pillRadius must be one of: full, lg, md, sm, none" });
     }
@@ -542,13 +542,15 @@ router.put("/stream-settings", async (req, res) => {
     }
     const [settings] = await db
       .insert(streamSettingsTable)
-      .values({ id: 1, pillRadius: pillRadius ?? "full", bandOpacity: bandOpacity ?? 10, columnGap: columnGap ?? 12 })
+      .values({ id: 1, pillRadius: pillRadius ?? "full", bandOpacity: bandOpacity ?? 10, columnGap: columnGap ?? 12, showCardHeaders: showCardHeaders ?? true, bandBgColor: bandBgColor ?? "" })
       .onConflictDoUpdate({
         target: streamSettingsTable.id,
         set: {
           ...(pillRadius !== undefined ? { pillRadius } : {}),
           ...(bandOpacity !== undefined ? { bandOpacity } : {}),
           ...(columnGap !== undefined ? { columnGap } : {}),
+          ...(showCardHeaders !== undefined ? { showCardHeaders } : {}),
+          ...(bandBgColor !== undefined ? { bandBgColor } : {}),
         },
       })
       .returning();

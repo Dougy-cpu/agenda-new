@@ -1048,13 +1048,15 @@ export default function AdminPage() {
   const [streamsDraft, setStreamsDraft] = useState({ label: "", color: "#E74F3E" });
   const [editingStreamId, setEditingStreamId] = useState<number | null>(null);
   const [editingStreamDraft, setEditingStreamDraft] = useState({ label: "", color: "#E74F3E" });
-  const [streamSettingsDraft, setStreamSettingsDraft] = useState({ pillRadius: "full", bandOpacity: 10, columnGap: 12 });
+  const [streamSettingsDraft, setStreamSettingsDraft] = useState({ pillRadius: "full", bandOpacity: 10, columnGap: 12, showCardHeaders: true, bandBgColor: "" });
   useEffect(() => {
     if (streamSettings) {
       setStreamSettingsDraft({
         pillRadius: streamSettings.pillRadius ?? "full",
         bandOpacity: streamSettings.bandOpacity ?? 10,
         columnGap: streamSettings.columnGap ?? 12,
+        showCardHeaders: streamSettings.showCardHeaders ?? true,
+        bandBgColor: streamSettings.bandBgColor ?? "",
       });
     }
   }, [streamSettings]);
@@ -1626,9 +1628,40 @@ export default function AdminPage() {
                     <label className="block text-sm font-semibold text-slate-700 mb-2">Column Gap: {streamSettingsDraft.columnGap}px</label>
                     <input type="range" min={8} max={20} step={2} value={streamSettingsDraft.columnGap} onChange={e => setStreamSettingsDraft(d => ({ ...d, columnGap: Number(e.target.value) }))} className="w-full" />
                   </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Band Background Color</label>
+                    <p className="text-xs text-slate-500 mb-2">Sets a solid background behind all sessions in a stream. Leave empty to use the automatic tint.</p>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="color"
+                        value={streamSettingsDraft.bandBgColor || "#f5f5f4"}
+                        onChange={e => setStreamSettingsDraft(d => ({ ...d, bandBgColor: e.target.value }))}
+                        className="w-10 h-10 rounded cursor-pointer border border-slate-200"
+                        disabled={!streamSettingsDraft.bandBgColor}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setStreamSettingsDraft(d => ({ ...d, bandBgColor: d.bandBgColor ? "" : "#f5f3f0" }))}
+                        className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${streamSettingsDraft.bandBgColor ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
+                      >
+                        {streamSettingsDraft.bandBgColor ? "On" : "Off"}
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Card Headers</label>
+                    <p className="text-xs text-slate-500 mb-2">The coloured header strip above each session card showing time and room. Turn off for a plain, document-style look.</p>
+                    <button
+                      type="button"
+                      onClick={() => setStreamSettingsDraft(d => ({ ...d, showCardHeaders: !d.showCardHeaders }))}
+                      className={`px-4 py-2 text-sm font-medium rounded-lg border transition-colors ${streamSettingsDraft.showCardHeaders ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
+                    >
+                      {streamSettingsDraft.showCardHeaders ? "Shown" : "Hidden"}
+                    </button>
+                  </div>
                   <div className="pt-2">
                     <Button
-                      onClick={() => updateStreamSettingsMut.mutate({ data: { pillRadius: streamSettingsDraft.pillRadius, bandOpacity: streamSettingsDraft.bandOpacity, columnGap: streamSettingsDraft.columnGap } })}
+                      onClick={() => updateStreamSettingsMut.mutate({ data: { pillRadius: streamSettingsDraft.pillRadius, bandOpacity: streamSettingsDraft.bandOpacity, columnGap: streamSettingsDraft.columnGap, showCardHeaders: streamSettingsDraft.showCardHeaders, bandBgColor: streamSettingsDraft.bandBgColor } })}
                       disabled={updateStreamSettingsMut.isPending}
                       className="gap-2"
                     >

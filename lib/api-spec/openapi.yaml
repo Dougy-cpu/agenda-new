@@ -1078,11 +1078,17 @@ components:
           type: number
         columnGap:
           type: number
+        showCardHeaders:
+          type: boolean
+        bandBgColor:
+          type: string
       required:
         - id
         - pillRadius
         - bandOpacity
         - columnGap
+        - showCardHeaders
+        - bandBgColor
 
     UpdateStreamSettingsInput:
       type: object
@@ -1093,6 +1099,10 @@ components:
           type: number
         columnGap:
           type: number
+        showCardHeaders:
+          type: boolean
+        bandBgColor:
+          type: string
 
     ReorderStreamsInput:
       type: object

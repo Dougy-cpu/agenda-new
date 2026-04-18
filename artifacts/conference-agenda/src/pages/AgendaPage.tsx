@@ -111,10 +111,12 @@ function getTagStyle(tag: string, tagStyles?: TagStyle[]) {
 const SessionTypesCtx = createContext<SessionTypeConfig[]>([]);
 
 // Context for stream appearance settings
-const StreamSettingsCtx = createContext<{ pillRadius: string; bandOpacity: number; columnGap: number }>({
+const StreamSettingsCtx = createContext<{ pillRadius: string; bandOpacity: number; columnGap: number; showCardHeaders: boolean; bandBgColor: string }>({
   pillRadius: "full",
   bandOpacity: 10,
   columnGap: 12,
+  showCardHeaders: true,
+  bandBgColor: "",
 });
 
 // Context that provides the embed base URL — set in embed.tsx, empty in main app.
@@ -721,6 +723,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
   const [isHovered, setIsHovered] = useState(false);
   const resolveImgSrc = useResolveImgSrc();
   const sessionTypes = useContext(SessionTypesCtx);
+  const { showCardHeaders } = useContext(StreamSettingsCtx);
   const hasSpeakers = session.speakers && session.speakers.length > 0;
   const showType = session.showType ?? true;
   const showTitle = session.showTitle ?? true;
@@ -786,6 +789,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
       }}
     >
       {/* Track header strip — time + duration left, room label right */}
+      {showCardHeaders && (
       <div
         className="px-3 py-2 flex items-center gap-2 justify-between"
         style={headerBg}
@@ -841,6 +845,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
           </span>
         )}
       </div>
+      )}
       {/* Session image — banner mode */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
@@ -995,8 +1000,9 @@ function StreamBlock({
   nowMinutes?: number;
 }) {
   const [blockRef, inView] = useInView();
-  const { pillRadius, bandOpacity, columnGap } = useContext(StreamSettingsCtx);
+  const { pillRadius, bandOpacity, columnGap, bandBgColor } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
+  const hasBandBg = !!bandBgColor?.trim();
 
   // Pill border-radius
   const pillBr =
@@ -1014,56 +1020,41 @@ function StreamBlock({
     groups.find(g => g.sessions[i])?.sessions[i]
   );
 
-  return (
+  const totalRows = groups.length;
+
+  // Cell border-radius: connected look — only round the top of first row and bottom of last row
+  function cellBr(groupIdx: number): string {
+    if (hasBandBg) return "8px"; // cells are separate cards within the band
+    if (totalRows === 1) return "10px";
+    if (groupIdx === 0) return "10px 10px 0 0";
+    if (groupIdx === totalRows - 1) return "0 0 10px 10px";
+    return "0";
+  }
+
+  const grid = (
     <div
-      ref={blockRef}
       style={{
         display: "grid",
         gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
         columnGap: `${columnGap}px`,
-        rowGap: "8px",
+        rowGap: hasBandBg ? "8px" : "2px",
         alignItems: "stretch",
-        opacity: inView ? 1 : 0,
-        transform: inView ? "translateY(0)" : "translateY(18px)",
-        transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
       }}
     >
-      {/* Row 0 — stream name pills, one per column */}
-      {colReps.map((rep, colIdx) => {
-        if (!rep) return <div key={`pill-${colIdx}`} />;
-        const streamColor = rep.boxColor || BRAND_RED;
-        const streamLabel = rep.subTrackLabel?.trim() || rep.room || "";
-        return (
-          <div
-            key={`pill-${colIdx}`}
-            style={{
-              backgroundColor: streamColor,
-              borderRadius: pillBr,
-              padding: "10px 18px",
-              textAlign: "center",
-            }}
-          >
-            <span style={{ color: "#ffffff", fontWeight: 700, fontSize: "14px", letterSpacing: "0.01em" }}>
-              {streamLabel}
-            </span>
-          </div>
-        );
-      })}
-
-      {/* Rows 1+ — one row per time group; cards in the same row share height */}
+      {/* Rows — one row per time group; cards in the same row share height */}
       {groups.flatMap((group, groupIdx) =>
         Array.from({ length: streamCount }, (_, colIdx) => {
           const session = group.sessions[colIdx];
           const rep = colReps[colIdx];
           const streamColor = rep?.boxColor || BRAND_RED;
           if (!session) {
-            // Empty placeholder keeps grid alignment
             return (
               <div
                 key={`empty-${groupIdx}-${colIdx}`}
                 style={{
-                  backgroundColor: `${streamColor}${bandAlphaHex}`,
-                  borderRadius: "10px",
+                  backgroundColor: hasBandBg ? "transparent" : `${streamColor}${bandAlphaHex}`,
+                  borderRadius: cellBr(groupIdx),
+                  minHeight: "24px",
                 }}
               />
             );
@@ -1076,9 +1067,9 @@ function StreamBlock({
               key={session.id}
               data-group-time={colIdx === 0 ? session.time : undefined}
               style={{
-                backgroundColor: `${streamColor}${bandAlphaHex}`,
-                borderRadius: "10px",
-                padding: "8px",
+                backgroundColor: hasBandBg ? "transparent" : `${streamColor}${bandAlphaHex}`,
+                borderRadius: cellBr(groupIdx),
+                padding: hasBandBg ? "0" : "8px",
                 display: "flex",
                 flexDirection: "column",
               }}
@@ -1088,6 +1079,66 @@ function StreamBlock({
           );
         })
       )}
+    </div>
+  );
+
+  // Outer wrapper — fade-in animation + optional band background container
+  const pillRow = colReps.map((rep, colIdx) => {
+    if (!rep) return <div key={`pill-${colIdx}`} />;
+    const streamColor = rep.boxColor || BRAND_RED;
+    const streamLabel = rep.subTrackLabel?.trim() || rep.room || "";
+    return (
+      <div
+        key={`pill-${colIdx}`}
+        style={{
+          backgroundColor: streamColor,
+          borderRadius: pillBr,
+          padding: "10px 18px",
+          textAlign: "center",
+        }}
+      >
+        <span style={{ color: "#ffffff", fontWeight: 700, fontSize: "14px", letterSpacing: "0.01em" }}>
+          {streamLabel}
+        </span>
+      </div>
+    );
+  });
+
+  return (
+    <div
+      ref={blockRef}
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translateY(0)" : "translateY(18px)",
+        transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+      }}
+    >
+      {/* Pill row — stream name labels, one per column */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
+          columnGap: `${columnGap}px`,
+        }}
+      >
+        {pillRow}
+      </div>
+
+      {/* Session grid — optionally wrapped in band background */}
+      {hasBandBg ? (
+        <div
+          style={{
+            backgroundColor: bandBgColor,
+            borderRadius: "10px",
+            padding: "10px",
+          }}
+        >
+          {grid}
+        </div>
+      ) : grid}
     </div>
   );
 }
@@ -1272,6 +1323,8 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
     pillRadius: streamSettingsData?.pillRadius ?? "full",
     bandOpacity: streamSettingsData?.bandOpacity ?? 10,
     columnGap: streamSettingsData?.columnGap ?? 12,
+    showCardHeaders: streamSettingsData?.showCardHeaders ?? true,
+    bandBgColor: streamSettingsData?.bandBgColor ?? "",
   };
   const nowMinutes = useNowMinutes();
   const scrollProgress = useScrollProgress();
