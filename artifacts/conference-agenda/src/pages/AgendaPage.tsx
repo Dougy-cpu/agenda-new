@@ -574,9 +574,9 @@ function SessionItem({
           {/* Content */}
           <div
             className="flex-1 min-w-0"
-            style={session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip"
-              ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} - 3rem)` }
-              : undefined}
+            style={!open && session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip"
+              ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} - 3rem)`, transition: "padding-right 0.35s ease" }
+              : { transition: "padding-right 0.35s ease" }}
           >
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <SessionTypeLabel type={session.type} showType={showType} />
@@ -668,13 +668,7 @@ function SessionItem({
         {open && canExpand && (
           <div
             className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
-            style={{
-              position: "relative",
-              zIndex: 1,
-              ...(session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip"
-                ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} + 1.5rem)` }
-                : {}),
-            }}
+            style={{ position: "relative", zIndex: 1 }}
           >
             {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
             <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.5rem" }} />
