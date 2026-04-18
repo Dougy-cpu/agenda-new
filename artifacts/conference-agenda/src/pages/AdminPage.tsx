@@ -8,6 +8,7 @@ import {
   useUpdateDay,
   useCreateSession,
   useUpdateSession,
+  usePatchSession,
   useDeleteSession,
   useReorderSessions,
   useCreateSpeaker,
@@ -1025,6 +1026,7 @@ export default function AdminPage() {
   
   const createSession = useCreateSession({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSession(null); } }});
   const updateSession = useUpdateSession({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSession(null); } }});
+  const patchSessionMutation = usePatchSession();
   const deleteSession = useDeleteSession({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
   const reorderSessions = useReorderSessions({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
 
@@ -2051,19 +2053,12 @@ export default function AdminPage() {
               <Button type="button" variant="outline" onClick={() => setStylingSession(null)}>Cancel</Button>
               <Button
                 type="button"
-                disabled={updateSession.isPending}
+                disabled={patchSessionMutation.isPending}
                 className="gap-2"
                 onClick={() => {
-                  updateSession.mutate({
+                  patchSessionMutation.mutate({
                     sessionId: stylingSession.id,
                     data: {
-                      title: stylingSession.title,
-                      time: stylingSession.time,
-                      duration: stylingSession.duration,
-                      type: stylingSession.type as SessionType,
-                      room: stylingSession.room,
-                      description: stylingSession.description,
-                      tags: stylingSession.tags,
                       showTime: styleShowTime,
                       showDuration: styleShowDuration,
                       showType: styleShowType,
@@ -2075,20 +2070,11 @@ export default function AdminPage() {
                       showBullets: styleShowBullets,
                       boxColor: styleBoxColor,
                       dotColor: styleDotColor,
-                      sessionImage: styleImage,
-                      sessionImageFormat: styleImageFormat,
-                      sessionImageSize: styleImageSize,
-                      sessionImageFit: styleImageFit,
-                      sessionImageBleedWidth: styleImageBleedWidth,
-                      sessionImageBleedGradient: styleImageBleedGradient,
-                      sessionImageFocalX: styleImageFocalX,
-                      sessionImageFocalY: styleImageFocalY,
                       subTrackLabel: styleSubTrackLabel,
                       cardBg: styleCardBg,
                       titleColor: styleTitleColor,
                       textColor: styleTextColor,
                       bulletColor: styleBulletColor,
-                      tagStyles: styleTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.borderColor || ts.image),
                       headerNote: styleHeaderNote,
                       showHeaderNote: styleShowHeaderNote,
                     }
@@ -2101,7 +2087,7 @@ export default function AdminPage() {
                 }}
               >
                 <Save className="w-4 h-4" />
-                {updateSession.isPending ? 'Saving...' : 'Save Style'}
+                {patchSessionMutation.isPending ? 'Saving...' : 'Save Style'}
               </Button>
             </div>
           </div>
@@ -2190,33 +2176,20 @@ export default function AdminPage() {
               <Button type="button" variant="outline" onClick={() => setImagingSession(null)}>Cancel</Button>
               <Button
                 type="button"
-                disabled={updateSession.isPending}
+                disabled={patchSessionMutation.isPending}
                 className="gap-2"
                 onClick={() => {
-                  // API is PUT (full replace), so we must send all fields. Non-image fields are
-                  // read from the snapshot in `imagingSession` to avoid accidental overwrites.
-                  updateSession.mutate({
+                  patchSessionMutation.mutate({
                     sessionId: imagingSession.id,
                     data: {
-                      title: imagingSession.title, time: imagingSession.time, duration: imagingSession.duration,
-                      type: imagingSession.type as SessionType, room: imagingSession.room,
-                      description: imagingSession.description, tags: imagingSession.tags,
-                      showTime: imagingSession.showTime ?? true, showDuration: imagingSession.showDuration ?? true,
-                      showType: imagingSession.showType ?? true,
-                      showTitle: imagingSession.showTitle ?? true, showRoom: imagingSession.showRoom ?? true,
-                      showTags: imagingSession.showTags ?? true, showSpeakers: imagingSession.showSpeakers ?? true,
-                      showDescription: imagingSession.showDescription ?? true, showBullets: imagingSession.showBullets ?? true,
-                      boxColor: imagingSession.boxColor, dotColor: imagingSession.dotColor,
-                      subTrackLabel: imagingSession.subTrackLabel,
-                      cardBg: imagingSession.cardBg, titleColor: imagingSession.titleColor,
-                      textColor: imagingSession.textColor, bulletColor: imagingSession.bulletColor,
-                      tagStyles: imagingSession.tagStyles ?? [],
-                      sessionImage: imgImage, sessionImageFormat: imgFormat, sessionImageSize: imgSize,
-                      sessionImageFit: imgFit, sessionImageBleedWidth: imgBleedWidth,
+                      sessionImage: imgImage,
+                      sessionImageFormat: imgFormat,
+                      sessionImageSize: imgSize,
+                      sessionImageFit: imgFit,
+                      sessionImageBleedWidth: imgBleedWidth,
                       sessionImageBleedGradient: imgBleedGradient,
-                      sessionImageFocalX: imgFocalX, sessionImageFocalY: imgFocalY,
-                      headerNote: imagingSession.headerNote ?? "",
-                      showHeaderNote: imagingSession.showHeaderNote ?? true,
+                      sessionImageFocalX: imgFocalX,
+                      sessionImageFocalY: imgFocalY,
                     }
                   }, {
                     onSuccess: () => {
@@ -2231,7 +2204,7 @@ export default function AdminPage() {
                 }}
               >
                 <Save className="w-4 h-4" />
-                {updateSession.isPending ? 'Saving...' : 'Save Image'}
+                {patchSessionMutation.isPending ? 'Saving...' : 'Save Image'}
               </Button>
             </div>
           </div>
@@ -2316,37 +2289,14 @@ export default function AdminPage() {
               <Button type="button" variant="outline" onClick={() => setTaggingSession(null)}>Cancel</Button>
               <Button
                 type="button"
-                disabled={updateSession.isPending}
+                disabled={patchSessionMutation.isPending}
                 className="gap-2"
                 onClick={() => {
-                  // API is PUT (full replace), so we must send all fields. Non-tags fields are
-                  // read from the snapshot in `taggingSession` to avoid accidental overwrites.
-                  updateSession.mutate({
+                  patchSessionMutation.mutate({
                     sessionId: taggingSession.id,
                     data: {
-                      title: taggingSession.title, time: taggingSession.time, duration: taggingSession.duration,
-                      type: taggingSession.type as SessionType, room: taggingSession.room,
-                      description: taggingSession.description,
                       tags: tagsInput,
-                      showTime: taggingSession.showTime ?? true, showDuration: taggingSession.showDuration ?? true,
-                      showType: taggingSession.showType ?? true,
-                      showTitle: taggingSession.showTitle ?? true, showRoom: taggingSession.showRoom ?? true,
-                      showTags: taggingSession.showTags ?? true, showSpeakers: taggingSession.showSpeakers ?? true,
-                      showDescription: taggingSession.showDescription ?? true, showBullets: taggingSession.showBullets ?? true,
-                      boxColor: taggingSession.boxColor, dotColor: taggingSession.dotColor,
-                      subTrackLabel: taggingSession.subTrackLabel,
-                      cardBg: taggingSession.cardBg, titleColor: taggingSession.titleColor,
-                      textColor: taggingSession.textColor, bulletColor: taggingSession.bulletColor,
-                      sessionImage: taggingSession.sessionImage, sessionImageFormat: taggingSession.sessionImageFormat as "landscape" | "square",
-                      sessionImageSize: taggingSession.sessionImageSize as "small" | "medium" | "large" | "extraLarge" | "strip" | "banner",
-                      sessionImageFit: taggingSession.sessionImageFit as "cover" | "contain",
-                      sessionImageBleedWidth: taggingSession.sessionImageBleedWidth as "narrow" | "medium" | "wide" | "full",
-                      sessionImageBleedGradient: taggingSession.sessionImageBleedGradient as "soft" | "medium" | "sharp",
-                      sessionImageFocalX: taggingSession.sessionImageFocalX ?? 50,
-                      sessionImageFocalY: taggingSession.sessionImageFocalY ?? 50,
                       tagStyles: tagsTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.borderColor || ts.image),
-                      headerNote: taggingSession.headerNote ?? "",
-                      showHeaderNote: taggingSession.showHeaderNote ?? true,
                     }
                   }, {
                     onSuccess: () => {
@@ -2361,7 +2311,7 @@ export default function AdminPage() {
                 }}
               >
                 <Save className="w-4 h-4" />
-                {updateSession.isPending ? 'Saving...' : 'Save Tags'}
+                {patchSessionMutation.isPending ? 'Saving...' : 'Save Tags'}
               </Button>
             </div>
           </div>

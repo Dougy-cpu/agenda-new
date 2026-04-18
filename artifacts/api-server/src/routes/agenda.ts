@@ -229,6 +229,49 @@ router.put("/sessions/:sessionId", async (req, res) => {
   }
 });
 
+// PATCH /api/sessions/:sessionId
+router.patch("/sessions/:sessionId", async (req, res) => {
+  try {
+    const sessionId = Number(req.params.sessionId);
+    const allowed = [
+      "time", "duration", "title", "description", "type", "room", "tags",
+      "showTime", "showDuration", "showType", "showTitle", "showRoom",
+      "showTags", "showSpeakers", "showDescription", "showBullets",
+      "boxColor", "dotColor", "sessionImage", "sessionImageFormat",
+      "sessionImageSize", "sessionImageFit", "sessionImageFocalX",
+      "sessionImageFocalY", "sessionImageBleedWidth", "sessionImageBleedGradient",
+      "subTrackLabel", "cardBg", "titleColor", "textColor", "bulletColor",
+      "tagStyles", "headerNote", "showHeaderNote",
+    ] as const;
+    type AllowedKey = typeof allowed[number];
+    const patch: Partial<Record<AllowedKey, unknown>> = {};
+    for (const key of allowed) {
+      if (key in req.body) {
+        patch[key] = req.body[key];
+      }
+    }
+    if (Object.keys(patch).length === 0) {
+      return res.status(400).json({ error: "No valid fields provided" });
+    }
+    const [session] = await db
+      .update(sessionsTable)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      .set(patch as any)
+      .where(eq(sessionsTable.id, sessionId))
+      .returning();
+    if (!session) return res.status(404).json({ error: "Session not found" });
+    const speakers = await db
+      .select()
+      .from(speakersTable)
+      .where(eq(speakersTable.sessionId, sessionId))
+      .orderBy(asc(speakersTable.sortOrder));
+    res.json({ ...session, speakers });
+  } catch (err) {
+    req.log.error({ err }, "Failed to patch session");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // DELETE /api/sessions/:sessionId
 router.delete("/sessions/:sessionId", async (req, res) => {
   try {

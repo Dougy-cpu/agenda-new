@@ -25,6 +25,7 @@ import type {
   Day,
   ErrorEnvelope,
   HealthStatus,
+  PatchSessionInput,
   ReorderInput,
   ReorderSessions200,
   ReorderStreamsInput,
@@ -620,6 +621,93 @@ export const useUpdateSession = <
   TContext
 > => {
   return useMutation(getUpdateSessionMutationOptions(options));
+};
+
+/**
+ * @summary Partially update a session (only provided fields are written)
+ */
+export const getPatchSessionUrl = (sessionId: number) => {
+  return `/api/sessions/${sessionId}`;
+};
+
+export const patchSession = async (
+  sessionId: number,
+  patchSessionInput: PatchSessionInput,
+  options?: RequestInit,
+): Promise<Session> => {
+  return customFetch<Session>(getPatchSessionUrl(sessionId), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(patchSessionInput),
+  });
+};
+
+export const getPatchSessionMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof patchSession>>,
+    TError,
+    { sessionId: number; data: BodyType<PatchSessionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof patchSession>>,
+  TError,
+  { sessionId: number; data: BodyType<PatchSessionInput> },
+  TContext
+> => {
+  const mutationKey = ["patchSession"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof patchSession>>,
+    { sessionId: number; data: BodyType<PatchSessionInput> }
+  > = (props) => {
+    const { sessionId, data } = props ?? {};
+
+    return patchSession(sessionId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type PatchSessionMutationResult = NonNullable<
+  Awaited<ReturnType<typeof patchSession>>
+>;
+export type PatchSessionMutationBody = BodyType<PatchSessionInput>;
+export type PatchSessionMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Partially update a session (only provided fields are written)
+ */
+export const usePatchSession = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof patchSession>>,
+    TError,
+    { sessionId: number; data: BodyType<PatchSessionInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof patchSession>>,
+  TError,
+  { sessionId: number; data: BodyType<PatchSessionInput> },
+  TContext
+> => {
+  return useMutation(getPatchSessionMutationOptions(options));
 };
 
 /**

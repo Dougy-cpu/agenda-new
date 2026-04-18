@@ -155,6 +155,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Session"
+    patch:
+      operationId: patchSession
+      tags: [sessions]
+      summary: Partially update a session (only provided fields are written)
+      parameters:
+        - in: path
+          name: sessionId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchSessionInput"
+      responses:
+        "200":
+          description: Patched session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
     delete:
       operationId: deleteSession
       tags: [sessions]
@@ -783,6 +806,83 @@ components:
         - type
         - room
         - tags
+
+    PatchSessionInput:
+      type: object
+      description: Partial session update — only the provided fields are written to the database.
+      properties:
+        time:
+          type: string
+        duration:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        type:
+          type: string
+        room:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        showTime:
+          type: boolean
+        showDuration:
+          type: boolean
+        showType:
+          type: boolean
+        showTitle:
+          type: boolean
+        showRoom:
+          type: boolean
+        showTags:
+          type: boolean
+        showSpeakers:
+          type: boolean
+        showDescription:
+          type: boolean
+        showBullets:
+          type: boolean
+        boxColor:
+          type: string
+        dotColor:
+          type: string
+        sessionImage:
+          type: string
+        sessionImageFormat:
+          type: string
+        sessionImageSize:
+          type: string
+        sessionImageFit:
+          type: string
+        sessionImageFocalX:
+          type: integer
+        sessionImageFocalY:
+          type: integer
+        sessionImageBleedWidth:
+          type: string
+        sessionImageBleedGradient:
+          type: string
+        subTrackLabel:
+          type: string
+        cardBg:
+          type: string
+        titleColor:
+          type: string
+        textColor:
+          type: string
+        bulletColor:
+          type: string
+        tagStyles:
+          type: array
+          items:
+            $ref: "#/components/schemas/TagStyle"
+        headerNote:
+          type: string
+        showHeaderNote:
+          type: boolean
 
     CreateSpeakerInput:
       type: object

@@ -118,6 +118,43 @@ export interface CreateSessionInput {
   showHeaderNote?: boolean;
 }
 
+export interface PatchSessionInput {
+  time?: string;
+  duration?: string;
+  title?: string;
+  description?: string;
+  type?: string;
+  room?: string;
+  tags?: string[];
+  showTime?: boolean;
+  showDuration?: boolean;
+  showType?: boolean;
+  showTitle?: boolean;
+  showRoom?: boolean;
+  showTags?: boolean;
+  showSpeakers?: boolean;
+  showDescription?: boolean;
+  showBullets?: boolean;
+  boxColor?: string;
+  dotColor?: string;
+  sessionImage?: string;
+  sessionImageFormat?: string;
+  sessionImageSize?: string;
+  sessionImageFit?: string;
+  sessionImageFocalX?: number;
+  sessionImageFocalY?: number;
+  sessionImageBleedWidth?: string;
+  sessionImageBleedGradient?: string;
+  subTrackLabel?: string;
+  cardBg?: string;
+  titleColor?: string;
+  textColor?: string;
+  bulletColor?: string;
+  tagStyles?: TagStyle[];
+  headerNote?: string;
+  showHeaderNote?: boolean;
+}
+
 export interface CreateSpeakerInput {
   name: string;
   jobTitle: string;
