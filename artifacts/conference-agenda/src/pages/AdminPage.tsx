@@ -499,7 +499,7 @@ function buildColorValue(hex: string, alpha: number): string {
   return `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, ${(alpha / 100).toFixed(2)})`;
 }
 
-function ColorPicker({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+function ColorPicker({ label, value, onChange }: { label?: string; value: string; onChange: (v: string) => void }) {
   const parsed = useMemo(() => parseColorValue(value), [value]);
   const [alpha, setAlpha] = useState(parsed.alpha);
 
@@ -514,95 +514,100 @@ function ColorPicker({ label, value, onChange }: { label: string; value: string;
 
   const isPreset = (hex: string) => parseColorValue(value).hex.toLowerCase() === hex.toLowerCase();
 
+  const controls = (
+    <div className="flex items-center gap-2 flex-shrink-0">
+      {value && (
+        <button type="button" onClick={() => { setAlpha(100); onChange(""); }} className="text-xs text-slate-400 hover:text-slate-600 underline">
+          Clear
+        </button>
+      )}
+
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="w-8 h-8 rounded-lg border-2 border-slate-200 shadow-sm hover:border-slate-400 transition-colors flex-shrink-0 overflow-hidden"
+            style={{ backgroundColor: value ? currentHex : "#f1f5f9" }}
+            title={value || "No colour set"}
+          >
+            {!value && <span className="text-slate-400 text-xs font-bold w-full h-full flex items-center justify-center">–</span>}
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          className="w-64 p-3 space-y-3"
+          side="top"
+          align="end"
+          collisionPadding={12}
+        >
+          {/* Preset swatches */}
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {COLOR_PRESETS.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                title={p.label}
+                onClick={() => applyColor(p.value)}
+                className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${value && isPreset(p.value) && alpha >= 100 ? "border-slate-900 scale-110" : "border-white shadow-sm"}`}
+                style={{ backgroundColor: p.value }}
+              />
+            ))}
+            {/* Custom colour picker */}
+            <label
+              className="w-7 h-7 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-slate-400 overflow-hidden flex-shrink-0"
+              title="Custom colour"
+            >
+              {value && !COLOR_PRESETS.find((p) => p.value.toLowerCase() === currentHex.toLowerCase()) ? (
+                <span className="w-full h-full block rounded-full" style={{ backgroundColor: currentHex }} />
+              ) : (
+                <span className="text-slate-400 text-xs font-bold leading-none">+</span>
+              )}
+              <input
+                type="color"
+                value={currentHex}
+                onChange={(e) => applyColor(e.target.value)}
+                className="sr-only"
+              />
+            </label>
+          </div>
+
+          {/* Opacity slider */}
+          {value && (
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-slate-500">Opacity</span>
+                <span className="text-xs font-semibold text-slate-600 tabular-nums">{alpha}%</span>
+              </div>
+              <div className="relative h-4 flex items-center">
+                <div
+                  className="absolute inset-0 rounded-full overflow-hidden"
+                  style={{ backgroundImage: "repeating-conic-gradient(#e2e8f0 0% 25%, white 0% 50%) 0 0 / 8px 8px" }}
+                />
+                <div
+                  className="absolute inset-0 rounded-full"
+                  style={{ background: `linear-gradient(to right, transparent, ${currentHex})` }}
+                />
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={alpha}
+                  onChange={(e) => applyAlpha(Number(e.target.value))}
+                  className="relative w-full h-4 appearance-none bg-transparent cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-slate-400 [&::-webkit-slider-thumb]:shadow-md [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-slate-400 [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:border-none"
+                />
+              </div>
+            </div>
+          )}
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+
+  if (!label) return controls;
+
   return (
     <div className="flex items-center justify-between gap-3">
       <label className="text-sm font-semibold text-slate-700 flex-1 min-w-0 truncate">{label}</label>
-
-      <div className="flex items-center gap-2 flex-shrink-0">
-        {value && (
-          <button type="button" onClick={() => { setAlpha(100); onChange(""); }} className="text-xs text-slate-400 hover:text-slate-600 underline">
-            Clear
-          </button>
-        )}
-
-        <Popover>
-          <PopoverTrigger asChild>
-            <button
-              type="button"
-              className="w-8 h-8 rounded-lg border-2 border-slate-200 shadow-sm hover:border-slate-400 transition-colors flex-shrink-0 overflow-hidden"
-              style={{ backgroundColor: value ? currentHex : "#f1f5f9" }}
-              title={value || "No colour set"}
-            >
-              {!value && <span className="text-slate-400 text-xs font-bold w-full h-full flex items-center justify-center">–</span>}
-            </button>
-          </PopoverTrigger>
-          <PopoverContent
-            className="w-64 p-3 space-y-3"
-            side="top"
-            align="end"
-            collisionPadding={12}
-          >
-            {/* Preset swatches */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {COLOR_PRESETS.map((p) => (
-                <button
-                  key={p.value}
-                  type="button"
-                  title={p.label}
-                  onClick={() => applyColor(p.value)}
-                  className={`w-7 h-7 rounded-full border-2 transition-transform hover:scale-110 ${value && isPreset(p.value) && alpha >= 100 ? "border-slate-900 scale-110" : "border-white shadow-sm"}`}
-                  style={{ backgroundColor: p.value }}
-                />
-              ))}
-              {/* Custom colour picker */}
-              <label
-                className="w-7 h-7 rounded-full border-2 border-dashed border-slate-300 flex items-center justify-center cursor-pointer hover:border-slate-400 overflow-hidden flex-shrink-0"
-                title="Custom colour"
-              >
-                {value && !COLOR_PRESETS.find((p) => p.value.toLowerCase() === currentHex.toLowerCase()) ? (
-                  <span className="w-full h-full block rounded-full" style={{ backgroundColor: currentHex }} />
-                ) : (
-                  <span className="text-slate-400 text-xs font-bold leading-none">+</span>
-                )}
-                <input
-                  type="color"
-                  value={currentHex}
-                  onChange={(e) => applyColor(e.target.value)}
-                  className="sr-only"
-                />
-              </label>
-            </div>
-
-            {/* Opacity slider */}
-            {value && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500">Opacity</span>
-                  <span className="text-xs font-semibold text-slate-600 tabular-nums">{alpha}%</span>
-                </div>
-                <div className="relative h-4 flex items-center">
-                  <div
-                    className="absolute inset-0 rounded-full overflow-hidden"
-                    style={{ backgroundImage: "repeating-conic-gradient(#e2e8f0 0% 25%, white 0% 50%) 0 0 / 8px 8px" }}
-                  />
-                  <div
-                    className="absolute inset-0 rounded-full"
-                    style={{ background: `linear-gradient(to right, transparent, ${currentHex})` }}
-                  />
-                  <input
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={alpha}
-                    onChange={(e) => applyAlpha(Number(e.target.value))}
-                    className="relative w-full h-4 appearance-none bg-transparent cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-slate-400 [&::-webkit-slider-thumb]:shadow-md [&::-moz-range-thumb]:w-4 [&::-moz-range-thumb]:h-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-slate-400 [&::-moz-range-thumb]:shadow-md [&::-moz-range-thumb]:border-none"
-                  />
-                </div>
-              </div>
-            )}
-          </PopoverContent>
-        </Popover>
-      </div>
+      {controls}
     </div>
   );
 }
@@ -869,23 +874,15 @@ function SortableStreamRow({
           <div className="border-t border-slate-100 pt-3 grid grid-cols-2 gap-4">
             {/* Band Background override */}
             <div>
-              <label className="block text-xs font-medium text-slate-500 mb-1.5">Band Background</label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="color"
-                  value={editingStreamDraft.bandBgColor || "#f5f3f0"}
-                  onChange={e => setEditingStreamDraft({ ...editingStreamDraft, bandBgColor: e.target.value })}
-                  className="w-8 h-8 rounded border border-slate-200 cursor-pointer p-0.5 bg-white"
-                  disabled={editingStreamDraft.bandBgColor === null}
-                />
-                <button
-                  type="button"
-                  onClick={() => setEditingStreamDraft({ ...editingStreamDraft, bandBgColor: editingStreamDraft.bandBgColor === null ? "#f5f3f0" : null })}
-                  className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors ${editingStreamDraft.bandBgColor !== null ? "bg-primary text-white border-primary" : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"}`}
-                >
-                  {editingStreamDraft.bandBgColor !== null ? "On" : "Global"}
-                </button>
-              </div>
+              <label className="block text-xs font-medium text-slate-500 mb-1.5">
+                Band Background
+                {editingStreamDraft.bandBgColor === null && <span className="ml-1 font-normal text-slate-400">(global)</span>}
+              </label>
+              <p className="text-xs text-slate-400 mb-2">Clear to inherit from global settings.</p>
+              <ColorPicker
+                value={editingStreamDraft.bandBgColor ?? ""}
+                onChange={v => setEditingStreamDraft({ ...editingStreamDraft, bandBgColor: v || null })}
+              />
             </div>
 
             {/* Card Headers override */}
@@ -1701,23 +1698,12 @@ export default function AdminPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">Band Background Color</label>
-                    <p className="text-xs text-slate-500 mb-2">Sets a solid background behind all sessions in a stream. Leave empty to use the automatic tint.</p>
-                    <div className="flex items-center gap-3">
-                      <input
-                        type="color"
-                        value={streamSettingsDraft.bandBgColor || "#f5f5f4"}
-                        onChange={e => setStreamSettingsDraft(d => ({ ...d, bandBgColor: e.target.value }))}
-                        className="w-10 h-10 rounded cursor-pointer border border-slate-200"
-                        disabled={!streamSettingsDraft.bandBgColor}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setStreamSettingsDraft(d => ({ ...d, bandBgColor: d.bandBgColor ? "" : "#f5f3f0" }))}
-                        className={`px-3 py-1.5 text-sm font-medium rounded-lg border transition-colors ${streamSettingsDraft.bandBgColor ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}
-                      >
-                        {streamSettingsDraft.bandBgColor ? "On" : "Off"}
-                      </button>
-                    </div>
+                    <p className="text-xs text-slate-500 mb-2">Sets a background behind all sessions in a stream. Supports transparency. Leave empty to use the automatic colour tint.</p>
+                    <ColorPicker
+                      label="Band colour"
+                      value={streamSettingsDraft.bandBgColor}
+                      onChange={v => setStreamSettingsDraft(d => ({ ...d, bandBgColor: v }))}
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">Card Headers</label>
