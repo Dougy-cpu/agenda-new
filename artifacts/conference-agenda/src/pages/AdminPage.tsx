@@ -37,7 +37,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType, SessionTypeConfig, Stream, StreamSettings } from "@workspace/api-client-react/src/generated/api.schemas";
 import { 
   DndContext, closestCenter, KeyboardSensor, PointerSensor, 
-  useSensor, useSensors, DragEndEvent 
+  useSensor, useSensors, DragEndEvent, DragStartEvent, DragOverlay 
 } from '@dnd-kit/core';
 import { 
   arrayMove, SortableContext, sortableKeyboardCoordinates, 
@@ -633,7 +633,6 @@ function SortableSessionItem({
   const style = {
     transform: CSS.Transform.toString(transform),
     transition,
-    zIndex: isDragging ? 10 : 1,
   };
 
   const hasSpeakers = (session.speakers?.length ?? 0) > 0;
@@ -641,11 +640,21 @@ function SortableSessionItem({
   const hasDotColor = !!session.dotColor;
   const hasTags = (session.tags?.length ?? 0) > 0;
 
+  if (isDragging) {
+    return (
+      <div
+        ref={setNodeRef}
+        style={style}
+        className="border-2 border-dashed border-primary/40 rounded-xl mb-3 bg-primary/5 h-20"
+      />
+    );
+  }
+
   return (
     <div 
       ref={setNodeRef} 
       style={style} 
-      className={`bg-white border rounded-xl mb-3 overflow-hidden ${isDragging ? 'shadow-xl border-primary ring-1 ring-primary/20 opacity-90' : 'shadow-sm border-slate-200 hover:border-slate-300'}`}
+      className="bg-white border rounded-xl mb-3 overflow-hidden shadow-sm border-slate-200 hover:border-slate-300"
     >
       {/* Accent colour strip at top if set */}
       {hasAccentColor && (
@@ -866,6 +875,7 @@ export default function AdminPage() {
   const { toast } = useToast();
   const { data: days, isLoading } = useListDays();
   const [activeDayId, setActiveDayId] = useState<number | null>(null);
+  const [activeSessionId, setActiveSessionId] = useState<number | null>(null);
   
   // States for forms
   const [editingDay, setEditingDay] = useState<Day | 'new' | null>(null);
@@ -1082,7 +1092,12 @@ export default function AdminPage() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveSessionId(event.active.id as number);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
+    setActiveSessionId(null);
     const { active, over } = event;
     if (over && active.id !== over.id && activeDay) {
       const oldIndex = activeSessions.findIndex((s) => s.id === active.id);
@@ -1657,7 +1672,7 @@ export default function AdminPage() {
                         </Button>
                       </div>
                     ) : (
-                      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
                         <SortableContext items={activeSessions.map(s => s.id)} strategy={verticalListSortingStrategy}>
                           <div className="space-y-1">
                             {activeSessions.map((session) => (
@@ -1674,6 +1689,52 @@ export default function AdminPage() {
                             ))}
                           </div>
                         </SortableContext>
+                        <DragOverlay dropAnimation={{ duration: 200, easing: 'ease' }}>
+                          {activeSessionId != null ? (() => {
+                            const s = activeSessions.find(s => s.id === activeSessionId);
+                            if (!s) return null;
+                            const hasAccent = !!s.boxColor;
+                            const hasSpeakers = (s.speakers?.length ?? 0) > 0;
+                            return (
+                              <div className="bg-white border border-primary rounded-xl overflow-hidden shadow-2xl opacity-90 rotate-1 cursor-grabbing">
+                                {hasAccent && <div className="h-1 w-full" style={{ backgroundColor: s.boxColor }} />}
+                                <div className="flex items-start gap-3 p-4">
+                                  <div className="p-1.5 text-primary flex-shrink-0">
+                                    <GripVertical className="w-5 h-5" />
+                                  </div>
+                                  <div className="flex-1 min-w-0 space-y-1.5">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">
+                                        {s.time} · {s.duration}
+                                      </span>
+                                      <span className="text-xs font-medium text-primary bg-primary/10 px-2 py-0.5 rounded-md capitalize">
+                                        {s.type}
+                                      </span>
+                                      {s.room && (
+                                        <span className="text-xs text-slate-500 bg-slate-50 border border-slate-200 px-2 py-0.5 rounded-md truncate max-w-[200px]">
+                                          {s.room}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <h4 className="font-bold text-slate-900 leading-snug">{s.title}</h4>
+                                    {hasSpeakers && (
+                                      <div className="flex -space-x-1.5">
+                                        {s.speakers.slice(0, 5).map(sp => (
+                                          <img
+                                            key={sp.id}
+                                            src={sp.photo || `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`}
+                                            alt={sp.name}
+                                            className="w-6 h-6 rounded-full border-2 border-white object-cover bg-slate-100"
+                                          />
+                                        ))}
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })() : null}
+                        </DragOverlay>
                       </DndContext>
                     )}
                   </div>
