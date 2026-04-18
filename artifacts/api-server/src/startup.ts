@@ -123,6 +123,13 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
     END $$;
   `);
 
+  // Drop legacy columns now that the header_note → header_title migration has run everywhere.
+  await client.query(`
+    ALTER TABLE sessions
+      DROP COLUMN IF EXISTS header_note,
+      DROP COLUMN IF EXISTS show_header_note;
+  `);
+
   await client.query(`
     ALTER TABLE speakers
       ADD COLUMN IF NOT EXISTS company_logo text NOT NULL DEFAULT '';
