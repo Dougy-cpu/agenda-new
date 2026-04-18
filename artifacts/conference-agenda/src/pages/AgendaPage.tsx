@@ -698,7 +698,7 @@ function SessionItem({
 }
 
 /* ─── Parallel track card (compact, inside a 3-col grid) ────────────────── */
-function TrackCard({ session, isLive = false }: { session: Session; isLive?: boolean }) {
+function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { session: Session; isLive?: boolean; hideLabelInHeader?: boolean }) {
   const [open, setOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const resolveImgSrc = useResolveImgSrc();
@@ -800,13 +800,13 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
             )}
           </div>
         </div>
-        {(session.subTrackLabel?.trim() || session.room) && (
+        {!hideLabelInHeader && (session.subTrackLabel?.trim() || session.room) && (
           <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
             {session.subTrackLabel?.trim() || session.room}
           </span>
         )}
         {isLive && (
-          <span style={{ flexShrink: 0, marginLeft: (session.subTrackLabel?.trim() || session.room) ? "0.5rem" : "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <span style={{ flexShrink: 0, marginLeft: (!hideLabelInHeader && (session.subTrackLabel?.trim() || session.room)) ? "0.5rem" : "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
             ● Live
           </span>
         )}
@@ -951,60 +951,85 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
   );
 }
 
-/* ─── Parallel track row ─────────────────────────────────────────────────── */
-function ParallelTrackGroup({
-  time,
-  duration: _duration,
-  sessions,
+/* ─── Stream block — merges consecutive parallel time-slots into columns ─── */
+function StreamBlock({
+  groups,
   animDelay = 0,
   nowMinutes = -1,
 }: {
-  time: string;
-  duration: string;
-  sessions: Session[];
+  groups: Array<{ time: string; duration: string; sessions: Session[] }>;
   animDelay?: number;
   nowMinutes?: number;
 }) {
-  const [rowRef, inView] = useInView();
+  const [blockRef, inView] = useInView();
+  const streamCount = groups[0]?.sessions.length ?? 0;
+
+  // Build one column per stream: column[i] = all sessions at position i across all time groups
+  const columns: Session[][] = Array.from({ length: streamCount }, (_, i) =>
+    groups.flatMap(g => (g.sessions[i] ? [g.sessions[i]] : []))
+  );
 
   return (
     <div
-      ref={rowRef}
-      data-group-time={time}
-      className="space-y-2.5"
+      ref={blockRef}
       style={{
+        display: "grid",
+        gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
+        gap: "12px",
         opacity: inView ? 1 : 0,
         transform: inView ? "translateY(0)" : "translateY(18px)",
         transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
       }}
     >
-      {/* Track cards — coloured band wraps the grid */}
-      {(() => {
-        const bandColor = sessions.find(s => s.boxColor)?.boxColor || "";
+      {columns.map((colSessions, colIdx) => {
+        const rep = colSessions[0];
+        if (!rep) return null;
+        const streamColor = rep.boxColor || BRAND_RED;
+        const streamLabel = rep.subTrackLabel?.trim() || rep.room || "";
         return (
-          <div
-            className="rounded-lg"
-            style={{
-              backgroundColor: bandColor ? `${bandColor}18` : "rgba(0,0,0,0.025)",
-              padding: "10px 10px 10px 10px",
-            }}
-          >
+          <div key={colIdx} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            {/* Stream name pill */}
             <div
-              className="grid gap-3"
               style={{
-                gridTemplateColumns: `repeat(${sessions.length}, minmax(0, 1fr))`,
+                backgroundColor: streamColor,
+                borderRadius: "9999px",
+                padding: "10px 18px",
+                textAlign: "center",
               }}
             >
-              {sessions.map((session) => {
+              <span style={{ color: "#ffffff", fontWeight: 700, fontSize: "14px", letterSpacing: "0.01em" }}>
+                {streamLabel}
+              </span>
+            </div>
+            {/* Tinted column band */}
+            <div
+              style={{
+                backgroundColor: `${streamColor}18`,
+                borderRadius: "10px",
+                padding: "8px",
+                display: "flex",
+                flexDirection: "column",
+                gap: "8px",
+                flex: 1,
+              }}
+            >
+              {colSessions.map((session) => {
                 const sStart = parseTimeToMinutes(session.time);
                 const sDur = parseDurationToMinutes(session.duration);
                 const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
-                return <TrackCard key={session.id} session={session} isLive={sLive} />;
+                return (
+                  <div
+                    key={session.id}
+                    data-group-time={colIdx === 0 ? session.time : undefined}
+                  >
+                    <TrackCard session={session} isLive={sLive} hideLabelInHeader />
+                  </div>
+                );
               })}
             </div>
           </div>
         );
-      })()}
+      })}
     </div>
   );
 }
@@ -1079,6 +1104,34 @@ function groupByTime(
     duration: group[0].duration,
     sessions: group,
   }));
+}
+
+/* ─── Merge consecutive parallel time-groups into stream blocks ──────────── */
+type TimeGroup = { time: string; duration: string; sessions: Session[] };
+type SingleItem = { kind: "single"; group: TimeGroup };
+type StreamBlockItem = { kind: "stream-block"; groups: TimeGroup[] };
+type RenderItem = SingleItem | StreamBlockItem;
+
+function groupIntoStreamBlocks(timeGroups: TimeGroup[]): RenderItem[] {
+  const items: RenderItem[] = [];
+  let i = 0;
+  while (i < timeGroups.length) {
+    const g = timeGroups[i];
+    if (g.sessions.length <= 1) {
+      items.push({ kind: "single", group: g });
+      i++;
+    } else {
+      const streamCount = g.sessions.length;
+      const blockGroups: TimeGroup[] = [g];
+      i++;
+      while (i < timeGroups.length && timeGroups[i].sessions.length === streamCount) {
+        blockGroups.push(timeGroups[i]);
+        i++;
+      }
+      items.push({ kind: "stream-block", groups: blockGroups });
+    }
+  }
+  return items;
 }
 
 function DayTab({
@@ -1271,20 +1324,19 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
             {/* Now live absolute overlay */}
             {isToday && indicatorTop !== null && <NowOverlay top={indicatorTop} />}
 
-            {groups.map((group, idx) => {
+            {groupIntoStreamBlocks(groups).map((item, idx) => {
               const animDelay = Math.min(idx * 40, 200);
-              if (group.sessions.length > 1) {
+              if (item.kind === "stream-block") {
                 return (
-                  <ParallelTrackGroup
-                    key={group.time}
-                    time={group.time}
-                    duration={group.duration}
-                    sessions={group.sessions}
+                  <StreamBlock
+                    key={item.groups[0].time}
+                    groups={item.groups}
                     animDelay={animDelay}
                     nowMinutes={isToday ? nowMinutes : -1}
                   />
                 );
               }
+              const { group } = item;
               const session = group.sessions[0];
               const sessionStart = parseTimeToMinutes(session.time);
               const sessionDur = parseDurationToMinutes(session.duration);
