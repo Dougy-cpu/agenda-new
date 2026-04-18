@@ -1114,7 +1114,12 @@ type RenderItem = SingleItem | StreamBlockItem;
 
 function streamFingerprint(group: TimeGroup): string {
   return group.sessions
-    .map(s => (s.boxColor ?? "") + "|" + (s.subTrackLabel?.trim() ?? "") + "|" + (s.room ?? ""))
+    .map(s => {
+      const color = s.boxColor ?? "";
+      const label = s.subTrackLabel?.trim() ?? "";
+      const identity = label || s.room || "";
+      return color + "|" + identity;
+    })
     .join("||");
 }
 
