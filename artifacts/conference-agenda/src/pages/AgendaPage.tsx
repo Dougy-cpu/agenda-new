@@ -797,74 +797,64 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
         ...(isKeynote && !hasCustomStyle ? { borderLeft: `3px solid ${BRAND_RED}`, borderRadius: "0 6px 6px 0" } : undefined),
       }}
     >
-      {/* Track header row — ring + time/duration always visible; coloured strip + labels only when showCardHeaders */}
-      <div
-        className="px-3 py-2 flex items-center gap-2 justify-between"
-        style={showCardHeaders ? headerBg : undefined}
-      >
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {/* Pulsating ring — uses brand red on plain bg, header text colour on coloured strip */}
-          <div className="relative flex-shrink-0" style={{ width: "10px", height: "10px" }}>
-            <div
-              className="absolute rounded-full animate-ping"
-              style={{
-                width: isLive ? "20px" : "16px",
-                height: isLive ? "20px" : "16px",
-                top: isLive ? "-5px" : "-3px",
-                left: isLive ? "-5px" : "-3px",
-                outline: `2px solid ${showCardHeaders ? headerTextColor : BRAND_RED}`,
-                opacity: isLive ? 0.55 : 0.3,
-                pointerEvents: "none",
-                animationDuration: isLive ? "1.2s" : "2s",
-              }}
-            />
-            <div
-              className="relative rounded-full"
-              style={{ width: "10px", height: "10px", backgroundColor: showCardHeaders ? headerTextColor : BRAND_RED }}
-            />
-          </div>
-          <div>
-            {showTime && (
-              <span
-                className="text-sm font-bold leading-none block"
-                style={{ color: showCardHeaders ? headerTextColor : (titleColor || "#1c1917") }}
-              >
-                {session.time}
-              </span>
-            )}
-            {showDuration && (
-              <span
-                className="text-xs flex items-center gap-0.5 mt-0.5"
-                style={{ color: showCardHeaders ? `${headerTextColor}bb` : "#a8a29e" }}
-              >
-                <Clock className="w-2.5 h-2.5 flex-shrink-0" />
-                {session.duration}
-              </span>
-            )}
-          </div>
-        </div>
-        {/* Room label, header title, Live badge — only shown on the coloured strip */}
-        {showCardHeaders && (
-          <>
-            {(session.showHeaderTitle ?? true) && session.headerTitle?.trim() ? (
-              <span className="text-[17px] font-bold ml-2 leading-snug flex-1 text-left" style={{ color: headerTextColor }}>
-                {session.headerTitle}
-              </span>
-            ) : (
-              !hideLabelInHeader && (session.subTrackLabel?.trim() || session.room) && (
-                <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
-                  {session.subTrackLabel?.trim() || session.room}
+      {/* Coloured header strip — time + duration left, room label right; only when showCardHeaders */}
+      {showCardHeaders && (
+        <div
+          className="px-3 py-2 flex items-center gap-2 justify-between"
+          style={headerBg}
+        >
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="relative flex-shrink-0" style={{ width: "10px", height: "10px" }}>
+              <div
+                className="absolute rounded-full animate-ping"
+                style={{
+                  width: isLive ? "20px" : "16px",
+                  height: isLive ? "20px" : "16px",
+                  top: isLive ? "-5px" : "-3px",
+                  left: isLive ? "-5px" : "-3px",
+                  outline: `2px solid ${headerTextColor}`,
+                  opacity: isLive ? 0.55 : 0.3,
+                  pointerEvents: "none",
+                  animationDuration: isLive ? "1.2s" : "2s",
+                }}
+              />
+              <div
+                className="relative rounded-full"
+                style={{ width: "10px", height: "10px", backgroundColor: headerTextColor }}
+              />
+            </div>
+            <div>
+              {showTime && (
+                <span className="text-sm font-bold leading-none block" style={{ color: headerTextColor }}>
+                  {session.time}
                 </span>
-              )
-            )}
-            {isLive && (
-              <span style={{ flexShrink: 0, marginLeft: "0.5rem", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                ● Live
+              )}
+              {showDuration && (
+                <span className="text-xs flex items-center gap-0.5 mt-0.5" style={{ color: `${headerTextColor}bb` }}>
+                  <Clock className="w-2.5 h-2.5 flex-shrink-0" />
+                  {session.duration}
+                </span>
+              )}
+            </div>
+          </div>
+          {(session.showHeaderTitle ?? true) && session.headerTitle?.trim() ? (
+            <span className="text-[17px] font-bold ml-2 leading-snug flex-1 text-left" style={{ color: headerTextColor }}>
+              {session.headerTitle}
+            </span>
+          ) : (
+            !hideLabelInHeader && (session.subTrackLabel?.trim() || session.room) && (
+              <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
+                {session.subTrackLabel?.trim() || session.room}
               </span>
-            )}
-          </>
-        )}
-      </div>
+            )
+          )}
+          {isLive && (
+            <span style={{ flexShrink: 0, marginLeft: "0.5rem", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              ● Live
+            </span>
+          )}
+        </div>
+      )}
       {/* Session image — banner mode */}
       {session.sessionImage && session.sessionImageSize === "banner" && (
         <div className={`w-full overflow-hidden ${session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"}`}>
@@ -931,6 +921,46 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
         style={{ position: "relative", zIndex: 1 }}
         aria-expanded={open}
       >
+        {/* Inline time row — only when header strip is off; mirrors plenary session styling */}
+        {!showCardHeaders && (showTime || showDuration) && (
+          <div className="flex items-center gap-2">
+            <div className="relative flex-shrink-0">
+              <div
+                className="absolute rounded-full animate-ping"
+                style={{
+                  width: isLive ? "26px" : "20px",
+                  height: isLive ? "26px" : "20px",
+                  top: isLive ? "-7px" : "-4px",
+                  left: isLive ? "-7px" : "-4px",
+                  outline: `2px solid ${BRAND_RED}`,
+                  opacity: isLive ? 0.6 : 0.4,
+                  pointerEvents: "none",
+                  animationDuration: isLive ? "1.2s" : "2s",
+                }}
+              />
+              <div
+                className="relative w-3 h-3 rounded-full shadow-sm"
+                style={{ backgroundColor: "white", outline: `3px solid ${BRAND_RED}`, outlineOffset: "-1px" }}
+              />
+            </div>
+            <div>
+              {showTime && (
+                <span
+                  className="text-sm font-semibold leading-none block"
+                  style={{ color: titleColor || "#1c1917" }}
+                >
+                  {session.time}
+                </span>
+              )}
+              {showDuration && (
+                <span className="text-xs flex items-center gap-1 mt-0.5 text-stone-400">
+                  <Clock className="w-3 h-3 flex-shrink-0" />
+                  {session.duration}
+                </span>
+              )}
+            </div>
+          </div>
+        )}
         {/* Title row with expand chevron */}
         <div className="flex items-start gap-2">
           {showTitle && (
