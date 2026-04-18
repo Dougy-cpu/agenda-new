@@ -835,7 +835,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
         )}
         </div>
         {(session.showHeaderNote ?? true) && session.headerNote?.trim() && (
-          <span className="text-xs px-1 leading-snug" style={{ color: `${headerTextColor}cc` }}>
+          <span className="text-xs px-1 leading-snug" style={{ color: headerTextColor }}>
             {session.headerNote}
           </span>
         )}
