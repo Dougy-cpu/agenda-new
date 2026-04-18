@@ -1087,7 +1087,7 @@ function StreamBlock({
   nowMinutes?: number;
 }) {
   const [blockRef, inView] = useInView();
-  const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, showTrackHeadings } = useContext(StreamSettingsCtx);
+  const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, showTrackHeadings, soloSessionAsPlenary: globalSoloAsPlenary } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
 
   // Pill border-radius
@@ -1126,6 +1126,14 @@ function StreamBlock({
   const colShowHeaders = (colIdx: number): boolean =>
     colStreams[colIdx]?.showCardHeaders ?? globalShowCardHeaders;
 
+  // Per-column effective track heading visibility (stream override → global)
+  const colShowTrackHeading = (colIdx: number): boolean =>
+    colStreams[colIdx]?.showTrackHeading ?? showTrackHeadings;
+
+  // Per-column effective solo-as-plenary (stream override → global)
+  const colSoloAsPlenary = (colIdx: number): boolean =>
+    colStreams[colIdx]?.soloSessionAsPlenary ?? globalSoloAsPlenary;
+
   // Cell border-radius: connected look — only round top of first row / bottom of last row
   function cellBr(groupIdx: number, hasSolidBg: boolean): string {
     if (hasSolidBg) return "8px";
@@ -1135,9 +1143,10 @@ function StreamBlock({
     return "0";
   }
 
-  // Pill row — stream name labels, one per column
+  // Pill row — per-column, respecting per-stream track heading override
+  const anyHeadings = Array.from({ length: streamCount }, (_, i) => colShowTrackHeading(i)).some(Boolean);
   const pillRow = colReps.map((rep, colIdx) => {
-    if (!rep) return <div key={`pill-${colIdx}`} />;
+    if (!colShowTrackHeading(colIdx) || !rep) return <div key={`pill-${colIdx}`} />;
     const streamColor = rep.boxColor || BRAND_RED;
     const streamLabel = rep.subTrackLabel?.trim() || rep.room || "";
     return (
@@ -1169,8 +1178,8 @@ function StreamBlock({
         gap: "8px",
       }}
     >
-      {/* Pill row — stream name labels, one per column */}
-      {showTrackHeadings && (
+      {/* Pill row — shown only when at least one column has its heading enabled */}
+      {anyHeadings && (
         <div
           style={{
             display: "grid",
@@ -1214,6 +1223,7 @@ function StreamBlock({
             const sStart = parseTimeToMinutes(session.time);
             const sDur = parseDurationToMinutes(session.duration);
             const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
+            const renderAsPlenary = streamCount === 1 && colSoloAsPlenary(colIdx);
             return (
               <div
                 key={session.id}
@@ -1221,12 +1231,15 @@ function StreamBlock({
                 style={{
                   backgroundColor: hasSolidBg ? bg : `${streamColor}${bandAlphaHex}`,
                   borderRadius: cellBr(groupIdx, hasSolidBg),
-                  padding: "8px",
+                  padding: renderAsPlenary ? "0" : "8px",
                   display: "flex",
                   flexDirection: "column",
                 }}
               >
-                <TrackCard session={session} isLive={sLive} hideLabelInHeader showCardHeadersOverride={colShowHeaders(colIdx)} />
+                {renderAsPlenary
+                  ? <SessionItem session={session} isLive={sLive} animDelay={0} nowMinutes={nowMinutes} />
+                  : <TrackCard session={session} isLive={sLive} hideLabelInHeader showCardHeadersOverride={colShowHeaders(colIdx)} />
+                }
               </div>
             );
           })
@@ -1345,14 +1358,14 @@ function sortGroupByStreams(group: TimeGroup, streams: Stream[]): TimeGroup {
   return { ...group, sessions: sorted };
 }
 
-function groupIntoStreamBlocks(timeGroups: TimeGroup[], streams: Stream[] = [], soloSessionAsPlenary = false): RenderItem[] {
+function groupIntoStreamBlocks(timeGroups: TimeGroup[], streams: Stream[] = []): RenderItem[] {
   const items: RenderItem[] = [];
   let i = 0;
   while (i < timeGroups.length) {
     const g = sortGroupByStreams(timeGroups[i], streams);
     const isStreamGroup =
       g.sessions.length > 1 ||
-      (!soloSessionAsPlenary && g.sessions.length === 1 && sessionHasStreamMetadata(g.sessions[0]));
+      (g.sessions.length === 1 && sessionHasStreamMetadata(g.sessions[0]));
     if (!isStreamGroup) {
       items.push({ kind: "single", group: g });
       i++;
@@ -1365,7 +1378,7 @@ function groupIntoStreamBlocks(timeGroups: TimeGroup[], streams: Stream[] = [], 
         const next = sortGroupByStreams(timeGroups[i], streams);
         const nextIsStream =
           next.sessions.length > 1 ||
-          (!soloSessionAsPlenary && next.sessions.length === 1 && sessionHasStreamMetadata(next.sessions[0]));
+          (next.sessions.length === 1 && sessionHasStreamMetadata(next.sessions[0]));
         if (
           nextIsStream &&
           next.sessions.length === streamCount &&
@@ -1585,7 +1598,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
             {/* Now live absolute overlay */}
             {isToday && indicatorTop !== null && <NowOverlay top={indicatorTop} />}
 
-            {groupIntoStreamBlocks(groups, streams, streamSettings.soloSessionAsPlenary).map((item, idx) => {
+            {groupIntoStreamBlocks(groups, streams).map((item, idx) => {
               const animDelay = Math.min(idx * 40, 200);
               if (item.kind === "stream-block") {
                 return (

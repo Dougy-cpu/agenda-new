@@ -479,7 +479,7 @@ router.post("/streams", async (req, res) => {
 router.put("/streams/:streamId", async (req, res) => {
   try {
     const streamId = Number(req.params.streamId);
-    const { label, color, sortOrder, bandBgColor, showCardHeaders } = req.body;
+    const { label, color, sortOrder, bandBgColor, showCardHeaders, showTrackHeading, soloSessionAsPlenary } = req.body;
     if (label !== undefined && (typeof label !== "string" || !label.trim())) {
       return res.status(400).json({ error: "label must be a non-empty string" });
     }
@@ -492,6 +492,8 @@ router.put("/streams/:streamId", async (req, res) => {
     if (sortOrder !== undefined) update.sortOrder = sortOrder;
     if (bandBgColor !== undefined) update.bandBgColor = bandBgColor ?? null;
     if (showCardHeaders !== undefined) update.showCardHeaders = showCardHeaders ?? null;
+    if (showTrackHeading !== undefined) update.showTrackHeading = showTrackHeading ?? null;
+    if (soloSessionAsPlenary !== undefined) update.soloSessionAsPlenary = soloSessionAsPlenary ?? null;
     const [stream] = await db
       .update(streamsTable)
       .set(update)

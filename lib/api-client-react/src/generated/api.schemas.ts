@@ -236,6 +236,8 @@ export interface Stream {
   sortOrder: number;
   bandBgColor?: string | null;
   showCardHeaders?: boolean | null;
+  showTrackHeading?: boolean | null;
+  soloSessionAsPlenary?: boolean | null;
 }
 
 export interface CreateStreamInput {
@@ -249,6 +251,8 @@ export interface UpdateStreamInput {
   sortOrder?: number;
   bandBgColor?: string | null;
   showCardHeaders?: boolean | null;
+  showTrackHeading?: boolean | null;
+  soloSessionAsPlenary?: boolean | null;
 }
 
 export interface StreamSettings {

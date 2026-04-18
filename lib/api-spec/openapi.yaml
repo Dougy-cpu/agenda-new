@@ -1047,6 +1047,12 @@ components:
         showCardHeaders:
           type: boolean
           nullable: true
+        showTrackHeading:
+          type: boolean
+          nullable: true
+        soloSessionAsPlenary:
+          type: boolean
+          nullable: true
       required:
         - id
         - label
@@ -1076,6 +1082,12 @@ components:
           type: string
           nullable: true
         showCardHeaders:
+          type: boolean
+          nullable: true
+        showTrackHeading:
+          type: boolean
+          nullable: true
+        soloSessionAsPlenary:
           type: boolean
           nullable: true
 

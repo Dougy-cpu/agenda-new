@@ -817,7 +817,7 @@ function HintRow({ children }: { children: ReactNode }) {
   );
 }
 
-type StreamDraft = { label: string; color: string; bandBgColor: string | null; showCardHeaders: boolean | null };
+type StreamDraft = { label: string; color: string; bandBgColor: string | null; showCardHeaders: boolean | null; showTrackHeading: boolean | null; soloSessionAsPlenary: boolean | null };
 
 function SortableStreamRow({
   stream,
@@ -840,11 +840,44 @@ function SortableStreamRow({
   const style = { transform: CSS.Transform.toString(transform), transition, zIndex: isDragging ? 10 : 1 };
   const isEditing = editingStreamId === stream.id;
 
-  const headerOverrideOptions: Array<{ value: boolean | null; label: string }> = [
+  const visibilityOptions: Array<{ value: boolean | null; label: string }> = [
     { value: null, label: "Global" },
     { value: true, label: "Show" },
     { value: false, label: "Hide" },
   ];
+
+  const plenaryOptions: Array<{ value: boolean | null; label: string }> = [
+    { value: null, label: "Global" },
+    { value: true, label: "Enable" },
+    { value: false, label: "Disable" },
+  ];
+
+  function SegmentedControl<T extends boolean | null>({
+    value,
+    options,
+    onChange,
+  }: {
+    value: T;
+    options: Array<{ value: T; label: string }>;
+    onChange: (v: T) => void;
+  }) {
+    return (
+      <div className="flex rounded-lg border border-slate-200 overflow-hidden w-fit">
+        {options.map(opt => (
+          <button
+            key={String(opt.value)}
+            type="button"
+            onClick={() => onChange(opt.value)}
+            className={`px-2.5 py-1 text-xs font-medium transition-colors ${value === opt.value ? "bg-primary text-white" : "bg-white text-slate-500 hover:bg-slate-50"}`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    );
+  }
+
+  const hasOverrides = stream.bandBgColor || stream.showCardHeaders !== null || stream.showTrackHeading !== null || stream.soloSessionAsPlenary !== null;
 
   return (
     <div ref={setNodeRef} style={style} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
@@ -870,12 +903,12 @@ function SortableStreamRow({
             <Button size="sm" variant="outline" onClick={() => setEditingStreamId(null)} className="flex-shrink-0">Cancel</Button>
           </div>
 
-          {/* Row 2 — per-stream overrides */}
+          {/* Row 2 — per-stream overrides (2×2 grid) */}
           <div className="border-t border-slate-100 pt-3 grid grid-cols-2 gap-4">
             {/* Band Background override */}
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1.5">
-                Band Background
+                Band Colour
                 {editingStreamDraft.bandBgColor === null && <span className="ml-1 font-normal text-slate-400">(global)</span>}
               </label>
               <p className="text-xs text-slate-400 mb-2">Clear to inherit from global settings.</p>
@@ -888,18 +921,31 @@ function SortableStreamRow({
             {/* Card Headers override */}
             <div>
               <label className="block text-xs font-medium text-slate-500 mb-1.5">Card Headers</label>
-              <div className="flex rounded-lg border border-slate-200 overflow-hidden w-fit">
-                {headerOverrideOptions.map(opt => (
-                  <button
-                    key={String(opt.value)}
-                    type="button"
-                    onClick={() => setEditingStreamDraft({ ...editingStreamDraft, showCardHeaders: opt.value })}
-                    className={`px-2.5 py-1 text-xs font-medium transition-colors ${editingStreamDraft.showCardHeaders === opt.value ? "bg-primary text-white" : "bg-white text-slate-500 hover:bg-slate-50"}`}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-              </div>
+              <SegmentedControl
+                value={editingStreamDraft.showCardHeaders}
+                options={visibilityOptions}
+                onChange={v => setEditingStreamDraft({ ...editingStreamDraft, showCardHeaders: v })}
+              />
+            </div>
+
+            {/* Track Heading override */}
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1.5">Track Heading</label>
+              <SegmentedControl
+                value={editingStreamDraft.showTrackHeading}
+                options={visibilityOptions}
+                onChange={v => setEditingStreamDraft({ ...editingStreamDraft, showTrackHeading: v })}
+              />
+            </div>
+
+            {/* Solo as Plenary override */}
+            <div>
+              <label className="block text-xs font-medium text-slate-500 mb-1.5">Solo as Plenary</label>
+              <SegmentedControl
+                value={editingStreamDraft.soloSessionAsPlenary}
+                options={plenaryOptions}
+                onChange={v => setEditingStreamDraft({ ...editingStreamDraft, soloSessionAsPlenary: v })}
+              />
             </div>
           </div>
         </div>
@@ -911,8 +957,8 @@ function SortableStreamRow({
           <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: stream.color }} />
           <div className="flex-1 min-w-0">
             <span className="font-semibold text-slate-800">{stream.label}</span>
-            {(stream.bandBgColor || stream.showCardHeaders !== null) && (
-              <div className="flex items-center gap-2 mt-0.5">
+            {hasOverrides && (
+              <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                 {stream.bandBgColor && (
                   <span className="flex items-center gap-1 text-xs text-slate-400">
                     <span className="w-2.5 h-2.5 rounded-sm inline-block flex-shrink-0" style={{ backgroundColor: stream.bandBgColor }} />
@@ -922,10 +968,16 @@ function SortableStreamRow({
                 {stream.showCardHeaders !== null && (
                   <span className="text-xs text-slate-400">Headers: {stream.showCardHeaders ? "Shown" : "Hidden"}</span>
                 )}
+                {stream.showTrackHeading !== null && (
+                  <span className="text-xs text-slate-400">Heading: {stream.showTrackHeading ? "Shown" : "Hidden"}</span>
+                )}
+                {stream.soloSessionAsPlenary !== null && (
+                  <span className="text-xs text-slate-400">Solo: {stream.soloSessionAsPlenary ? "Plenary" : "Stream"}</span>
+                )}
               </div>
             )}
           </div>
-          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-700" onClick={() => { setEditingStreamId(stream.id); setEditingStreamDraft({ label: stream.label, color: stream.color, bandBgColor: stream.bandBgColor ?? null, showCardHeaders: stream.showCardHeaders ?? null }); }}>
+          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-700" onClick={() => { setEditingStreamId(stream.id); setEditingStreamDraft({ label: stream.label, color: stream.color, bandBgColor: stream.bandBgColor ?? null, showCardHeaders: stream.showCardHeaders ?? null, showTrackHeading: stream.showTrackHeading ?? null, soloSessionAsPlenary: stream.soloSessionAsPlenary ?? null }); }}>
             <Edit2 className="w-4 h-4" />
           </Button>
           <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50" onClick={onDelete}>
@@ -1115,7 +1167,7 @@ export default function AdminPage() {
   // Streams
   const [streamsDraft, setStreamsDraft] = useState({ label: "", color: "#E74F3E" });
   const [editingStreamId, setEditingStreamId] = useState<number | null>(null);
-  const [editingStreamDraft, setEditingStreamDraft] = useState<StreamDraft>({ label: "", color: "#E74F3E", bandBgColor: null, showCardHeaders: null });
+  const [editingStreamDraft, setEditingStreamDraft] = useState<StreamDraft>({ label: "", color: "#E74F3E", bandBgColor: null, showCardHeaders: null, showTrackHeading: null, soloSessionAsPlenary: null });
   const [streamSettingsDraft, setStreamSettingsDraft] = useState({ pillRadius: "full", bandOpacity: 10, columnGap: 12, showCardHeaders: true, bandBgColor: "", showTrackHeadings: true, soloSessionAsPlenary: false });
   useEffect(() => {
     if (streamSettings) {
@@ -1659,7 +1711,7 @@ export default function AdminPage() {
                           editingStreamDraft={editingStreamDraft}
                           setEditingStreamId={setEditingStreamId}
                           setEditingStreamDraft={setEditingStreamDraft}
-                          onSave={() => updateStreamMut.mutate({ streamId: stream.id, data: { label: editingStreamDraft.label.trim(), color: editingStreamDraft.color, bandBgColor: editingStreamDraft.bandBgColor, showCardHeaders: editingStreamDraft.showCardHeaders } })}
+                          onSave={() => updateStreamMut.mutate({ streamId: stream.id, data: { label: editingStreamDraft.label.trim(), color: editingStreamDraft.color, bandBgColor: editingStreamDraft.bandBgColor, showCardHeaders: editingStreamDraft.showCardHeaders, showTrackHeading: editingStreamDraft.showTrackHeading, soloSessionAsPlenary: editingStreamDraft.soloSessionAsPlenary } })}
                           onDelete={() => { if (confirm(`Delete stream "${stream.label}"?`)) deleteStreamMut.mutate({ streamId: stream.id }); }}
                         />
                       ))}

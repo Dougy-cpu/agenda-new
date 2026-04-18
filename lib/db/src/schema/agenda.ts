@@ -84,6 +84,8 @@ export const streamsTable = pgTable("streams", {
   sortOrder: integer("sort_order").notNull().default(0),
   bandBgColor: text("band_bg_color"),
   showCardHeaders: boolean("show_card_headers"),
+  showTrackHeading: boolean("show_track_heading"),
+  soloSessionAsPlenary: boolean("solo_session_as_plenary"),
 });
 
 export const streamSettingsTable = pgTable("stream_settings", {
