@@ -1007,9 +1007,9 @@ function StreamBlock({
   // Band opacity as hex (e.g. 10% → "1a", 20% → "33")
   const bandAlphaHex = Math.round((bandOpacity / 100) * 255).toString(16).padStart(2, "0");
 
-  // Build one column per stream: column[i] = all sessions at position i across all time groups
-  const columns: Session[][] = Array.from({ length: streamCount }, (_, i) =>
-    groups.flatMap(g => (g.sessions[i] ? [g.sessions[i]] : []))
+  // First session in each column — used for stream pill labels/colours
+  const colReps: (Session | undefined)[] = Array.from({ length: streamCount }, (_, i) =>
+    groups.find(g => g.sessions[i])?.sessions[i]
   );
 
   return (
@@ -1018,61 +1018,74 @@ function StreamBlock({
       style={{
         display: "grid",
         gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
-        gap: `${columnGap}px`,
+        columnGap: `${columnGap}px`,
+        rowGap: "8px",
+        alignItems: "stretch",
         opacity: inView ? 1 : 0,
         transform: inView ? "translateY(0)" : "translateY(18px)",
         transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
       }}
     >
-      {columns.map((colSessions, colIdx) => {
-        const rep = colSessions[0];
-        if (!rep) return null;
+      {/* Row 0 — stream name pills, one per column */}
+      {colReps.map((rep, colIdx) => {
+        if (!rep) return <div key={`pill-${colIdx}`} />;
         const streamColor = rep.boxColor || BRAND_RED;
         const streamLabel = rep.subTrackLabel?.trim() || rep.room || "";
         return (
-          <div key={colIdx} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            {/* Stream name pill */}
+          <div
+            key={`pill-${colIdx}`}
+            style={{
+              backgroundColor: streamColor,
+              borderRadius: pillBr,
+              padding: "10px 18px",
+              textAlign: "center",
+            }}
+          >
+            <span style={{ color: "#ffffff", fontWeight: 700, fontSize: "14px", letterSpacing: "0.01em" }}>
+              {streamLabel}
+            </span>
+          </div>
+        );
+      })}
+
+      {/* Rows 1+ — one row per time group; cards in the same row share height */}
+      {groups.flatMap((group, groupIdx) =>
+        Array.from({ length: streamCount }, (_, colIdx) => {
+          const session = group.sessions[colIdx];
+          const rep = colReps[colIdx];
+          const streamColor = rep?.boxColor || BRAND_RED;
+          if (!session) {
+            // Empty placeholder keeps grid alignment
+            return (
+              <div
+                key={`empty-${groupIdx}-${colIdx}`}
+                style={{
+                  backgroundColor: `${streamColor}${bandAlphaHex}`,
+                  borderRadius: "10px",
+                }}
+              />
+            );
+          }
+          const sStart = parseTimeToMinutes(session.time);
+          const sDur = parseDurationToMinutes(session.duration);
+          const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
+          return (
             <div
-              style={{
-                backgroundColor: streamColor,
-                borderRadius: pillBr,
-                padding: "10px 18px",
-                textAlign: "center",
-              }}
-            >
-              <span style={{ color: "#ffffff", fontWeight: 700, fontSize: "14px", letterSpacing: "0.01em" }}>
-                {streamLabel}
-              </span>
-            </div>
-            {/* Tinted column band */}
-            <div
+              key={session.id}
+              data-group-time={colIdx === 0 ? session.time : undefined}
               style={{
                 backgroundColor: `${streamColor}${bandAlphaHex}`,
                 borderRadius: "10px",
                 padding: "8px",
                 display: "flex",
                 flexDirection: "column",
-                gap: "8px",
-                flex: 1,
               }}
             >
-              {colSessions.map((session) => {
-                const sStart = parseTimeToMinutes(session.time);
-                const sDur = parseDurationToMinutes(session.duration);
-                const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
-                return (
-                  <div
-                    key={session.id}
-                    data-group-time={colIdx === 0 ? session.time : undefined}
-                  >
-                    <TrackCard session={session} isLive={sLive} hideLabelInHeader />
-                  </div>
-                );
-              })}
+              <TrackCard session={session} isLive={sLive} hideLabelInHeader />
             </div>
-          </div>
-        );
-      })}
+          );
+        })
+      )}
     </div>
   );
 }
