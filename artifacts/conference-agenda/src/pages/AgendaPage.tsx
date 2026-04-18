@@ -1112,6 +1112,12 @@ type SingleItem = { kind: "single"; group: TimeGroup };
 type StreamBlockItem = { kind: "stream-block"; groups: TimeGroup[] };
 type RenderItem = SingleItem | StreamBlockItem;
 
+function streamFingerprint(group: TimeGroup): string {
+  return group.sessions
+    .map(s => (s.boxColor ?? "") + "|" + (s.subTrackLabel?.trim() ?? "") + "|" + (s.room ?? ""))
+    .join("||");
+}
+
 function groupIntoStreamBlocks(timeGroups: TimeGroup[]): RenderItem[] {
   const items: RenderItem[] = [];
   let i = 0;
@@ -1122,9 +1128,14 @@ function groupIntoStreamBlocks(timeGroups: TimeGroup[]): RenderItem[] {
       i++;
     } else {
       const streamCount = g.sessions.length;
+      const blockFingerprint = streamFingerprint(g);
       const blockGroups: TimeGroup[] = [g];
       i++;
-      while (i < timeGroups.length && timeGroups[i].sessions.length === streamCount) {
+      while (
+        i < timeGroups.length &&
+        timeGroups[i].sessions.length === streamCount &&
+        streamFingerprint(timeGroups[i]) === blockFingerprint
+      ) {
         blockGroups.push(timeGroups[i]);
         i++;
       }
