@@ -767,7 +767,25 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
         style={headerBg}
       >
         <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: `${headerTextColor}55` }} />
+          <div className="relative flex-shrink-0" style={{ width: "10px", height: "10px" }}>
+            <div
+              className="absolute rounded-full animate-ping"
+              style={{
+                width: isLive ? "20px" : "16px",
+                height: isLive ? "20px" : "16px",
+                top: isLive ? "-5px" : "-3px",
+                left: isLive ? "-5px" : "-3px",
+                outline: `2px solid ${headerTextColor}`,
+                opacity: isLive ? 0.55 : 0.3,
+                pointerEvents: "none",
+                animationDuration: isLive ? "1.2s" : "2s",
+              }}
+            />
+            <div
+              className="relative rounded-full"
+              style={{ width: "10px", height: "10px", backgroundColor: headerTextColor }}
+            />
+          </div>
           <div>
             {showTime && (
               <span className="text-sm font-bold leading-none block" style={{ color: headerTextColor }}>
@@ -936,7 +954,7 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
 /* ─── Parallel track row ─────────────────────────────────────────────────── */
 function ParallelTrackGroup({
   time,
-  duration,
+  duration: _duration,
   sessions,
   animDelay = 0,
   nowMinutes = -1,
@@ -947,14 +965,7 @@ function ParallelTrackGroup({
   animDelay?: number;
   nowMinutes?: number;
 }) {
-  const showTime = sessions[0]?.showTime ?? true;
-  const showDuration = sessions[0]?.showDuration ?? true;
-  const showTimeCol = showTime || showDuration;
   const [rowRef, inView] = useInView();
-
-  const groupStart = parseTimeToMinutes(time);
-  const groupDur = parseDurationToMinutes(duration);
-  const isGroupLive = nowMinutes >= 0 && nowMinutes >= groupStart && nowMinutes < groupStart + groupDur;
 
   return (
     <div
@@ -967,50 +978,6 @@ function ParallelTrackGroup({
         transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
       }}
     >
-      {/* Time + dot header row — same visual language as single sessions */}
-      <div className="flex items-center gap-5">
-        {showTimeCol && (
-          <div className="flex-shrink-0 w-24 text-right">
-            {showTime && (
-              <span className="text-base font-semibold text-stone-800 block leading-tight">
-                {time}
-              </span>
-            )}
-            {showDuration && (
-              <span className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1">
-                <Clock className="w-3 h-3" />
-                {duration}
-              </span>
-            )}
-          </div>
-        )}
-        {showTimeCol && (
-          <div className="flex-shrink-0 flex items-center">
-            <div className="relative">
-              <div
-                className="absolute rounded-full animate-ping"
-                style={{
-                  width: isGroupLive ? "26px" : "20px",
-                  height: isGroupLive ? "26px" : "20px",
-                  top: isGroupLive ? "-7px" : "-4px",
-                  left: isGroupLive ? "-7px" : "-4px",
-                  outline: `2px solid ${BRAND_RED}`,
-                  opacity: isGroupLive ? 0.6 : 0.4,
-                  pointerEvents: "none",
-                  animationDuration: isGroupLive ? "1.2s" : "2s",
-                }}
-              />
-              <div
-                className="relative w-3 h-3 rounded-full shadow-sm"
-                style={{ backgroundColor: "white", outline: `3px solid ${BRAND_RED}`, outlineOffset: "-1px" }}
-              />
-            </div>
-          </div>
-        )}
-        {/* Thin rule extending to the right — ties the row into the timeline */}
-        <div className="flex-1 h-px bg-stone-200" />
-      </div>
-
       {/* Track cards — coloured band wraps the grid */}
       {(() => {
         const bandColor = sessions.find(s => s.boxColor)?.boxColor || "";
