@@ -1715,6 +1715,51 @@ export default function AdminPage() {
                         <button type="button" onClick={() => setStyleImageFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Contain (full)</button>
                       </div>
                     </div>
+                    {(styleImageSize === "banner" || styleImageSize === "strip") && (
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fill Preview</label>
+                        {styleImageSize === "strip" ? (
+                          <div
+                            className="mt-1 rounded-lg overflow-hidden border border-slate-200"
+                            style={{ background: styleCardBg || "#ffffff", height: 120 }}
+                          >
+                            <img
+                              src={styleImage ?? ""}
+                              alt=""
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: styleImageFit === "contain" ? "contain" : "cover",
+                                objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
+                                display: "block",
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <div
+                            className={`mt-1 rounded-lg overflow-hidden border border-slate-200 ${styleImageFormat === "square" ? "aspect-square" : "aspect-video"}`}
+                            style={{ background: styleCardBg || "#ffffff" }}
+                          >
+                            <img
+                              src={styleImage ?? ""}
+                              alt=""
+                              style={{
+                                width: "100%",
+                                height: "100%",
+                                objectFit: styleImageFit === "contain" ? "contain" : "cover",
+                                objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
+                                display: "block",
+                              }}
+                            />
+                          </div>
+                        )}
+                        <p className="text-xs text-slate-400 mt-1">
+                          {styleImageSize === "strip"
+                            ? "Preview of strip — image fills full card width at fixed height"
+                            : `Preview of banner — image fills full card width (${styleImageFormat === "square" ? "1:1" : "16:9"})`}
+                        </p>
+                      </div>
+                    )}
                     {styleImageSize !== "banner" && styleImageSize !== "strip" && (
                       <>
                         <div>
