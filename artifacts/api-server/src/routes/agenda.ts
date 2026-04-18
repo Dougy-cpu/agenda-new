@@ -414,9 +414,10 @@ router.post("/streams", async (req, res) => {
       return res.status(400).json({ error: "color must be a valid hex colour (e.g. #E74F3E)" });
     }
     const existing = await db.select().from(streamsTable).orderBy(asc(streamsTable.sortOrder));
+    const normalizedColor = (color ?? "#E74F3E").toLowerCase();
     const [stream] = await db
       .insert(streamsTable)
-      .values({ label: label.trim(), color: color ?? "#E74F3E", sortOrder: existing.length })
+      .values({ label: label.trim(), color: normalizedColor, sortOrder: existing.length })
       .returning();
     res.status(201).json(stream);
   } catch (err) {
@@ -438,7 +439,7 @@ router.put("/streams/:streamId", async (req, res) => {
     }
     const update: Record<string, unknown> = {};
     if (label !== undefined) update.label = label.trim();
-    if (color !== undefined) update.color = color;
+    if (color !== undefined) update.color = color.toLowerCase();
     if (sortOrder !== undefined) update.sortOrder = sortOrder;
     const [stream] = await db
       .update(streamsTable)
