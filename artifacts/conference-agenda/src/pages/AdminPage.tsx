@@ -43,6 +43,7 @@ import {
   verticalListSortingStrategy, useSortable 
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useToast } from "@/hooks/use-toast";
 
 // --- Direct image upload (no GCS — stores in DB) ---
 async function uploadImageFile(file: File): Promise<{ path: string } | null> {
@@ -861,6 +862,7 @@ function SortableStreamRow({
 
 export default function AdminPage() {
   const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: days, isLoading } = useListDays();
   const [activeDayId, setActiveDayId] = useState<number | null>(null);
   
@@ -2194,7 +2196,16 @@ export default function AdminPage() {
                       sessionImageBleedGradient: imgBleedGradient,
                       sessionImageFocalX: imgFocalX, sessionImageFocalY: imgFocalY,
                     }
-                  }, { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setImagingSession(null); } });
+                  }, {
+                    onSuccess: () => {
+                      queryClient.invalidateQueries({ queryKey: ['/api/days'] });
+                      setImagingSession(null);
+                      toast({ title: "Image saved", description: "Session image updated successfully." });
+                    },
+                    onError: () => {
+                      toast({ title: "Save failed", description: "Could not save image. Please try again.", variant: "destructive" });
+                    },
+                  });
                 }}
               >
                 <Save className="w-4 h-4" />
@@ -2313,7 +2324,16 @@ export default function AdminPage() {
                       sessionImageFocalY: taggingSession.sessionImageFocalY ?? 50,
                       tagStyles: tagsTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.borderColor || ts.image),
                     }
-                  }, { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setTaggingSession(null); } });
+                  }, {
+                    onSuccess: () => {
+                      queryClient.invalidateQueries({ queryKey: ['/api/days'] });
+                      setTaggingSession(null);
+                      toast({ title: "Tags saved", description: "Session tags updated successfully." });
+                    },
+                    onError: () => {
+                      toast({ title: "Save failed", description: "Could not save tags. Please try again.", variant: "destructive" });
+                    },
+                  });
                 }}
               >
                 <Save className="w-4 h-4" />
