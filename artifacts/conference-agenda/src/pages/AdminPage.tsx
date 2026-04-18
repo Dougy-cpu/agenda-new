@@ -1785,6 +1785,11 @@ export default function AdminPage() {
                             ? "Preview of strip — image fills full card width at fixed height"
                             : `Preview of banner — image fills full card width (${styleImageFormat === "square" ? "1:1" : "16:9"})`}
                         </p>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          {styleImageFit === "contain"
+                            ? "Card background shows around letterboxed image"
+                            : "Image fills the full area — card background hidden"}
+                        </p>
                       </div>
                     )}
                     {styleImageSize !== "banner" && styleImageSize !== "strip" && (
