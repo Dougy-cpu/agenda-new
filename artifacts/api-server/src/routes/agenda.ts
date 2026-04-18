@@ -400,14 +400,23 @@ router.get("/streams", async (req, res) => {
   }
 });
 
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/;
+const VALID_PILL_RADII = new Set(["full", "lg", "md", "sm", "none"]);
+
 // POST /api/streams
 router.post("/streams", async (req, res) => {
   try {
     const { label, color } = req.body;
+    if (!label || typeof label !== "string" || !label.trim()) {
+      return res.status(400).json({ error: "label is required and must be a non-empty string" });
+    }
+    if (color !== undefined && !HEX_COLOR_RE.test(color)) {
+      return res.status(400).json({ error: "color must be a valid hex colour (e.g. #E74F3E)" });
+    }
     const existing = await db.select().from(streamsTable).orderBy(asc(streamsTable.sortOrder));
     const [stream] = await db
       .insert(streamsTable)
-      .values({ label, color: color ?? "#E74F3E", sortOrder: existing.length })
+      .values({ label: label.trim(), color: color ?? "#E74F3E", sortOrder: existing.length })
       .returning();
     res.status(201).json(stream);
   } catch (err) {
@@ -421,8 +430,14 @@ router.put("/streams/:streamId", async (req, res) => {
   try {
     const streamId = Number(req.params.streamId);
     const { label, color, sortOrder } = req.body;
+    if (label !== undefined && (typeof label !== "string" || !label.trim())) {
+      return res.status(400).json({ error: "label must be a non-empty string" });
+    }
+    if (color !== undefined && !HEX_COLOR_RE.test(color)) {
+      return res.status(400).json({ error: "color must be a valid hex colour (e.g. #E74F3E)" });
+    }
     const update: Record<string, unknown> = {};
-    if (label !== undefined) update.label = label;
+    if (label !== undefined) update.label = label.trim();
     if (color !== undefined) update.color = color;
     if (sortOrder !== undefined) update.sortOrder = sortOrder;
     const [stream] = await db
@@ -466,6 +481,15 @@ router.get("/stream-settings", async (req, res) => {
 router.put("/stream-settings", async (req, res) => {
   try {
     const { pillRadius, bandOpacity, columnGap } = req.body;
+    if (pillRadius !== undefined && !VALID_PILL_RADII.has(pillRadius)) {
+      return res.status(400).json({ error: "pillRadius must be one of: full, lg, md, sm, none" });
+    }
+    if (bandOpacity !== undefined && (typeof bandOpacity !== "number" || bandOpacity < 5 || bandOpacity > 20)) {
+      return res.status(400).json({ error: "bandOpacity must be a number between 5 and 20" });
+    }
+    if (columnGap !== undefined && (typeof columnGap !== "number" || columnGap < 8 || columnGap > 20)) {
+      return res.status(400).json({ error: "columnGap must be a number between 8 and 20" });
+    }
     const [settings] = await db
       .insert(streamSettingsTable)
       .values({ id: 1, pillRadius: pillRadius ?? "full", bandOpacity: bandOpacity ?? 10, columnGap: columnGap ?? 12 })

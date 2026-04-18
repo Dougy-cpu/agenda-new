@@ -1983,7 +1983,7 @@ export default function AdminPage() {
                       }}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white text-sm"
                     >
-                      <option value="">— No stream —</option>
+                      <option value="">— None (custom) —</option>
                       {streams.map(s => (
                         <option key={s.id} value={String(s.id)}>{s.label}</option>
                       ))}
