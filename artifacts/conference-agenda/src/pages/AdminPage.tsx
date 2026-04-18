@@ -796,6 +796,7 @@ export default function AdminPage() {
   const [styleImageFormat, setStyleImageFormat] = useState<"landscape" | "square">("landscape");
   const [styleImageSize, setStyleImageSize] = useState<"small" | "medium" | "large" | "extraLarge" | "strip" | "banner">("small");
   const [styleImageFit, setStyleImageFit] = useState<"cover" | "contain">("cover");
+  const [styleImageBleedWidth, setStyleImageBleedWidth] = useState<"narrow" | "medium" | "wide" | "full">("medium");
   const [styleImageFocalX, setStyleImageFocalX] = useState(50);
   const [styleImageFocalY, setStyleImageFocalY] = useState(50);
   const [styleCardBg, setStyleCardBg] = useState("");
@@ -815,6 +816,7 @@ export default function AdminPage() {
       setStyleImageFormat((stylingSession.sessionImageFormat as "landscape" | "square") ?? "landscape");
       setStyleImageSize((stylingSession.sessionImageSize as "small" | "medium" | "large" | "extraLarge" | "strip" | "banner") ?? "small");
       setStyleImageFit((stylingSession.sessionImageFit as "cover" | "contain") ?? "cover");
+      setStyleImageBleedWidth((stylingSession.sessionImageBleedWidth as "narrow" | "medium" | "wide" | "full") ?? "medium");
       setStyleImageFocalX(stylingSession.sessionImageFocalX ?? 50);
       setStyleImageFocalY(stylingSession.sessionImageFocalY ?? 50);
       setStyleCardBg(stylingSession.cardBg ?? "");
@@ -1508,6 +1510,7 @@ export default function AdminPage() {
                     sessionImageFormat: editingSession.session?.sessionImageFormat ?? "landscape",
                     sessionImageSize: editingSession.session?.sessionImageSize ?? "small",
                     sessionImageFit: editingSession.session?.sessionImageFit ?? "cover",
+                    sessionImageBleedWidth: editingSession.session?.sessionImageBleedWidth ?? "medium",
                     sessionImageFocalX: editingSession.session?.sessionImageFocalX ?? 50,
                     sessionImageFocalY: editingSession.session?.sessionImageFocalY ?? 50,
                     cardBg: editingSession.session?.cardBg ?? "",
@@ -1710,6 +1713,22 @@ export default function AdminPage() {
                         <button type="button" onClick={() => setStyleImageFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Contain (full)</button>
                       </div>
                     </div>
+                    {styleImageSize !== "banner" && styleImageSize !== "strip" && (
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Bleed Width</label>
+                        <div className="flex gap-2">
+                          {(["narrow", "medium", "wide", "full"] as const).map(opt => (
+                            <button key={opt} type="button" onClick={() => setStyleImageBleedWidth(opt)}
+                              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageBleedWidth === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1.5">
+                          {styleImageBleedWidth === "narrow" ? "25% of card width" : styleImageBleedWidth === "medium" ? "35% of card width" : styleImageBleedWidth === "wide" ? "45% of card width" : "55% of card width"}
+                        </p>
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -1762,6 +1781,7 @@ export default function AdminPage() {
                       sessionImageFormat: styleImageFormat,
                       sessionImageSize: styleImageSize,
                       sessionImageFit: styleImageFit,
+                      sessionImageBleedWidth: styleImageBleedWidth,
                       sessionImageFocalX: styleImageFocalX,
                       sessionImageFocalY: styleImageFocalY,
                       cardBg: styleCardBg,

@@ -473,7 +473,7 @@ function SessionItem({
               right: 0,
               top: 0,
               bottom: 0,
-              width: "42%",
+              width: session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%",
               pointerEvents: "none",
               zIndex: 0,
             }}

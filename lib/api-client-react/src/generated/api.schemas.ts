@@ -50,6 +50,7 @@ export interface Session {
   sessionImageFit: string;
   sessionImageFocalX: number;
   sessionImageFocalY: number;
+  sessionImageBleedWidth: string;
   cardBg: string;
   titleColor: string;
   textColor: string;
@@ -89,6 +90,7 @@ export interface CreateSessionInput {
   sessionImageFit?: string;
   sessionImageFocalX?: number;
   sessionImageFocalY?: number;
+  sessionImageBleedWidth?: string;
   cardBg?: string;
   titleColor?: string;
   textColor?: string;
