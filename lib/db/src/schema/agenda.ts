@@ -43,6 +43,12 @@ export const sessionsTable = pgTable("sessions", {
   textColor: text("text_color").notNull().default(""),
   bulletColor: text("bullet_color").notNull().default(""),
   tagStyles: jsonb("tag_styles").$type<{ tag: string; textColor?: string; bgColor?: string; borderColor?: string; image?: string }[]>().notNull().default([]),
+  showTitle: boolean("show_title").notNull().default(true),
+  showRoom: boolean("show_room").notNull().default(true),
+  showTags: boolean("show_tags").notNull().default(true),
+  showSpeakers: boolean("show_speakers").notNull().default(true),
+  showDescription: boolean("show_description").notNull().default(true),
+  showBullets: boolean("show_bullets").notNull().default(true),
 });
 
 export const speakersTable = pgTable("speakers", {
@@ -68,6 +74,20 @@ export const sessionTypesTable = pgTable("session_types", {
   sortOrder: integer("sort_order").notNull().default(0),
 });
 
+export const streamsTable = pgTable("streams", {
+  id: serial("id").primaryKey(),
+  label: text("label").notNull(),
+  color: text("color").notNull().default("#E74F3E"),
+  sortOrder: integer("sort_order").notNull().default(0),
+});
+
+export const streamSettingsTable = pgTable("stream_settings", {
+  id: integer("id").primaryKey().default(1),
+  pillRadius: text("pill_radius").notNull().default("full"),
+  bandOpacity: integer("band_opacity").notNull().default(10),
+  columnGap: integer("column_gap").notNull().default(12),
+});
+
 export const uploadsTable = pgTable("uploads", {
   id: varchar("id", { length: 36 }).primaryKey(),
   data: bytea("data").notNull(),
@@ -88,3 +108,5 @@ export type InsertDay = z.infer<typeof insertDaySchema>;
 export type InsertSession = z.infer<typeof insertSessionSchema>;
 export type InsertSpeaker = z.infer<typeof insertSpeakerSchema>;
 export type InsertSessionType = z.infer<typeof insertSessionTypeSchema>;
+export type Stream = typeof streamsTable.$inferSelect;
+export type StreamSettings = typeof streamSettingsTable.$inferSelect;

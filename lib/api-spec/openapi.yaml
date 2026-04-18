@@ -17,6 +17,8 @@ tags:
     description: Session speakers
   - name: sessionTypes
     description: Session type configuration
+  - name: streams
+    description: Stream configuration
   - name: Storage
     description: Object storage upload and serving endpoints.
 paths:
@@ -254,6 +256,106 @@ paths:
         "204":
           description: Deleted
 
+  /streams:
+    get:
+      operationId: listStreams
+      tags: [streams]
+      summary: List all streams
+      responses:
+        "200":
+          description: List of streams
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Stream"
+    post:
+      operationId: createStream
+      tags: [streams]
+      summary: Create a stream
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStreamInput"
+      responses:
+        "201":
+          description: Created stream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+
+  /streams/{streamId}:
+    put:
+      operationId: updateStream
+      tags: [streams]
+      summary: Update a stream
+      parameters:
+        - in: path
+          name: streamId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStreamInput"
+      responses:
+        "200":
+          description: Updated stream
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Stream"
+    delete:
+      operationId: deleteStream
+      tags: [streams]
+      summary: Delete a stream
+      parameters:
+        - in: path
+          name: streamId
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
+  /stream-settings:
+    get:
+      operationId: getStreamSettings
+      tags: [streams]
+      summary: Get stream appearance settings
+      responses:
+        "200":
+          description: Stream settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamSettings"
+    put:
+      operationId: updateStreamSettings
+      tags: [streams]
+      summary: Update stream appearance settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStreamSettingsInput"
+      responses:
+        "200":
+          description: Updated stream settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StreamSettings"
+
   /session-types:
     get:
       operationId: listSessionTypes
@@ -485,6 +587,18 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TagStyle"
+        showTitle:
+          type: boolean
+        showRoom:
+          type: boolean
+        showTags:
+          type: boolean
+        showSpeakers:
+          type: boolean
+        showDescription:
+          type: boolean
+        showBullets:
+          type: boolean
         speakers:
           type: array
           items:
@@ -518,6 +632,12 @@ components:
         - textColor
         - bulletColor
         - tagStyles
+        - showTitle
+        - showRoom
+        - showTags
+        - showSpeakers
+        - showDescription
+        - showBullets
         - speakers
 
     Day:

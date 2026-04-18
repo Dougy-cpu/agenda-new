@@ -50,6 +50,20 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       mime_type text NOT NULL DEFAULT 'image/webp',
       created_at text NOT NULL DEFAULT ''
     );
+
+    CREATE TABLE IF NOT EXISTS streams (
+      id serial PRIMARY KEY,
+      label text NOT NULL,
+      color text NOT NULL DEFAULT '#E74F3E',
+      sort_order integer NOT NULL DEFAULT 0
+    );
+
+    CREATE TABLE IF NOT EXISTS stream_settings (
+      id integer PRIMARY KEY DEFAULT 1,
+      pill_radius text NOT NULL DEFAULT 'full',
+      band_opacity integer NOT NULL DEFAULT 10,
+      column_gap integer NOT NULL DEFAULT 12
+    );
   `);
 
   // Idempotent column migrations
@@ -72,7 +86,14 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS tag_styles jsonb NOT NULL DEFAULT '[]',
       ADD COLUMN IF NOT EXISTS show_type boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS session_image_bleed_width text NOT NULL DEFAULT 'medium',
-      ADD COLUMN IF NOT EXISTS sub_track_label text NOT NULL DEFAULT '';
+      ADD COLUMN IF NOT EXISTS session_image_bleed_gradient text NOT NULL DEFAULT 'medium',
+      ADD COLUMN IF NOT EXISTS sub_track_label text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS show_title boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS show_room boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS show_tags boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS show_speakers boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS show_description boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS show_bullets boolean NOT NULL DEFAULT true;
   `);
 
   await client.query(`
@@ -83,6 +104,13 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
   await client.query(`
     ALTER TABLE session_types
       ADD COLUMN IF NOT EXISTS outline_color text NOT NULL DEFAULT '';
+  `);
+
+  // Ensure default stream_settings row exists
+  await client.query(`
+    INSERT INTO stream_settings (id, pill_radius, band_opacity, column_gap)
+    VALUES (1, 'full', 10, 12)
+    ON CONFLICT (id) DO NOTHING;
   `);
 }
 

@@ -1,6 +1,6 @@
 import { useState, createContext, useContext, useEffect, useRef } from "react";
 import { conferenceInfo } from "@/data/config";
-import { useListDays, useListSessionTypes } from "@workspace/api-client-react";
+import { useListDays, useListSessionTypes, useGetStreamSettings } from "@workspace/api-client-react";
 import {
   ChevronDown,
   MapPin,
@@ -109,6 +109,13 @@ function getTagStyle(tag: string, tagStyles?: TagStyle[]) {
 // Context for sharing session type configs through the component tree
 const SessionTypesCtx = createContext<SessionTypeConfig[]>([]);
 
+// Context for stream appearance settings
+const StreamSettingsCtx = createContext<{ pillRadius: string; bandOpacity: number; columnGap: number }>({
+  pillRadius: "full",
+  bandOpacity: 10,
+  columnGap: 12,
+});
+
 // Context that provides the embed base URL — set in embed.tsx, empty in main app.
 // When set, relative image paths are resolved to absolute URLs (needed when the
 // widget is embedded on a different domain, e.g. Squarespace).
@@ -174,7 +181,7 @@ function SessionTypeLabel({
   return <SessionTypeBadge type={type} />;
 }
 
-function SessionDescription({ text, bulletColor, className = "" }: { text: string; bulletColor?: string; className?: string }) {
+function SessionDescription({ text, bulletColor, showBullets = true, className = "" }: { text: string; bulletColor?: string; showBullets?: boolean; className?: string }) {
   const parts = text.split(" | ").map((p) => p.trim()).filter(Boolean);
   const intro = parts[0]?.startsWith("•") ? null : parts[0];
   const bullets = parts.filter((p) => p.startsWith("•")).map((p) => p.replace(/^•\s*/, ""));
@@ -185,7 +192,7 @@ function SessionDescription({ text, bulletColor, className = "" }: { text: strin
       {intro && (
         <p className="text-stone-600 leading-relaxed">{intro}</p>
       )}
-      {bullets.length > 0 && (
+      {showBullets && bullets.length > 0 && (
         <ul className="space-y-1.5">
           {bullets.map((b, i) => (
             <li key={i} className="flex items-center gap-2.5 text-stone-600">
@@ -316,7 +323,6 @@ function SessionItem({
     sessionTypes.find((t) => t.id === session.type)?.label?.toLowerCase() === "keynote");
 
   const hasSpeakers = session.speakers && session.speakers.length > 0;
-  const canExpand = !!session.description || hasSpeakers;
   const handleToggle = () => {
     if (!canExpand) return;
     setOpen((v) => !v);
@@ -325,6 +331,13 @@ function SessionItem({
   const showTime = session.showTime ?? true;
   const showDuration = session.showDuration ?? true;
   const showType = session.showType ?? true;
+  const showTitle = session.showTitle ?? true;
+  const showRoom = session.showRoom ?? true;
+  const showTags = session.showTags ?? true;
+  const showSpeakers = session.showSpeakers ?? true;
+  const showDescription = session.showDescription ?? true;
+  const showBullets = session.showBullets ?? true;
+  const canExpand = (showDescription && !!session.description) || (showSpeakers && hasSpeakers);
   const boxColor = session.boxColor || "";
   const dotColor = session.dotColor || "";
   const cardBg = session.cardBg || "";
@@ -583,7 +596,7 @@ function SessionItem({
           >
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <SessionTypeLabel type={session.type} showType={showType} />
-              {session.tags?.map((tag) => {
+              {showTags && session.tags?.map((tag) => {
                 const ts = getTagStyle(tag, session.tagStyles);
                 const tagBc = ts?.borderColor || ts?.bgColor || "#d6d3d1";
                 return (
@@ -602,17 +615,19 @@ function SessionItem({
                 );
               })}
             </div>
-            <h3
-              className="font-bold text-stone-900"
-              style={{
-                fontSize: isKeynote && !hasCustomStyle ? "22px" : "20px",
-                fontWeight: isKeynote && !hasCustomStyle ? 800 : 700,
-                ...(titleColor ? { color: titleColor } : undefined),
-              }}
-            >
-              {session.title}
-            </h3>
-            {session.room && (
+            {showTitle && (
+              <h3
+                className="font-bold text-stone-900"
+                style={{
+                  fontSize: isKeynote && !hasCustomStyle ? "22px" : "20px",
+                  fontWeight: isKeynote && !hasCustomStyle ? 800 : 700,
+                  ...(titleColor ? { color: titleColor } : undefined),
+                }}
+              >
+                {session.title}
+              </h3>
+            )}
+            {showRoom && session.room && (
               <div
                 className="flex items-center gap-1.5 mt-1.5 text-base font-medium text-stone-500"
                 style={textColor ? { color: textColor } : undefined}
@@ -621,7 +636,7 @@ function SessionItem({
                 {session.room}
               </div>
             )}
-            {hasSpeakers && !open && (
+            {showSpeakers && hasSpeakers && !open && (
               <div className="flex items-center gap-2 mt-3">
                 <div className="flex -space-x-2">
                   {session.speakers.slice(0, 4).map((sp) => (
@@ -675,10 +690,10 @@ function SessionItem({
           >
             {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
             <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.5rem" }} />
-            {session.description && (
-              <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[17px]" />
+            {showDescription && session.description && (
+              <SessionDescription text={session.description} bulletColor={session.bulletColor} showBullets={showBullets} className="text-[17px]" />
             )}
-            {hasSpeakers && (
+            {showSpeakers && hasSpeakers && (
               <div className="pt-1">
                 <p className="text-sm font-bold text-stone-400 uppercase tracking-widest mb-3">
                   {session.speakers.length === 1 ? "Speaker" : "Speakers"}
@@ -704,8 +719,14 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
   const resolveImgSrc = useResolveImgSrc();
   const sessionTypes = useContext(SessionTypesCtx);
   const hasSpeakers = session.speakers && session.speakers.length > 0;
-  const canExpand = !!session.description || hasSpeakers;
   const showType = session.showType ?? true;
+  const showTitle = session.showTitle ?? true;
+  const showRoom = session.showRoom ?? true;
+  const showTags = session.showTags ?? true;
+  const showSpeakers = session.showSpeakers ?? true;
+  const showDescription = session.showDescription ?? true;
+  const showBullets = session.showBullets ?? true;
+  const canExpand = (showDescription && !!session.description) || (showSpeakers && hasSpeakers);
   const handleToggle = () => {
     if (!canExpand) return;
     setOpen((v) => !v);
@@ -830,12 +851,15 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
       >
         {/* Title row with optional thumbnail and expand chevron */}
         <div className="flex items-start gap-2">
-          <h3
-            className="font-bold text-stone-900 text-[17px] leading-snug flex-1"
-            style={titleColor ? { color: titleColor } : undefined}
-          >
-            {session.title}
-          </h3>
+          {showTitle && (
+            <h3
+              className="font-bold text-stone-900 text-[17px] leading-snug flex-1"
+              style={titleColor ? { color: titleColor } : undefined}
+            >
+              {session.title}
+            </h3>
+          )}
+          {!showTitle && <div className="flex-1" />}
           {/* Thumbnail (non-banner, non-strip) — shown in the top-right of the button */}
           {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
             <div
@@ -864,14 +888,14 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
 
         {/* Room + type + tags row */}
         <div className="flex flex-wrap items-center gap-1.5">
-          {session.room && (
+          {showRoom && session.room && (
             <span className="flex items-center gap-1 text-sm text-stone-500 mr-0.5">
               <MapPin className="w-3 h-3 text-stone-400 flex-shrink-0" />
               {session.room}
             </span>
           )}
           <SessionTypeLabel type={session.type} showType={showType} />
-          {session.tags
+          {showTags && session.tags
             ?.filter((t) => !t.includes("Track"))
             .map((tag) => {
               const ts = getTagStyle(tag, session.tagStyles);
@@ -893,7 +917,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
             })}
         </div>
 
-        {hasSpeakers && !open && (
+        {showSpeakers && hasSpeakers && !open && (
           <div className="flex items-center gap-2 mt-1">
             <div className="flex -space-x-2.5">
               {session.speakers.slice(0, 3).map((sp) => (
@@ -930,10 +954,10 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false }: { ses
         <div className="px-4 pb-4 pt-0 space-y-4 animate-in slide-in-from-top-2 duration-200 fade-in">
           {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
           <div style={{ height: "1px", backgroundColor: "#f5f5f4", marginBottom: "0.75rem" }} />
-          {session.description && (
-            <SessionDescription text={session.description} bulletColor={session.bulletColor} className="text-[16px]" />
+          {showDescription && session.description && (
+            <SessionDescription text={session.description} bulletColor={session.bulletColor} showBullets={showBullets} className="text-[16px]" />
           )}
-          {hasSpeakers && (
+          {showSpeakers && hasSpeakers && (
             <div>
               <p className="text-sm font-bold text-stone-400 uppercase tracking-widest mb-2">
                 {session.speakers.length === 1 ? "Speaker" : "Speakers"}
@@ -962,7 +986,19 @@ function StreamBlock({
   nowMinutes?: number;
 }) {
   const [blockRef, inView] = useInView();
+  const { pillRadius, bandOpacity, columnGap } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
+
+  // Pill border-radius
+  const pillBr =
+    pillRadius === "full" ? "9999px" :
+    pillRadius === "lg"   ? "12px" :
+    pillRadius === "md"   ? "8px" :
+    pillRadius === "sm"   ? "4px" :
+    pillRadius === "none" ? "0px" : "9999px";
+
+  // Band opacity as hex (e.g. 10% → "1a", 20% → "33")
+  const bandAlphaHex = Math.round((bandOpacity / 100) * 255).toString(16).padStart(2, "0");
 
   // Build one column per stream: column[i] = all sessions at position i across all time groups
   const columns: Session[][] = Array.from({ length: streamCount }, (_, i) =>
@@ -975,7 +1011,7 @@ function StreamBlock({
       style={{
         display: "grid",
         gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
-        gap: "12px",
+        gap: `${columnGap}px`,
         opacity: inView ? 1 : 0,
         transform: inView ? "translateY(0)" : "translateY(18px)",
         transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
@@ -992,7 +1028,7 @@ function StreamBlock({
             <div
               style={{
                 backgroundColor: streamColor,
-                borderRadius: "9999px",
+                borderRadius: pillBr,
                 padding: "10px 18px",
                 textAlign: "center",
               }}
@@ -1004,7 +1040,7 @@ function StreamBlock({
             {/* Tinted column band */}
             <div
               style={{
-                backgroundColor: `${streamColor}18`,
+                backgroundColor: `${streamColor}${bandAlphaHex}`,
                 borderRadius: "10px",
                 padding: "8px",
                 display: "flex",
@@ -1177,6 +1213,12 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   const [activeDayIndex, setActiveDayIndex] = useState(0);
   const { data: days, isLoading, error } = useListDays();
   const { data: sessionTypes = [] } = useListSessionTypes();
+  const { data: streamSettingsData } = useGetStreamSettings();
+  const streamSettings = {
+    pillRadius: streamSettingsData?.pillRadius ?? "full",
+    bandOpacity: streamSettingsData?.bandOpacity ?? 10,
+    columnGap: streamSettingsData?.columnGap ?? 12,
+  };
   const nowMinutes = useNowMinutes();
   const scrollProgress = useScrollProgress();
   const mainRef = useRef<HTMLElement | null>(null);
@@ -1260,6 +1302,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
   }, [isToday, nowMinutes, activeDayIndex, groups.length]);
 
   return (
+    <StreamSettingsCtx.Provider value={streamSettings}>
     <SessionTypesCtx.Provider value={sessionTypes}>
     <div
       className={isEmbed ? "" : "min-h-screen"}
@@ -1387,5 +1430,6 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
       )}
     </div>
     </SessionTypesCtx.Provider>
+    </StreamSettingsCtx.Provider>
   );
 }

@@ -58,6 +58,12 @@ export interface Session {
   textColor: string;
   bulletColor: string;
   tagStyles: TagStyle[];
+  showTitle: boolean;
+  showRoom: boolean;
+  showTags: boolean;
+  showSpeakers: boolean;
+  showDescription: boolean;
+  showBullets: boolean;
   speakers: Speaker[];
 }
 
@@ -100,6 +106,12 @@ export interface CreateSessionInput {
   textColor?: string;
   bulletColor?: string;
   tagStyles?: TagStyle[];
+  showTitle?: boolean;
+  showRoom?: boolean;
+  showTags?: boolean;
+  showSpeakers?: boolean;
+  showDescription?: boolean;
+  showBullets?: boolean;
 }
 
 export interface CreateSpeakerInput {
@@ -171,6 +183,37 @@ export interface UpdateSessionTypeInput {
   iconEmoji?: string;
   iconImage?: string;
   sortOrder?: number;
+}
+
+export interface Stream {
+  id: number;
+  label: string;
+  color: string;
+  sortOrder: number;
+}
+
+export interface CreateStreamInput {
+  label: string;
+  color?: string;
+}
+
+export interface UpdateStreamInput {
+  label?: string;
+  color?: string;
+  sortOrder?: number;
+}
+
+export interface StreamSettings {
+  id: number;
+  pillRadius: string;
+  bandOpacity: number;
+  columnGap: number;
+}
+
+export interface UpdateStreamSettingsInput {
+  pillRadius?: string;
+  bandOpacity?: number;
+  columnGap?: number;
 }
 
 export interface ErrorEnvelope {

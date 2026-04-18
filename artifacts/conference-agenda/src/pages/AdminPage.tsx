@@ -17,16 +17,22 @@ import {
   useCreateSessionType,
   useUpdateSessionType,
   useDeleteSessionType,
+  useListStreams,
+  useCreateStream,
+  useUpdateStream,
+  useDeleteStream,
+  useGetStreamSettings,
+  useUpdateStreamSettings,
 } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { 
   Calendar, LayoutDashboard, Plus,
   ExternalLink, Edit2, Trash2, GripVertical, 
-  Users, X, Loader2, Save, Palette, Layers
+  Users, X, Loader2, Save, Palette, Layers, Image as ImageIcon, Tag
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType, SessionTypeConfig } from "@workspace/api-client-react/src/generated/api.schemas";
+import type { Day, Session, Speaker, TagStyle, CreateDayInput, CreateSessionInput, CreateSpeakerInput, SessionType, SessionTypeConfig, Stream, StreamSettings } from "@workspace/api-client-react/src/generated/api.schemas";
 import { 
   DndContext, closestCenter, KeyboardSensor, PointerSensor, 
   useSensor, useSensors, DragEndEvent 
@@ -606,12 +612,16 @@ function SortableSessionItem({
   onDelete, 
   onManageSpeakers,
   onStyleSession,
+  onImageSession,
+  onTagsSession,
 }: { 
   session: Session, 
   onEdit: () => void, 
   onDelete: () => void, 
   onManageSpeakers: () => void,
   onStyleSession: () => void,
+  onImageSession: () => void,
+  onTagsSession: () => void,
 }) {
   const {
     attributes, listeners, setNodeRef, transform, transition, isDragging
@@ -750,7 +760,7 @@ function SortableSessionItem({
               <Trash2 className="w-4 h-4" />
             </Button>
           </div>
-          <div className="flex gap-1">
+          <div className="flex gap-1 flex-wrap justify-end">
             <Button variant="outline" size="sm" onClick={onManageSpeakers} className="h-7 text-xs font-medium text-slate-600 hover:text-primary hover:border-primary gap-1">
               <Users className="w-3 h-3" />
               Speakers
@@ -758,6 +768,14 @@ function SortableSessionItem({
             <Button variant="outline" size="sm" onClick={onStyleSession} className="h-7 text-xs font-medium text-slate-600 hover:text-violet-600 hover:border-violet-400 gap-1">
               <Palette className="w-3 h-3" />
               Style
+            </Button>
+            <Button variant="outline" size="sm" onClick={onImageSession} className="h-7 text-xs font-medium text-slate-600 hover:text-sky-600 hover:border-sky-400 gap-1">
+              <ImageIcon className="w-3 h-3" />
+              Image
+            </Button>
+            <Button variant="outline" size="sm" onClick={onTagsSession} className="h-7 text-xs font-medium text-slate-600 hover:text-amber-600 hover:border-amber-400 gap-1">
+              <Tag className="w-3 h-3" />
+              Tags
             </Button>
           </div>
         </div>
@@ -817,12 +835,42 @@ export default function AdminPage() {
   const [styleTextColor, setStyleTextColor] = useState("");
   const [styleBulletColor, setStyleBulletColor] = useState("");
   const [styleTagStyles, setStyleTagStyles] = useState<{ tag: string; textColor: string; bgColor: string; borderColor: string; image: string }[]>([]);
+  const [styleShowTitle, setStyleShowTitle] = useState(true);
+  const [styleShowRoom, setStyleShowRoom] = useState(true);
+  const [styleShowTags, setStyleShowTags] = useState(true);
+  const [styleShowSpeakers, setStyleShowSpeakers] = useState(true);
+  const [styleShowDescription, setStyleShowDescription] = useState(true);
+  const [styleShowBullets, setStyleShowBullets] = useState(true);
+  const [styleSelectedStreamId, setStyleSelectedStreamId] = useState<number | null>(null);
+
+  // Image panel state
+  const [imagingSession, setImagingSession] = useState<Session | null>(null);
+  const [imgImage, setImgImage] = useState("");
+  const [imgFormat, setImgFormat] = useState<"landscape" | "square">("landscape");
+  const [imgSize, setImgSize] = useState<"small" | "medium" | "large" | "extraLarge" | "strip" | "banner">("small");
+  const [imgFit, setImgFit] = useState<"cover" | "contain">("cover");
+  const [imgBleedWidth, setImgBleedWidth] = useState<"narrow" | "medium" | "wide" | "full">("medium");
+  const [imgBleedGradient, setImgBleedGradient] = useState<"soft" | "medium" | "sharp">("medium");
+  const [imgFocalX, setImgFocalX] = useState(50);
+  const [imgFocalY, setImgFocalY] = useState(50);
+
+  // Tags panel state
+  const [taggingSession, setTaggingSession] = useState<Session | null>(null);
+  const [tagsInput, setTagsInput] = useState<string[]>([]);
+  const [tagsNewTag, setTagsNewTag] = useState("");
+  const [tagsTagStyles, setTagsTagStyles] = useState<{ tag: string; textColor: string; bgColor: string; borderColor: string; image: string }[]>([]);
 
   useEffect(() => {
     if (stylingSession) {
       setStyleShowTime(stylingSession.showTime ?? true);
       setStyleShowDuration(stylingSession.showDuration ?? true);
       setStyleShowType(stylingSession.showType ?? true);
+      setStyleShowTitle(stylingSession.showTitle ?? true);
+      setStyleShowRoom(stylingSession.showRoom ?? true);
+      setStyleShowTags(stylingSession.showTags ?? true);
+      setStyleShowSpeakers(stylingSession.showSpeakers ?? true);
+      setStyleShowDescription(stylingSession.showDescription ?? true);
+      setStyleShowBullets(stylingSession.showBullets ?? true);
       setStyleSubTrackLabel(stylingSession.subTrackLabel ?? "");
       setStyleBoxColor(stylingSession.boxColor ?? "");
       setStyleDotColor(stylingSession.dotColor ?? "");
@@ -845,8 +893,40 @@ export default function AdminPage() {
           return { tag, textColor: s?.textColor ?? "", bgColor: s?.bgColor ?? "", borderColor: s?.borderColor ?? "", image: s?.image ?? "" };
         })
       );
+      // Detect if subTrackLabel + boxColor match a known stream
+      const matchingStream = streams?.find(s =>
+        s.label === (stylingSession.subTrackLabel ?? "").trim() && s.color === (stylingSession.boxColor ?? "")
+      );
+      setStyleSelectedStreamId(matchingStream?.id ?? null);
     }
   }, [stylingSession]);
+
+  useEffect(() => {
+    if (imagingSession) {
+      setImgImage(imagingSession.sessionImage ?? "");
+      setImgFormat((imagingSession.sessionImageFormat as "landscape" | "square") ?? "landscape");
+      setImgSize((imagingSession.sessionImageSize as "small" | "medium" | "large" | "extraLarge" | "strip" | "banner") ?? "small");
+      setImgFit((imagingSession.sessionImageFit as "cover" | "contain") ?? "cover");
+      setImgBleedWidth((imagingSession.sessionImageBleedWidth as "narrow" | "medium" | "wide" | "full") ?? "medium");
+      setImgBleedGradient((imagingSession.sessionImageBleedGradient as "soft" | "medium" | "sharp") ?? "medium");
+      setImgFocalX(imagingSession.sessionImageFocalX ?? 50);
+      setImgFocalY(imagingSession.sessionImageFocalY ?? 50);
+    }
+  }, [imagingSession]);
+
+  useEffect(() => {
+    if (taggingSession) {
+      setTagsInput([...(taggingSession.tags ?? [])]);
+      setTagsNewTag("");
+      const existing = taggingSession.tagStyles ?? [];
+      setTagsTagStyles(
+        (taggingSession.tags ?? []).map(tag => {
+          const s = existing.find((x: TagStyle) => x.tag === tag);
+          return { tag, textColor: s?.textColor ?? "", bgColor: s?.bgColor ?? "", borderColor: s?.borderColor ?? "", image: s?.image ?? "" };
+        })
+      );
+    }
+  }, [taggingSession]);
 
   useEffect(() => {
     if (editingSession) {
@@ -884,8 +964,32 @@ export default function AdminPage() {
   const updateSpeaker = useUpdateSpeaker({ mutation: { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setEditingSpeaker(null); } }});
   const deleteSpeaker = useDeleteSpeaker({ mutation: { onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/days'] }) }});
 
+  // Streams
+  const { data: streams = [] } = useListStreams();
+  const { data: streamSettings } = useGetStreamSettings();
+  const [streamsDraft, setStreamsDraft] = useState({ label: "", color: "#E74F3E" });
+  const [editingStreamId, setEditingStreamId] = useState<number | null>(null);
+  const [editingStreamDraft, setEditingStreamDraft] = useState({ label: "", color: "#E74F3E" });
+  const [streamSettingsDraft, setStreamSettingsDraft] = useState({ pillRadius: "full", bandOpacity: 10, columnGap: 12 });
+  useEffect(() => {
+    if (streamSettings) {
+      setStreamSettingsDraft({
+        pillRadius: streamSettings.pillRadius ?? "full",
+        bandOpacity: streamSettings.bandOpacity ?? 10,
+        columnGap: streamSettings.columnGap ?? 12,
+      });
+    }
+  }, [streamSettings]);
+
+  const invalidateStreams = () => queryClient.invalidateQueries({ queryKey: ['/api/streams'] });
+  const invalidateStreamSettings = () => queryClient.invalidateQueries({ queryKey: ['/api/stream-settings'] });
+  const createStreamMut = useCreateStream({ mutation: { onSuccess: () => { invalidateStreams(); setStreamsDraft({ label: "", color: "#E74F3E" }); } }});
+  const updateStreamMut = useUpdateStream({ mutation: { onSuccess: () => { invalidateStreams(); setEditingStreamId(null); } }});
+  const deleteStreamMut = useDeleteStream({ mutation: { onSuccess: invalidateStreams }});
+  const updateStreamSettingsMut = useUpdateStreamSettings({ mutation: { onSuccess: invalidateStreamSettings }});
+
   // Session types
-  const [adminView, setAdminView] = useState<"sessions" | "session-types">("sessions");
+  const [adminView, setAdminView] = useState<"sessions" | "session-types" | "streams">("sessions");
   const { data: sessionTypes = [] } = useListSessionTypes();
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [isAddingType, setIsAddingType] = useState(false);
@@ -1001,6 +1105,15 @@ export default function AdminPage() {
             >
               <Layers className="w-4 h-4 opacity-70" />
               Session Types
+            </button>
+            <button
+              onClick={() => setAdminView("streams")}
+              className={`w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                adminView === "streams" ? 'bg-indigo-500/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white text-slate-300'
+              }`}
+            >
+              <Tag className="w-4 h-4 opacity-70" />
+              Streams
             </button>
           </div>
         </div>
@@ -1324,6 +1437,130 @@ export default function AdminPage() {
               </div>
             </div>
           </div>
+        ) : adminView === "streams" ? (
+          // --- Streams View ---
+          <div className="flex-1 overflow-y-auto p-8 animate-in slide-in-from-right-4 duration-300">
+            <div className="max-w-2xl mx-auto space-y-8">
+              {/* Streams list */}
+              <div>
+                <div className="flex items-center justify-between mb-6">
+                  <div>
+                    <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Streams</h2>
+                    <p className="text-slate-500 mt-1">Define parallel tracks that group sessions in columns</p>
+                  </div>
+                </div>
+                {/* Add new stream */}
+                <div className="bg-white border border-slate-200 rounded-xl p-5 mb-4 shadow-sm">
+                  <h3 className="font-semibold text-slate-800 mb-4 text-sm">Add Stream</h3>
+                  <div className="flex items-end gap-3">
+                    <div className="flex-1">
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Label</label>
+                      <input
+                        className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                        placeholder="e.g. Decision Forum"
+                        value={streamsDraft.label}
+                        onChange={e => setStreamsDraft(d => ({ ...d, label: e.target.value }))}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Colour</label>
+                      <div className="flex items-center gap-2">
+                        <input type="color" value={streamsDraft.color} onChange={e => setStreamsDraft(d => ({ ...d, color: e.target.value }))} className="w-9 h-9 rounded border border-slate-200 cursor-pointer p-0.5 bg-white" />
+                        <span className="text-xs text-slate-400 font-mono">{streamsDraft.color}</span>
+                      </div>
+                    </div>
+                    <Button
+                      disabled={!streamsDraft.label.trim() || createStreamMut.isPending}
+                      onClick={() => createStreamMut.mutate({ data: { label: streamsDraft.label.trim(), color: streamsDraft.color } })}
+                      className="gap-1.5 flex-shrink-0"
+                    >
+                      <Plus className="w-4 h-4" />
+                      Add
+                    </Button>
+                  </div>
+                </div>
+                {/* Streams list */}
+                <div className="space-y-2">
+                  {streams.map((stream) => (
+                    <div key={stream.id} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                      {editingStreamId === stream.id ? (
+                        <div className="flex items-end gap-3">
+                          <div className="flex-1">
+                            <input
+                              className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                              value={editingStreamDraft.label}
+                              onChange={e => setEditingStreamDraft(d => ({ ...d, label: e.target.value }))}
+                            />
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input type="color" value={editingStreamDraft.color} onChange={e => setEditingStreamDraft(d => ({ ...d, color: e.target.value }))} className="w-9 h-9 rounded border border-slate-200 cursor-pointer p-0.5 bg-white" />
+                          </div>
+                          <Button size="sm" onClick={() => updateStreamMut.mutate({ streamId: stream.id, data: { label: editingStreamDraft.label.trim(), color: editingStreamDraft.color } })} className="gap-1">
+                            <Save className="w-3.5 h-3.5" /> Save
+                          </Button>
+                          <Button size="sm" variant="outline" onClick={() => setEditingStreamId(null)}>Cancel</Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-3">
+                          <div className="w-4 h-4 rounded-full flex-shrink-0" style={{ backgroundColor: stream.color }} />
+                          <span className="font-semibold text-slate-800 flex-1">{stream.label}</span>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-slate-700" onClick={() => { setEditingStreamId(stream.id); setEditingStreamDraft({ label: stream.label, color: stream.color }); }}>
+                            <Edit2 className="w-4 h-4" />
+                          </Button>
+                          <Button variant="ghost" size="icon" className="h-8 w-8 text-slate-400 hover:text-red-600 hover:bg-red-50" onClick={() => { if (confirm(`Delete stream "${stream.label}"?`)) deleteStreamMut.mutate({ streamId: stream.id }); }}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  {streams.length === 0 && (
+                    <div className="text-center py-12 text-slate-400 border-2 border-dashed border-slate-200 rounded-xl">
+                      <Tag className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                      <p className="text-sm">No streams yet. Add one above.</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Stream appearance settings */}
+              <div>
+                <h3 className="text-lg font-bold text-slate-900 mb-4">Appearance Settings</h3>
+                <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm space-y-5">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Pill Radius</label>
+                    <div className="flex gap-2">
+                      {(["full", "lg", "md", "sm", "none"] as const).map(opt => (
+                        <button key={opt} type="button"
+                          onClick={() => setStreamSettingsDraft(d => ({ ...d, pillRadius: opt }))}
+                          className={`flex-1 py-1.5 text-sm font-medium rounded-lg border transition-colors ${streamSettingsDraft.pillRadius === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                          {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Band Opacity: {streamSettingsDraft.bandOpacity}%</label>
+                    <input type="range" min={0} max={30} step={1} value={streamSettingsDraft.bandOpacity} onChange={e => setStreamSettingsDraft(d => ({ ...d, bandOpacity: Number(e.target.value) }))} className="w-full" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-2">Column Gap: {streamSettingsDraft.columnGap}px</label>
+                    <input type="range" min={4} max={32} step={2} value={streamSettingsDraft.columnGap} onChange={e => setStreamSettingsDraft(d => ({ ...d, columnGap: Number(e.target.value) }))} className="w-full" />
+                  </div>
+                  <div className="pt-2">
+                    <Button
+                      onClick={() => updateStreamSettingsMut.mutate({ data: { pillRadius: streamSettingsDraft.pillRadius, bandOpacity: streamSettingsDraft.bandOpacity, columnGap: streamSettingsDraft.columnGap } })}
+                      disabled={updateStreamSettingsMut.isPending}
+                      className="gap-2"
+                    >
+                      <Save className="w-4 h-4" />
+                      {updateStreamSettingsMut.isPending ? "Saving…" : "Save Settings"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         ) : (
           // --- Sessions View ---
           <div className="flex-1 overflow-y-auto p-8 animate-in fade-in duration-300">
@@ -1367,6 +1604,8 @@ export default function AdminPage() {
                                 onDelete={() => confirm('Are you sure you want to delete this session?') && deleteSession.mutate({ sessionId: session.id })}
                                 onManageSpeakers={() => setManagingSpeakersFor(session)}
                                 onStyleSession={() => { setEditingSession(null); setStylingSession(session); }}
+                                onImageSession={() => { setImagingSession(session); }}
+                                onTagsSession={() => { setTaggingSession(session); }}
                               />
                             ))}
                           </div>
@@ -1533,6 +1772,12 @@ export default function AdminPage() {
                     textColor: editingSession.session?.textColor ?? "",
                     bulletColor: editingSession.session?.bulletColor ?? "",
                     tagStyles: editingSession.session?.tagStyles ?? [],
+                    showTitle: editingSession.session?.showTitle ?? true,
+                    showRoom: editingSession.session?.showRoom ?? true,
+                    showTags: editingSession.session?.showTags ?? true,
+                    showSpeakers: editingSession.session?.showSpeakers ?? true,
+                    showDescription: editingSession.session?.showDescription ?? true,
+                    showBullets: editingSession.session?.showBullets ?? true,
                   };
                   if (!editingSession.session) createSession.mutate({ dayId: editingSession.dayId, data });
                   else updateSession.mutate({ sessionId: editingSession.session.id, data });
@@ -1637,55 +1882,66 @@ export default function AdminPage() {
               {/* Visibility toggles */}
               <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/60">
                 <p className="text-sm font-bold text-slate-700">Visibility</p>
-                <div className="flex flex-wrap items-center gap-6">
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={styleShowTime}
-                      onClick={() => setStyleShowTime(v => !v)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${styleShowTime ? "bg-primary" : "bg-slate-300"}`}
-                    >
-                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${styleShowTime ? "translate-x-4.5" : "translate-x-0.5"}`} />
-                    </button>
-                    <span className="text-sm text-slate-600">Show Time</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={styleShowDuration}
-                      onClick={() => setStyleShowDuration(v => !v)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${styleShowDuration ? "bg-primary" : "bg-slate-300"}`}
-                    >
-                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${styleShowDuration ? "translate-x-4.5" : "translate-x-0.5"}`} />
-                    </button>
-                    <span className="text-sm text-slate-600">Show Duration</span>
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer select-none">
-                    <button
-                      type="button"
-                      role="switch"
-                      aria-checked={styleShowType}
-                      onClick={() => setStyleShowType(v => !v)}
-                      className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors ${styleShowType ? "bg-primary" : "bg-slate-300"}`}
-                    >
-                      <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${styleShowType ? "translate-x-4.5" : "translate-x-0.5"}`} />
-                    </button>
-                    <span className="text-sm text-slate-600">Show Type</span>
-                  </label>
+                <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+                  {([
+                    ["Show Time",        styleShowTime,        setStyleShowTime],
+                    ["Show Duration",    styleShowDuration,    setStyleShowDuration],
+                    ["Show Type",        styleShowType,        setStyleShowType],
+                    ["Show Title",       styleShowTitle,       setStyleShowTitle],
+                    ["Show Room",        styleShowRoom,        setStyleShowRoom],
+                    ["Show Tags",        styleShowTags,        setStyleShowTags],
+                    ["Show Speakers",    styleShowSpeakers,    setStyleShowSpeakers],
+                    ["Show Description", styleShowDescription, setStyleShowDescription],
+                    ["Show Bullets",     styleShowBullets,     setStyleShowBullets],
+                  ] as [string, boolean, React.Dispatch<React.SetStateAction<boolean>>][]).map(([label, val, setter]) => (
+                    <label key={label} className="flex items-center gap-2 cursor-pointer select-none">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={val}
+                        onClick={() => setter(v => !v)}
+                        className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors flex-shrink-0 ${val ? "bg-primary" : "bg-slate-300"}`}
+                      >
+                        <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${val ? "translate-x-4.5" : "translate-x-0.5"}`} />
+                      </button>
+                      <span className="text-sm text-slate-600">{label}</span>
+                    </label>
+                  ))}
                 </div>
               </div>
 
               {/* Header */}
               <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
                 <p className="text-sm font-bold text-slate-700">Header</p>
+                {streams.length > 0 && (
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-700 mb-1.5">Assign to Stream</label>
+                    <select
+                      value={styleSelectedStreamId ?? ""}
+                      onChange={e => {
+                        const id = e.target.value;
+                        setStyleSelectedStreamId(id ? Number(id) : null);
+                        if (id) {
+                          const s = streams.find(s => String(s.id) === id);
+                          if (s) { setStyleSubTrackLabel(s.label); setStyleBoxColor(s.color); }
+                        }
+                      }}
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white text-sm"
+                    >
+                      <option value="">— No stream —</option>
+                      {streams.map(s => (
+                        <option key={s.id} value={String(s.id)}>{s.label}</option>
+                      ))}
+                    </select>
+                    <HintRow>Selecting a stream sets the sub-track label and accent colour automatically.</HintRow>
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-semibold text-slate-700 mb-1.5">Sub-track Label</label>
                   <input
                     type="text"
                     value={styleSubTrackLabel}
-                    onChange={e => setStyleSubTrackLabel(e.target.value)}
+                    onChange={e => { setStyleSubTrackLabel(e.target.value); setStyleSelectedStreamId(null); }}
                     placeholder="e.g. Strategy, Decisions and Influence"
                     className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all text-sm"
                   />
@@ -1704,255 +1960,16 @@ export default function AdminPage() {
                 <ColorPicker label="Bullet Point Color" value={styleBulletColor} onChange={setStyleBulletColor} />
               </div>
 
-              {/* Session Image */}
-              <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
-                <p className="text-sm font-bold text-slate-700">Session Image</p>
-                <SessionImageUploader
-                  value={styleImage}
-                  onChange={setStyleImage}
-                  focalX={styleImageFocalX}
-                  focalY={styleImageFocalY}
-                  onFocalChange={(x, y) => { setStyleImageFocalX(x); setStyleImageFocalY(y); }}
-                />
-                {styleImage && (
-                  <>
-                    <div>
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Size</label>
-                      <div className="grid grid-cols-5 gap-1.5">
-                        {(["small", "medium", "large", "extraLarge", "strip", "banner"] as const).map(opt => (
-                          <button key={opt} type="button" onClick={() => setStyleImageSize(opt)}
-                            className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                            {opt === "extraLarge" ? "Extra Large" : opt === "strip" ? "Strip" : opt === "banner" ? "Banner" : opt.charAt(0).toUpperCase() + opt.slice(1)}
-                          </button>
-                        ))}
-                      </div>
-                      <HintRow>
-                        {styleImageSize === "banner" ? "Full-width, aspect ratio height (16:9 or square)" : styleImageSize === "strip" ? "Full-width strip at fixed 120px height" : `Corner thumbnail (${styleImageSize === "small" ? "80–112px" : styleImageSize === "medium" ? "112–160px" : styleImageSize === "large" ? "144–220px" : "220–300px"} wide)`}
-                      </HintRow>
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Shape</label>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => setStyleImageFormat("landscape")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Landscape (16:9)</button>
-                        <button type="button" onClick={() => setStyleImageFormat("square")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Square (1:1)</button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fit</label>
-                      <div className="flex gap-2">
-                        <button type="button" onClick={() => setStyleImageFit("cover")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFit === "cover" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Cover (crop)</button>
-                        <button type="button" onClick={() => setStyleImageFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${styleImageFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Contain (full)</button>
-                      </div>
-                    </div>
-                    {(styleImageSize === "banner" || styleImageSize === "strip") && (
-                      <div>
-                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fill Preview</label>
-                        {styleImageSize === "strip" ? (
-                          <div
-                            className="mt-1 rounded-lg overflow-hidden border border-slate-200"
-                            style={{ background: styleCardBg || "#ffffff" }}
-                          >
-                            <div
-                              style={{
-                                height: 88,
-                                boxSizing: "border-box",
-                                padding: styleImageFit === "contain" ? 8 : 0,
-                                transition: "padding 0.2s ease",
-                              }}
-                            >
-                              <img
-                                src={styleImage ?? ""}
-                                alt=""
-                                style={{
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: styleImageFit === "contain" ? "contain" : "cover",
-                                  objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
-                                  display: "block",
-                                  borderRadius: styleImageFit === "contain" ? 4 : 0,
-                                }}
-                              />
-                            </div>
-                            <div className="px-3 py-2 flex flex-col gap-1.5">
-                              {(() => {
-                                const hex = (styleCardBg || "#ffffff").replace("#", "");
-                                const r = parseInt(hex.substring(0, 2), 16);
-                                const g = parseInt(hex.substring(2, 4), 16);
-                                const b = parseInt(hex.substring(4, 6), 16);
-                                const isLight = (r * 299 + g * 587 + b * 114) / 1000 > 128;
-                                return <>
-                                  <div className="h-2 w-28 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.35)" }} />
-                                  <div className="h-1.5 w-16 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.22)" }} />
-                                </>;
-                              })()}
-                            </div>
-                          </div>
-                        ) : (
-                          <div
-                            className="mt-1 rounded-lg overflow-hidden border border-slate-200"
-                            style={{ background: styleCardBg || "#ffffff" }}
-                          >
-                            <div
-                              className={styleImageFormat === "square" ? "aspect-square" : "aspect-video"}
-                              style={{
-                                boxSizing: "border-box",
-                                padding: styleImageFit === "contain" ? 8 : 0,
-                                transition: "padding 0.2s ease",
-                              }}
-                            >
-                              <img
-                                src={styleImage ?? ""}
-                                alt=""
-                                style={{
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: styleImageFit === "contain" ? "contain" : "cover",
-                                  objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
-                                  display: "block",
-                                  borderRadius: styleImageFit === "contain" ? 4 : 0,
-                                }}
-                              />
-                            </div>
-                            <div className="px-3 py-2 flex flex-col gap-1.5">
-                              {(() => {
-                                const hex = (styleCardBg || "#ffffff").replace("#", "");
-                                const r = parseInt(hex.substring(0, 2), 16);
-                                const g = parseInt(hex.substring(2, 4), 16);
-                                const b = parseInt(hex.substring(4, 6), 16);
-                                const isLight = (r * 299 + g * 587 + b * 114) / 1000 > 128;
-                                return <>
-                                  <div className="h-2 w-28 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.13)" : "rgba(255,255,255,0.35)" }} />
-                                  <div className="h-1.5 w-16 rounded-full" style={{ background: isLight ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.22)" }} />
-                                </>;
-                              })()}
-                            </div>
-                          </div>
-                        )}
-                        <HintRow>
-                          {styleImageSize === "strip"
-                            ? "Preview of strip — image fills full card width at fixed height"
-                            : `Preview of banner — image fills full card width (${styleImageFormat === "square" ? "1:1" : "16:9"})`}
-                        </HintRow>
-                        <HintRow>
-                          {styleImageFit === "contain"
-                            ? "Card background shows around letterboxed image"
-                            : "Image fills the full area — card background hidden"}
-                        </HintRow>
-                      </div>
-                    )}
-                    {styleImageSize !== "banner" && styleImageSize !== "strip" && (
-                      <>
-                        <div>
-                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Bleed Width</label>
-                          <div className="flex gap-2">
-                            {(["narrow", "medium", "wide", "full"] as const).map(opt => (
-                              <button key={opt} type="button" onClick={() => setStyleImageBleedWidth(opt)}
-                                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageBleedWidth === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                                {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                              </button>
-                            ))}
-                          </div>
-                          <HintRow>
-                            {styleImageBleedWidth === "narrow" ? "25% of card width" : styleImageBleedWidth === "medium" ? "35% of card width" : styleImageBleedWidth === "wide" ? "45% of card width" : "55% of card width"}
-                          </HintRow>
-                          <div
-                            className="mt-3 rounded-lg overflow-hidden border border-slate-200 relative"
-                            style={{ height: 68, background: styleCardBg || "#ffffff" }}
-                          >
-                            <div
-                              style={{
-                                position: "absolute",
-                                right: 0,
-                                top: 0,
-                                bottom: 0,
-                                width: styleImageBleedWidth === "narrow" ? "25%" : styleImageBleedWidth === "wide" ? "45%" : styleImageBleedWidth === "full" ? "55%" : "35%",
-                                transition: "width 0.25s ease",
-                                zIndex: 0,
-                              }}
-                            >
-                              <img
-                                src={styleImage ?? ""}
-                                alt=""
-                                style={{
-                                  width: "100%",
-                                  height: "100%",
-                                  objectFit: styleImageFit === "contain" ? "contain" : "cover",
-                                  objectPosition: `${styleImageFocalX ?? 50}% ${styleImageFocalY ?? 50}%`,
-                                  display: "block",
-                                }}
-                              />
-                              <div
-                                style={{
-                                  position: "absolute",
-                                  inset: 0,
-                                  background: (() => {
-                                    const base = styleCardBg || "#ffffff";
-                                    const [s1, s2] =
-                                      styleImageBleedWidth === "narrow" ? [10, 45] :
-                                      styleImageBleedWidth === "wide"   ? [22, 68] :
-                                      styleImageBleedWidth === "full"   ? [25, 72] :
-                                                                          [18, 62];
-                                    const midOpacity =
-                                      styleImageBleedGradient === "soft"  ? "77" :
-                                      styleImageBleedGradient === "sharp" ? "f0" :
-                                                                            "dd";
-                                    return `linear-gradient(to right, ${base} 0%, ${base}${midOpacity} ${s1}%, transparent ${s2}%)`;
-                                  })(),
-                                }}
-                              />
-                            </div>
-                            <div
-                              className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
-                              style={{ zIndex: 1, pointerEvents: "none" }}
-                            >
-                              <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.12)" : "rgba(255,255,255,0.25)" }} />
-                              <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(0,0,0,0.08)" : "rgba(255,255,255,0.18)" }} />
-                            </div>
-                          </div>
-                          <HintRow>Preview of bleed at selected width</HintRow>
-                        </div>
-                        <div>
-                          <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fade Intensity</label>
-                          <div className="flex gap-2">
-                            {(["soft", "medium", "sharp"] as const).map(opt => (
-                              <button key={opt} type="button" onClick={() => setStyleImageBleedGradient(opt)}
-                                className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${styleImageBleedGradient === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
-                                {opt.charAt(0).toUpperCase() + opt.slice(1)}
-                              </button>
-                            ))}
-                          </div>
-                          <HintRow>
-                            {styleImageBleedGradient === "soft" ? "Gentle, gradual blend into the card" : styleImageBleedGradient === "sharp" ? "Bold, dramatic cut-off edge" : "Balanced blend (default)"}
-                          </HintRow>
-                        </div>
-                      </>
-
-                    )}
-                  </>
-                )}
+              {/* Hint: use Image button for session image */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 flex items-center gap-3">
+                <ImageIcon className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                <p className="text-sm text-slate-500">Session image settings are in the <strong className="text-slate-700">Image</strong> panel (button next to Style).</p>
               </div>
-
-              {/* Tag Styles */}
-              {(stylingSession.tags?.length ?? 0) > 0 && (
-                <div className="border border-slate-200 rounded-xl p-4 space-y-5 bg-slate-50/60">
-                  <p className="text-sm font-bold text-slate-700">Tag Styles</p>
-                  {styleTagStyles.map((ts, i) => (
-                    <div key={ts.tag} className="space-y-2.5">
-                      <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">{ts.tag}</p>
-                      <div className="grid grid-cols-3 gap-3">
-                        <ColorPicker label="Text" value={ts.textColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, textColor: val } : s))} />
-                        <ColorPicker label="Background" value={ts.bgColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, bgColor: val } : s))} />
-                        <ColorPicker label="Border" value={ts.borderColor} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, borderColor: val } : s))} />
-                      </div>
-                      <div>
-                        <p className="text-xs font-semibold text-slate-500 mb-1.5">Icon / Image</p>
-                        <TagIconUploader value={ts.image} onChange={val => setStyleTagStyles(prev => prev.map((s, j) => j === i ? { ...s, image: val } : s))} />
-                      </div>
-                      {i < styleTagStyles.length - 1 && <div className="border-b border-slate-100 pt-1" />}
-                    </div>
-                  ))}
-                </div>
-              )}
+              {/* Hint: use Tags button for tag styles */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3 flex items-center gap-3">
+                <Tag className="w-5 h-5 text-slate-400 flex-shrink-0" />
+                <p className="text-sm text-slate-500">Tag entry and tag styles are in the <strong className="text-slate-700">Tags</strong> panel (button next to Style).</p>
+              </div>
             </div>
 
             <div className="p-5 border-t border-slate-200 bg-slate-50 flex gap-3 justify-end">
@@ -1974,6 +1991,13 @@ export default function AdminPage() {
                       tags: stylingSession.tags,
                       showTime: styleShowTime,
                       showDuration: styleShowDuration,
+                      showType: styleShowType,
+                      showTitle: styleShowTitle,
+                      showRoom: styleShowRoom,
+                      showTags: styleShowTags,
+                      showSpeakers: styleShowSpeakers,
+                      showDescription: styleShowDescription,
+                      showBullets: styleShowBullets,
                       boxColor: styleBoxColor,
                       dotColor: styleDotColor,
                       sessionImage: styleImage,
@@ -2001,6 +2025,240 @@ export default function AdminPage() {
               >
                 <Save className="w-4 h-4" />
                 {updateSession.isPending ? 'Saving...' : 'Save Style'}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Image Panel */}
+      {imagingSession && (
+        <>
+          <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 animate-in fade-in" onClick={() => setImagingSession(null)} />
+          <div className="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-300">
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-blue-50/60">
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">Session Image</h3>
+                <p className="text-sm text-slate-500 truncate max-w-[280px] mt-0.5">{imagingSession.title}</p>
+              </div>
+              <button onClick={() => setImagingSession(null)} className="p-2 bg-white rounded-full text-slate-400 shadow-sm hover:text-slate-600 border border-slate-200"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              <SessionImageUploader
+                value={imgImage}
+                onChange={setImgImage}
+                focalX={imgFocalX}
+                focalY={imgFocalY}
+                onFocalChange={(x, y) => { setImgFocalX(x); setImgFocalY(y); }}
+              />
+              {imgImage && (
+                <>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Size</label>
+                    <div className="grid grid-cols-3 gap-1.5">
+                      {(["small", "medium", "large", "extraLarge", "strip", "banner"] as const).map(opt => (
+                        <button key={opt} type="button" onClick={() => setImgSize(opt)}
+                          className={`py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${imgSize === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                          {opt === "extraLarge" ? "XL" : opt.charAt(0).toUpperCase() + opt.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                    <HintRow>{imgSize === "banner" ? "Full-width banner (16:9 or square)" : imgSize === "strip" ? "Full-width strip at 120px height" : `Corner thumbnail (${imgSize === "small" ? "80–112px" : imgSize === "medium" ? "112–160px" : imgSize === "large" ? "144–220px" : "220–300px"} wide)`}</HintRow>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Shape</label>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setImgFormat("landscape")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Landscape (16:9)</button>
+                      <button type="button" onClick={() => setImgFormat("square")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Square (1:1)</button>
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fit</label>
+                    <div className="flex gap-2">
+                      <button type="button" onClick={() => setImgFit("cover")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFit === "cover" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Cover (crop)</button>
+                      <button type="button" onClick={() => setImgFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Contain (full)</button>
+                    </div>
+                  </div>
+                  {imgSize !== "banner" && imgSize !== "strip" && (
+                    <>
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Bleed Width</label>
+                        <div className="flex gap-2">
+                          {(["narrow", "medium", "wide", "full"] as const).map(opt => (
+                            <button key={opt} type="button" onClick={() => setImgBleedWidth(opt)}
+                              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${imgBleedWidth === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                        <HintRow>{imgBleedWidth === "narrow" ? "25% of card width" : imgBleedWidth === "medium" ? "35% of card width" : imgBleedWidth === "wide" ? "45% of card width" : "55% of card width"}</HintRow>
+                      </div>
+                      <div>
+                        <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fade Intensity</label>
+                        <div className="flex gap-2">
+                          {(["soft", "medium", "sharp"] as const).map(opt => (
+                            <button key={opt} type="button" onClick={() => setImgBleedGradient(opt)}
+                              className={`flex-1 py-1.5 px-2 rounded-lg text-xs font-medium border transition-colors ${imgBleedGradient === opt ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>
+                              {opt.charAt(0).toUpperCase() + opt.slice(1)}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </>
+              )}
+            </div>
+            <div className="p-5 border-t border-slate-200 bg-slate-50 flex gap-3 justify-end">
+              <Button type="button" variant="outline" onClick={() => setImagingSession(null)}>Cancel</Button>
+              <Button
+                type="button"
+                disabled={updateSession.isPending}
+                className="gap-2"
+                onClick={() => {
+                  updateSession.mutate({
+                    sessionId: imagingSession.id,
+                    data: {
+                      title: imagingSession.title, time: imagingSession.time, duration: imagingSession.duration,
+                      type: imagingSession.type as SessionType, room: imagingSession.room,
+                      description: imagingSession.description, tags: imagingSession.tags,
+                      showTime: imagingSession.showTime ?? true, showDuration: imagingSession.showDuration ?? true,
+                      showType: imagingSession.showType ?? true,
+                      showTitle: imagingSession.showTitle ?? true, showRoom: imagingSession.showRoom ?? true,
+                      showTags: imagingSession.showTags ?? true, showSpeakers: imagingSession.showSpeakers ?? true,
+                      showDescription: imagingSession.showDescription ?? true, showBullets: imagingSession.showBullets ?? true,
+                      boxColor: imagingSession.boxColor, dotColor: imagingSession.dotColor,
+                      subTrackLabel: imagingSession.subTrackLabel,
+                      cardBg: imagingSession.cardBg, titleColor: imagingSession.titleColor,
+                      textColor: imagingSession.textColor, bulletColor: imagingSession.bulletColor,
+                      tagStyles: imagingSession.tagStyles ?? [],
+                      sessionImage: imgImage, sessionImageFormat: imgFormat, sessionImageSize: imgSize,
+                      sessionImageFit: imgFit, sessionImageBleedWidth: imgBleedWidth,
+                      sessionImageBleedGradient: imgBleedGradient,
+                      sessionImageFocalX: imgFocalX, sessionImageFocalY: imgFocalY,
+                    }
+                  }, { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setImagingSession(null); } });
+                }}
+              >
+                <Save className="w-4 h-4" />
+                {updateSession.isPending ? 'Saving...' : 'Save Image'}
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Tags Panel */}
+      {taggingSession && (
+        <>
+          <div className="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-40 animate-in fade-in" onClick={() => setTaggingSession(null)} />
+          <div className="fixed inset-y-0 right-0 w-full max-w-md bg-white shadow-2xl z-50 flex flex-col border-l border-slate-200 animate-in slide-in-from-right duration-300">
+            <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-amber-50/60">
+              <div>
+                <h3 className="text-xl font-bold text-slate-900">Tags</h3>
+                <p className="text-sm text-slate-500 truncate max-w-[280px] mt-0.5">{taggingSession.title}</p>
+              </div>
+              <button onClick={() => setTaggingSession(null)} className="p-2 bg-white rounded-full text-slate-400 shadow-sm hover:text-slate-600 border border-slate-200"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {/* Tag chips */}
+              <div>
+                <label className="block text-sm font-semibold text-slate-700 mb-2">Tags</label>
+                <div className="flex flex-wrap gap-2 mb-3 min-h-[2rem]">
+                  {tagsInput.map(tag => (
+                    <span key={tag} className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-sm px-3 py-1 rounded-full border border-slate-200">
+                      {tag}
+                      <button type="button" onClick={() => { setTagsInput(t => t.filter(x => x !== tag)); setTagsTagStyles(ts => ts.filter(s => s.tag !== tag)); }} className="ml-1 text-slate-400 hover:text-red-500 transition-colors"><X className="w-3 h-3" /></button>
+                    </span>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={tagsNewTag}
+                    onChange={e => setTagsNewTag(e.target.value)}
+                    onKeyDown={e => {
+                      if ((e.key === "Enter" || e.key === ",") && tagsNewTag.trim()) {
+                        e.preventDefault();
+                        const t = tagsNewTag.trim().replace(/,/g, "");
+                        if (!tagsInput.includes(t)) {
+                          setTagsInput(prev => [...prev, t]);
+                          setTagsTagStyles(prev => [...prev, { tag: t, textColor: "", bgColor: "", borderColor: "", image: "" }]);
+                        }
+                        setTagsNewTag("");
+                      }
+                    }}
+                    placeholder="Type a tag and press Enter"
+                    className="flex-1 px-4 py-2 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none text-sm"
+                  />
+                  <Button type="button" size="sm" variant="outline" onClick={() => {
+                    const t = tagsNewTag.trim().replace(/,/g, "");
+                    if (t && !tagsInput.includes(t)) {
+                      setTagsInput(prev => [...prev, t]);
+                      setTagsTagStyles(prev => [...prev, { tag: t, textColor: "", bgColor: "", borderColor: "", image: "" }]);
+                    }
+                    setTagsNewTag("");
+                  }}>Add</Button>
+                </div>
+                <HintRow>Press Enter or comma to add a tag. Click × to remove.</HintRow>
+              </div>
+              {/* Tag styles */}
+              {tagsInput.length > 0 && (
+                <div className="space-y-4">
+                  <p className="text-sm font-bold text-slate-700">Tag Styles</p>
+                  {tagsTagStyles.filter(ts => tagsInput.includes(ts.tag)).map((ts, i) => (
+                    <div key={ts.tag} className="space-y-2.5 border border-slate-100 rounded-xl p-3 bg-slate-50">
+                      <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">{ts.tag}</p>
+                      <div className="grid grid-cols-3 gap-3">
+                        <ColorPicker label="Text" value={ts.textColor} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, textColor: val } : s))} />
+                        <ColorPicker label="Background" value={ts.bgColor} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, bgColor: val } : s))} />
+                        <ColorPicker label="Border" value={ts.borderColor} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, borderColor: val } : s))} />
+                      </div>
+                      <div>
+                        <p className="text-xs font-semibold text-slate-500 mb-1.5">Icon / Image</p>
+                        <TagIconUploader value={ts.image} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, image: val } : s))} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="p-5 border-t border-slate-200 bg-slate-50 flex gap-3 justify-end">
+              <Button type="button" variant="outline" onClick={() => setTaggingSession(null)}>Cancel</Button>
+              <Button
+                type="button"
+                disabled={updateSession.isPending}
+                className="gap-2"
+                onClick={() => {
+                  updateSession.mutate({
+                    sessionId: taggingSession.id,
+                    data: {
+                      title: taggingSession.title, time: taggingSession.time, duration: taggingSession.duration,
+                      type: taggingSession.type as SessionType, room: taggingSession.room,
+                      description: taggingSession.description,
+                      tags: tagsInput,
+                      showTime: taggingSession.showTime ?? true, showDuration: taggingSession.showDuration ?? true,
+                      showType: taggingSession.showType ?? true,
+                      showTitle: taggingSession.showTitle ?? true, showRoom: taggingSession.showRoom ?? true,
+                      showTags: taggingSession.showTags ?? true, showSpeakers: taggingSession.showSpeakers ?? true,
+                      showDescription: taggingSession.showDescription ?? true, showBullets: taggingSession.showBullets ?? true,
+                      boxColor: taggingSession.boxColor, dotColor: taggingSession.dotColor,
+                      subTrackLabel: taggingSession.subTrackLabel,
+                      cardBg: taggingSession.cardBg, titleColor: taggingSession.titleColor,
+                      textColor: taggingSession.textColor, bulletColor: taggingSession.bulletColor,
+                      sessionImage: taggingSession.sessionImage, sessionImageFormat: taggingSession.sessionImageFormat as "landscape" | "square",
+                      sessionImageSize: taggingSession.sessionImageSize as "small" | "medium" | "large" | "extraLarge" | "strip" | "banner",
+                      sessionImageFit: taggingSession.sessionImageFit as "cover" | "contain",
+                      sessionImageBleedWidth: taggingSession.sessionImageBleedWidth as "narrow" | "medium" | "wide" | "full",
+                      sessionImageBleedGradient: taggingSession.sessionImageBleedGradient as "soft" | "medium" | "sharp",
+                      sessionImageFocalX: taggingSession.sessionImageFocalX ?? 50,
+                      sessionImageFocalY: taggingSession.sessionImageFocalY ?? 50,
+                      tagStyles: tagsTagStyles.filter(ts => ts.textColor || ts.bgColor || ts.borderColor || ts.image),
+                    }
+                  }, { onSuccess: () => { queryClient.invalidateQueries({ queryKey: ['/api/days'] }); setTaggingSession(null); } });
+                }}
+              >
+                <Save className="w-4 h-4" />
+                {updateSession.isPending ? 'Saving...' : 'Save Tags'}
               </Button>
             </div>
           </div>

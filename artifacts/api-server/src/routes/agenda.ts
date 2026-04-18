@@ -5,6 +5,8 @@ import {
   sessionsTable,
   speakersTable,
   sessionTypesTable,
+  streamsTable,
+  streamSettingsTable,
 } from "@workspace/db/schema";
 import { eq, asc } from "drizzle-orm";
 
@@ -127,7 +129,7 @@ router.delete("/days/:dayId", async (req, res) => {
 router.post("/days/:dayId/sessions", async (req, res) => {
   try {
     const dayId = Number(req.params.dayId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles, showTitle, showRoom, showTags, showSpeakers, showDescription, showBullets } = req.body;
     const existing = await db
       .select()
       .from(sessionsTable)
@@ -157,6 +159,12 @@ router.post("/days/:dayId/sessions", async (req, res) => {
         textColor: textColor ?? "",
         bulletColor: bulletColor ?? "",
         tagStyles: tagStyles ?? [],
+        showTitle: showTitle ?? true,
+        showRoom: showRoom ?? true,
+        showTags: showTags ?? true,
+        showSpeakers: showSpeakers ?? true,
+        showDescription: showDescription ?? true,
+        showBullets: showBullets ?? true,
       })
       .returning();
     res.status(201).json({ ...session, speakers: [] });
@@ -170,7 +178,7 @@ router.post("/days/:dayId/sessions", async (req, res) => {
 router.put("/sessions/:sessionId", async (req, res) => {
   try {
     const sessionId = Number(req.params.sessionId);
-    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles } = req.body;
+    const { time, duration, title, description, type, room, tags, showTime, showDuration, showType, boxColor, dotColor, sessionImage, sessionImageFormat, sessionImageSize, sessionImageFit, sessionImageFocalX, sessionImageFocalY, sessionImageBleedWidth, sessionImageBleedGradient, subTrackLabel, cardBg, titleColor, textColor, bulletColor, tagStyles, showTitle, showRoom, showTags, showSpeakers, showDescription, showBullets } = req.body;
     const [session] = await db
       .update(sessionsTable)
       .set({
@@ -195,6 +203,12 @@ router.put("/sessions/:sessionId", async (req, res) => {
         textColor: textColor ?? "",
         bulletColor: bulletColor ?? "",
         tagStyles: tagStyles ?? [],
+        showTitle: showTitle ?? true,
+        showRoom: showRoom ?? true,
+        showTags: showTags ?? true,
+        showSpeakers: showSpeakers ?? true,
+        showDescription: showDescription ?? true,
+        showBullets: showBullets ?? true,
       })
       .where(eq(sessionsTable.id, sessionId))
       .returning();
@@ -354,6 +368,102 @@ router.delete("/session-types/:id", async (req, res) => {
     res.status(204).send();
   } catch (err) {
     req.log.error({ err }, "Failed to delete session type");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /api/streams
+router.get("/streams", async (req, res) => {
+  try {
+    const streams = await db.select().from(streamsTable).orderBy(asc(streamsTable.sortOrder));
+    res.json(streams);
+  } catch (err) {
+    req.log.error({ err }, "Failed to list streams");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// POST /api/streams
+router.post("/streams", async (req, res) => {
+  try {
+    const { label, color } = req.body;
+    const existing = await db.select().from(streamsTable).orderBy(asc(streamsTable.sortOrder));
+    const [stream] = await db
+      .insert(streamsTable)
+      .values({ label, color: color ?? "#E74F3E", sortOrder: existing.length })
+      .returning();
+    res.status(201).json(stream);
+  } catch (err) {
+    req.log.error({ err }, "Failed to create stream");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PUT /api/streams/:streamId
+router.put("/streams/:streamId", async (req, res) => {
+  try {
+    const streamId = Number(req.params.streamId);
+    const { label, color, sortOrder } = req.body;
+    const update: Record<string, unknown> = {};
+    if (label !== undefined) update.label = label;
+    if (color !== undefined) update.color = color;
+    if (sortOrder !== undefined) update.sortOrder = sortOrder;
+    const [stream] = await db
+      .update(streamsTable)
+      .set(update)
+      .where(eq(streamsTable.id, streamId))
+      .returning();
+    if (!stream) return res.status(404).json({ error: "Stream not found" });
+    res.json(stream);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update stream");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// DELETE /api/streams/:streamId
+router.delete("/streams/:streamId", async (req, res) => {
+  try {
+    const streamId = Number(req.params.streamId);
+    await db.delete(streamsTable).where(eq(streamsTable.id, streamId));
+    res.status(204).send();
+  } catch (err) {
+    req.log.error({ err }, "Failed to delete stream");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /api/stream-settings
+router.get("/stream-settings", async (req, res) => {
+  try {
+    const rows = await db.select().from(streamSettingsTable).where(eq(streamSettingsTable.id, 1));
+    const settings = rows[0] ?? { id: 1, pillRadius: "full", bandOpacity: 10, columnGap: 12 };
+    res.json(settings);
+  } catch (err) {
+    req.log.error({ err }, "Failed to get stream settings");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// PUT /api/stream-settings
+router.put("/stream-settings", async (req, res) => {
+  try {
+    const { pillRadius, bandOpacity, columnGap } = req.body;
+    const [settings] = await db
+      .insert(streamSettingsTable)
+      .values({ id: 1, pillRadius: pillRadius ?? "full", bandOpacity: bandOpacity ?? 10, columnGap: columnGap ?? 12 })
+      .onConflictDoUpdate({
+        target: streamSettingsTable.id,
+        set: {
+          ...(pillRadius !== undefined ? { pillRadius } : {}),
+          ...(bandOpacity !== undefined ? { bandOpacity } : {}),
+          ...(columnGap !== undefined ? { columnGap } : {}),
+        },
+      })
+      .returning();
+    res.json(settings);
+  } catch (err) {
+    req.log.error({ err }, "Failed to update stream settings");
     res.status(500).json({ error: "Internal server error" });
   }
 });

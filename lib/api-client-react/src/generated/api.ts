@@ -21,6 +21,7 @@ import type {
   CreateSessionInput,
   CreateSessionTypeInput,
   CreateSpeakerInput,
+  CreateStreamInput,
   Day,
   ErrorEnvelope,
   HealthStatus,
@@ -29,7 +30,11 @@ import type {
   Session,
   SessionTypeConfig,
   Speaker,
+  Stream,
+  StreamSettings,
   UpdateSessionTypeInput,
+  UpdateStreamInput,
+  UpdateStreamSettingsInput,
   UploadUrlRequest,
   UploadUrlResponse,
 } from "./api.schemas";
@@ -1549,3 +1554,207 @@ export function useGetStorageObject<
 
   return { ...query, queryKey: queryOptions.queryKey };
 }
+
+// ── Streams ──────────────────────────────────────────────────────────────────
+
+export const getListStreamsUrl = () => `/api/streams`;
+export const listStreams = async (options?: RequestInit): Promise<Stream[]> =>
+  customFetch<Stream[]>(getListStreamsUrl(), { ...options, method: "GET" });
+export const getListStreamsQueryKey = () => [`/api/streams`] as const;
+export const getListStreamsQueryOptions = <
+  TData = Awaited<ReturnType<typeof listStreams>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listStreams>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getListStreamsQueryKey();
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listStreams>>> = ({ signal }) =>
+    listStreams({ signal, ...requestOptions });
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listStreams>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+export type ListStreamsQueryResult = NonNullable<Awaited<ReturnType<typeof listStreams>>>;
+export type ListStreamsQueryError = ErrorType<unknown>;
+export function useListStreams<
+  TData = Awaited<ReturnType<typeof listStreams>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof listStreams>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListStreamsQueryOptions(options);
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const createStream = async (
+  body: BodyType<CreateStreamInput>,
+  options?: RequestInit,
+): Promise<Stream> =>
+  customFetch<Stream>(`/api/streams`, { ...options, method: "POST", body: JSON.stringify(body) });
+export type CreateStreamMutationResult = NonNullable<Awaited<ReturnType<typeof createStream>>>;
+export type CreateStreamMutationBody = BodyType<CreateStreamInput>;
+export type CreateStreamMutationError = ErrorType<unknown>;
+export const useCreateStream = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createStream>>,
+    TError,
+    { data: BodyType<CreateStreamInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createStream>>,
+  TError,
+  { data: BodyType<CreateStreamInput> },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createStream>>,
+    { data: BodyType<CreateStreamInput> }
+  > = ({ data }) => createStream(data, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
+export const updateStream = async (
+  streamId: number,
+  body: BodyType<UpdateStreamInput>,
+  options?: RequestInit,
+): Promise<Stream> =>
+  customFetch<Stream>(`/api/streams/${streamId}`, {
+    ...options,
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+export type UpdateStreamMutationResult = NonNullable<Awaited<ReturnType<typeof updateStream>>>;
+export type UpdateStreamMutationBody = BodyType<UpdateStreamInput>;
+export type UpdateStreamMutationError = ErrorType<unknown>;
+export const useUpdateStream = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStream>>,
+    TError,
+    { streamId: number; data: BodyType<UpdateStreamInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateStream>>,
+  TError,
+  { streamId: number; data: BodyType<UpdateStreamInput> },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStream>>,
+    { streamId: number; data: BodyType<UpdateStreamInput> }
+  > = ({ streamId, data }) => updateStream(streamId, data, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
+export const deleteStream = async (
+  streamId: number,
+  options?: RequestInit,
+): Promise<void> =>
+  customFetch<void>(`/api/streams/${streamId}`, { ...options, method: "DELETE" });
+export type DeleteStreamMutationResult = NonNullable<Awaited<ReturnType<typeof deleteStream>>>;
+export type DeleteStreamMutationError = ErrorType<unknown>;
+export const useDeleteStream = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof deleteStream>>,
+    TError,
+    { streamId: number },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof deleteStream>>,
+  TError,
+  { streamId: number },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof deleteStream>>,
+    { streamId: number }
+  > = ({ streamId }) => deleteStream(streamId, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
+
+// ── Stream Settings ───────────────────────────────────────────────────────────
+
+export const getStreamSettingsUrl = () => `/api/stream-settings`;
+export const getStreamSettings = async (options?: RequestInit): Promise<StreamSettings> =>
+  customFetch<StreamSettings>(getStreamSettingsUrl(), { ...options, method: "GET" });
+export const getGetStreamSettingsQueryKey = () => [`/api/stream-settings`] as const;
+export const getGetStreamSettingsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getStreamSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStreamSettings>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+  const queryKey = queryOptions?.queryKey ?? getGetStreamSettingsQueryKey();
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getStreamSettings>>> = ({ signal }) =>
+    getStreamSettings({ signal, ...requestOptions });
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getStreamSettings>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+export type GetStreamSettingsQueryResult = NonNullable<Awaited<ReturnType<typeof getStreamSettings>>>;
+export type GetStreamSettingsQueryError = ErrorType<unknown>;
+export function useGetStreamSettings<
+  TData = Awaited<ReturnType<typeof getStreamSettings>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<Awaited<ReturnType<typeof getStreamSettings>>, TError, TData>;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetStreamSettingsQueryOptions(options);
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & { queryKey: QueryKey };
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const updateStreamSettings = async (
+  body: BodyType<UpdateStreamSettingsInput>,
+  options?: RequestInit,
+): Promise<StreamSettings> =>
+  customFetch<StreamSettings>(`/api/stream-settings`, {
+    ...options,
+    method: "PUT",
+    body: JSON.stringify(body),
+  });
+export type UpdateStreamSettingsMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateStreamSettings>>
+>;
+export type UpdateStreamSettingsMutationBody = BodyType<UpdateStreamSettingsInput>;
+export type UpdateStreamSettingsMutationError = ErrorType<unknown>;
+export const useUpdateStreamSettings = <TError = ErrorType<unknown>, TContext = unknown>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateStreamSettings>>,
+    TError,
+    { data: BodyType<UpdateStreamSettingsInput> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateStreamSettings>>,
+  TError,
+  { data: BodyType<UpdateStreamSettingsInput> },
+  TContext
+> => {
+  const { mutation: mutationOptions, request: requestOptions } = options ?? {};
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateStreamSettings>>,
+    { data: BodyType<UpdateStreamSettingsInput> }
+  > = ({ data }) => updateStreamSettings(data, requestOptions);
+  return useMutation({ mutationFn, ...mutationOptions });
+};
