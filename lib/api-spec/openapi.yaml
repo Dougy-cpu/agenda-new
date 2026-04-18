@@ -649,6 +649,8 @@ components:
           type: string
         showHeaderTitle:
           type: boolean
+        accentStyle:
+          type: string
         speakers:
           type: array
           items:
@@ -798,6 +800,8 @@ components:
           type: string
         showHeaderTitle:
           type: boolean
+        accentStyle:
+          type: string
       required:
         - time
         - duration
@@ -883,6 +887,8 @@ components:
           type: string
         showHeaderTitle:
           type: boolean
+        accentStyle:
+          type: string
 
     CreateSpeakerInput:
       type: object

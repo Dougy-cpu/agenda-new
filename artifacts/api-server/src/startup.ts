@@ -93,7 +93,8 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS show_tags boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS show_speakers boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS show_description boolean NOT NULL DEFAULT true,
-      ADD COLUMN IF NOT EXISTS show_bullets boolean NOT NULL DEFAULT true;
+      ADD COLUMN IF NOT EXISTS show_bullets boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS accent_style text NOT NULL DEFAULT 'border';
   `);
 
   // Idempotent rename: header_note → header_title, show_header_note → show_header_title.

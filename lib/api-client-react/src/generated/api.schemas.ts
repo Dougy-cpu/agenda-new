@@ -66,6 +66,7 @@ export interface Session {
   showBullets: boolean;
   headerTitle: string;
   showHeaderTitle: boolean;
+  accentStyle: string;
   speakers: Speaker[];
 }
 
@@ -116,6 +117,7 @@ export interface CreateSessionInput {
   showBullets?: boolean;
   headerTitle?: string;
   showHeaderTitle?: boolean;
+  accentStyle?: string;
 }
 
 export interface PatchSessionInput {
@@ -153,6 +155,7 @@ export interface PatchSessionInput {
   tagStyles?: TagStyle[];
   headerTitle?: string;
   showHeaderTitle?: boolean;
+  accentStyle?: string;
 }
 
 export interface CreateSpeakerInput {

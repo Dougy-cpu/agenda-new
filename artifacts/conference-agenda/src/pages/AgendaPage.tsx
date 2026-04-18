@@ -347,6 +347,8 @@ function SessionItem({
   const showTimeCol = !hideTime && (showTime || showDuration);
 
   const hasCustomStyle = !!(boxColor || cardBg);
+  const accentStyle = session.accentStyle || "border";
+  const isStripMode = accentStyle === "strip";
 
   // Derive the session type config (used for outline colour only — not card background)
   const sessionTypeCfg = !hasCustomStyle ? sessionTypes.find(t => t.id === session.type) : null;
@@ -359,11 +361,15 @@ function SessionItem({
     : "#ffffff";
 
   const sessionTypeOutline = sessionTypeCfg?.outlineColor || "";
+  // In strip mode the accent colour moves to the top strip, so the card outline stays neutral
   const cardOutlineColor = isLive
     ? "rgba(231,79,62,0.35)"
-    : boxColor || sessionTypeOutline || (isBreak ? "#f5f5f4" : "#e7e5e4");
+    : isStripMode
+    ? (sessionTypeOutline || (isBreak ? "#f5f5f4" : "#e7e5e4"))
+    : (boxColor || sessionTypeOutline || (isBreak ? "#f5f5f4" : "#e7e5e4"));
 
-  const keynoteLeftBorder = isKeynote && !hasCustomStyle
+  // In strip mode the top strip replaces the keynote left border accent
+  const keynoteLeftBorder = isKeynote && !hasCustomStyle && !isStripMode
     ? { borderLeft: `4px solid ${BRAND_RED}`, borderRadius: "0 6px 6px 0" }
     : {};
 
@@ -406,6 +412,11 @@ function SessionItem({
           ...cardBackground,
         }}
       >
+        {/* Accent header strip (strip mode) */}
+        {isStripMode && (
+          <div style={{ height: "5px", backgroundColor: boxColor || (isKeynote ? BRAND_RED : "#cbd5e1") }} />
+        )}
+
         {/* Keynote watermark */}
         {isKeynote && !hasCustomStyle && (
           <span

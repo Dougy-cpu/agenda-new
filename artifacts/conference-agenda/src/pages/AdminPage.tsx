@@ -914,6 +914,7 @@ export default function AdminPage() {
   const [styleSelectedStreamId, setStyleSelectedStreamId] = useState<number | null>(null);
   const [styleHeaderTitle, setStyleHeaderTitle] = useState("");
   const [styleShowHeaderTitle, setStyleShowHeaderTitle] = useState(true);
+  const [styleAccentStyle, setStyleAccentStyle] = useState<"border" | "strip">("border");
 
   // Image panel state
   const [imagingSession, setImagingSession] = useState<Session | null>(null);
@@ -949,6 +950,7 @@ export default function AdminPage() {
       setStyleShowBullets(stylingSession.showBullets ?? true);
       setStyleHeaderTitle(stylingSession.headerTitle ?? "");
       setStyleShowHeaderTitle(stylingSession.showHeaderTitle ?? true);
+      setStyleAccentStyle((stylingSession.accentStyle as "border" | "strip") ?? "border");
       setStyleSubTrackLabel(stylingSession.subTrackLabel ?? "");
       setStyleBoxColor(stylingSession.boxColor ?? "");
       setStyleDotColor(stylingSession.dotColor ?? "");
@@ -1991,6 +1993,53 @@ export default function AdminPage() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-6 space-y-5">
+              {/* Live Card Preview */}
+              <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+                <div className="px-4 py-2.5 bg-slate-50/80 border-b border-slate-100 flex items-center justify-between">
+                  <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">Card Preview</p>
+                  <span className="text-xs text-emerald-500 font-medium">Live</span>
+                </div>
+                <div className="p-4">
+                  <div
+                    className="rounded shadow-sm overflow-hidden"
+                    style={{
+                      backgroundColor: styleCardBg || "#ffffff",
+                      outline: styleAccentStyle === "border"
+                        ? `2px solid ${styleBoxColor || "#e7e5e4"}`
+                        : "1px solid #e7e5e4",
+                    }}
+                  >
+                    {styleAccentStyle === "strip" && (
+                      <div style={{ height: "5px", backgroundColor: styleBoxColor || "#cbd5e1" }} />
+                    )}
+                    <div className="px-4 py-3 space-y-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        {styleShowTime && (
+                          <span className="text-sm font-semibold" style={{ color: styleTextColor || "#292524" }}>
+                            {stylingSession.time}
+                          </span>
+                        )}
+                        {styleShowRoom && stylingSession.room && (
+                          <span className="text-xs truncate" style={{ color: styleTextColor || "#78716c" }}>
+                            {stylingSession.room}
+                          </span>
+                        )}
+                      </div>
+                      {styleShowTitle && (
+                        <p className="text-sm font-semibold leading-snug" style={{ color: styleTitleColor || "#1c1917" }}>
+                          {stylingSession.title}
+                        </p>
+                      )}
+                      {styleShowDescription && stylingSession.description && (
+                        <p className="text-xs leading-relaxed line-clamp-2" style={{ color: styleTextColor || "#78716c" }}>
+                          {stylingSession.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
               {/* Visibility toggles */}
               <div className="border border-slate-200 rounded-xl p-4 space-y-3 bg-slate-50/60">
                 <p className="text-sm font-bold text-slate-700">Visibility</p>
@@ -2080,10 +2129,26 @@ export default function AdminPage() {
               {/* Colours */}
               <div className="border border-slate-200 rounded-xl p-4 space-y-4 bg-slate-50/60">
                 <p className="text-sm font-bold text-slate-700">Colours</p>
+                <div>
+                  <label className="block text-sm font-semibold text-slate-700 mb-1.5">Accent Style</label>
+                  <div className="flex rounded-xl border border-slate-200 overflow-hidden">
+                    {(["border", "strip"] as const).map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        onClick={() => setStyleAccentStyle(opt)}
+                        className={`flex-1 py-2 text-sm font-medium transition-colors ${styleAccentStyle === opt ? "bg-primary text-white" : "bg-white text-slate-600 hover:bg-slate-50"}`}
+                      >
+                        {opt === "border" ? "Card Border" : "Header Strip"}
+                      </button>
+                    ))}
+                  </div>
+                  <HintRow>How the accent colour is shown on the card.</HintRow>
+                </div>
                 <ColorPicker label="Card Background" value={styleCardBg} onChange={setStyleCardBg} />
                 <ColorPicker label="Title Text Color" value={styleTitleColor} onChange={setStyleTitleColor} />
                 <ColorPicker label="Secondary Text Color" value={styleTextColor} onChange={setStyleTextColor} />
-                <ColorPicker label="Accent Color (card border / track header)" value={styleBoxColor} onChange={setStyleBoxColor} />
+                <ColorPicker label="Accent Color" value={styleBoxColor} onChange={setStyleBoxColor} />
                 <ColorPicker label="Timeline Dot Color" value={styleDotColor} onChange={setStyleDotColor} />
                 <ColorPicker label="Bullet Point Color" value={styleBulletColor} onChange={setStyleBulletColor} />
               </div>
@@ -2128,6 +2193,7 @@ export default function AdminPage() {
                       bulletColor: styleBulletColor,
                       headerTitle: styleHeaderTitle,
                       showHeaderTitle: styleShowHeaderTitle,
+                      accentStyle: styleAccentStyle,
                     }
                   }, {
                     onSuccess: () => {

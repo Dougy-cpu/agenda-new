@@ -51,6 +51,7 @@ export const sessionsTable = pgTable("sessions", {
   showBullets: boolean("show_bullets").notNull().default(true),
   headerTitle: text("header_title").notNull().default(""),
   showHeaderTitle: boolean("show_header_title").notNull().default(true),
+  accentStyle: text("accent_style").notNull().default("border"),
 });
 
 export const speakersTable = pgTable("speakers", {
