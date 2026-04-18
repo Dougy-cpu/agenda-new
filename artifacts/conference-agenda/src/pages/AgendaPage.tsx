@@ -775,12 +775,20 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
     ? sessionTypeStripText
     : "#ffffff";
 
+  // Base colour for the bleed gradient fade (mirrors SessionItem logic)
+  const bleedBase = cardBg
+    ? cardBg
+    : isKeynote && !hasCustomStyle
+    ? "#fff9f8"
+    : "#ffffff";
+
   return (
     <div
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       className={`rounded ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 agenda-card overflow-hidden`}
       style={{
+        position: "relative",
         outline: isLive ? "1px solid rgba(231,79,62,0.35)" : `1px solid ${sessionTypeCfgStrip?.outlineColor || "#e7e5e4"}`,
         ...(cardBg ? { backgroundColor: cardBg } : undefined),
         ...(isKeynote && !cardBg ? { background: "linear-gradient(135deg, #fff9f8 0%, #ffffff 70%)" } : undefined),
@@ -859,12 +867,61 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
           <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
         </div>
       )}
+      {/* Bleed image — flush to right edge, gradient fades left so text stays readable */}
+      {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
+        <div
+          style={{
+            position: "absolute",
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%",
+            pointerEvents: "none",
+            zIndex: 0,
+            opacity: open ? 0 : 1,
+            transition: "opacity 0.35s ease",
+          }}
+        >
+          <img
+            src={resolveImgSrc(session.sessionImage)}
+            alt=""
+            style={{
+              width: "100%",
+              height: "100%",
+              objectFit: session.sessionImageFit === "contain" ? "contain" : "cover",
+              objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%`,
+              display: "block",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: (() => {
+                const w = session.sessionImageBleedWidth;
+                const [s1, s2] =
+                  w === "narrow" ? [10, 45] :
+                  w === "wide"   ? [22, 68] :
+                  w === "full"   ? [25, 72] :
+                                   [18, 62];
+                const bleedHex = bleedBase.startsWith("#") ? bleedBase.slice(0, 7) : bleedBase;
+                const midOpacity =
+                  session.sessionImageBleedGradient === "soft"  ? "77" :
+                  session.sessionImageBleedGradient === "sharp" ? "f0" :
+                                                                  "dd";
+                return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}${midOpacity} ${s1}%, ${bleedHex}00 ${s2}%)`;
+              })(),
+            }}
+          />
+        </div>
+      )}
       <button
         onClick={handleToggle}
         className={`flex-1 text-left p-3 flex flex-col gap-2 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
+        style={{ position: "relative", zIndex: 1 }}
         aria-expanded={open}
       >
-        {/* Title row with optional thumbnail and expand chevron */}
+        {/* Title row with expand chevron */}
         <div className="flex items-start gap-2">
           {showTitle && (
             <h3
@@ -875,21 +932,6 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
             </h3>
           )}
           {!showTitle && <div className="flex-1" />}
-          {/* Thumbnail (non-banner, non-strip) — shown in the top-right of the button */}
-          {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
-            <div
-              className={`flex-shrink-0 overflow-hidden rounded ${
-                session.sessionImageFormat === "square" ? "aspect-square" : "aspect-video"
-              } ${session.sessionImageSize === "small" ? "w-28" : session.sessionImageSize === "medium" ? "w-[160px]" : session.sessionImageSize === "large" ? "w-[220px]" : "w-[300px]"}`}
-              style={{ outline: "1px solid #f5f5f4" }}
-            >
-              <img
-                src={resolveImgSrc(session.sessionImage)}
-                alt=""
-                style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }}
-              />
-            </div>
-          )}
           {canExpand && (
             <div
               className={`flex-shrink-0 p-0.5 rounded transition-colors ${open ? "bg-[#E74F3E]/10 text-[#E74F3E]" : isHovered ? "bg-[#E74F3E]/10 text-[#E74F3E]" : "text-stone-300 hover:text-stone-500"}`}
