@@ -782,13 +782,13 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
             )}
           </div>
         </div>
-        {(session.subTrackLabel || session.room) && (
+        {(session.subTrackLabel?.trim() || session.room) && (
           <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
-            {session.subTrackLabel || session.room}
+            {session.subTrackLabel?.trim() || session.room}
           </span>
         )}
         {isLive && (
-          <span style={{ flexShrink: 0, marginLeft: (session.subTrackLabel || session.room) ? "0.5rem" : "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+          <span style={{ flexShrink: 0, marginLeft: (session.subTrackLabel?.trim() || session.room) ? "0.5rem" : "auto", fontSize: "10px", fontWeight: 700, color: `${headerTextColor}cc`, textTransform: "uppercase", letterSpacing: "0.06em" }}>
             ● Live
           </span>
         )}
