@@ -493,7 +493,15 @@ function SessionItem({
               style={{
                 position: "absolute",
                 inset: 0,
-                background: `linear-gradient(to right, ${bleedBase} 0%, ${bleedBase}dd 18%, transparent 62%)`,
+                background: (() => {
+                  const w = session.sessionImageBleedWidth;
+                  const [s1, s2] =
+                    w === "narrow" ? [10, 45] :
+                    w === "wide"   ? [22, 68] :
+                    w === "full"   ? [25, 72] :
+                                     [18, 62];
+                  return `linear-gradient(to right, ${bleedBase} 0%, ${bleedBase}dd ${s1}%, transparent ${s2}%)`;
+                })(),
               }}
             />
           </div>
