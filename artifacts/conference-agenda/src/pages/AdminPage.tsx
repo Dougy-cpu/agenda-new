@@ -766,6 +766,12 @@ function SortableSessionItem({
   );
 }
 
+// Colour + transparency helpers used by the session-type editor
+const colorHex = (c: string) => c && c.length >= 7 ? c.slice(0, 7) : (c || '#000000');
+const colorAlpha = (c: string): number => c && c.length === 9 ? Math.round(parseInt(c.slice(7, 9), 16) / 255 * 100) : 100;
+const withAlpha = (c: string, a: number): string =>
+  a >= 100 ? (c || '#000000').slice(0, 7) : `${(c || '#000000').slice(0, 7)}${Math.round(a / 100 * 255).toString(16).padStart(2, '0')}`;
+
 export default function AdminPage() {
   const queryClient = useQueryClient();
   const { data: days, isLoading } = useListDays();
@@ -866,12 +872,12 @@ export default function AdminPage() {
   const { data: sessionTypes = [] } = useListSessionTypes();
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [isAddingType, setIsAddingType] = useState(false);
-  const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" });
+  const [typeDraft, setTypeDraft] = useState({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", outlineColor: "", iconEmoji: "", iconImage: "" });
   const [iconImagePreviewUrl, setIconImagePreviewUrl] = useState("");
   const [isIconUploading, setIsIconUploading] = useState(false);
 
   const invalidateSessionTypes = () => queryClient.invalidateQueries({ queryKey: ['/api/session-types'] });
-  const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", iconEmoji: "", iconImage: "" }); setIconImagePreviewUrl(""); } }});
+  const createSessionType = useCreateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setIsAddingType(false); setTypeDraft({ id: "", label: "", bgColor: "#f5f5f4", textColor: "#1c1917", outlineColor: "", iconEmoji: "", iconImage: "" }); setIconImagePreviewUrl(""); } }});
   const updateSessionType = useUpdateSessionType({ mutation: { onSuccess: () => { invalidateSessionTypes(); setEditingTypeId(null); setIconImagePreviewUrl(""); } }});
   const deleteSessionType = useDeleteSessionType({ mutation: { onSuccess: invalidateSessionTypes }});
 
@@ -1080,21 +1086,45 @@ export default function AdminPage() {
                     <div>
                       <label className="block text-xs font-medium text-slate-500 mb-1">Background Colour</label>
                       <div className="flex items-center gap-2">
-                        <input type="color" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
+                        <input type="color" value={colorHex(typeDraft.bgColor)} onChange={e => setTypeDraft(d => ({ ...d, bgColor: withAlpha(e.target.value, colorAlpha(d.bgColor)) }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
                         <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} />
+                      </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="text-xs text-slate-400 w-14 flex-shrink-0">Opacity</span>
+                        <input type="range" min="0" max="100" value={colorAlpha(typeDraft.bgColor)} onChange={e => setTypeDraft(d => ({ ...d, bgColor: withAlpha(d.bgColor, parseInt(e.target.value)) }))} className="flex-1 accent-indigo-500" />
+                        <span className="text-xs text-slate-500 w-8 text-right flex-shrink-0">{colorAlpha(typeDraft.bgColor)}%</span>
                       </div>
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-slate-500 mb-1">Text Colour</label>
                       <div className="flex items-center gap-2">
-                        <input type="color" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
+                        <input type="color" value={colorHex(typeDraft.textColor)} onChange={e => setTypeDraft(d => ({ ...d, textColor: withAlpha(e.target.value, colorAlpha(d.textColor)) }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
                         <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} />
                       </div>
+                      <div className="flex items-center gap-2 mt-1.5">
+                        <span className="text-xs text-slate-400 w-14 flex-shrink-0">Opacity</span>
+                        <input type="range" min="0" max="100" value={colorAlpha(typeDraft.textColor)} onChange={e => setTypeDraft(d => ({ ...d, textColor: withAlpha(d.textColor, parseInt(e.target.value)) }))} className="flex-1 accent-indigo-500" />
+                        <span className="text-xs text-slate-500 w-8 text-right flex-shrink-0">{colorAlpha(typeDraft.textColor)}%</span>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-500 mb-1">Outline Colour <span className="text-slate-300 font-normal">(optional)</span></label>
+                      <div className="flex items-center gap-2">
+                        <input type="color" value={colorHex(typeDraft.outlineColor || '#e7e5e4')} onChange={e => setTypeDraft(d => ({ ...d, outlineColor: withAlpha(e.target.value, colorAlpha(d.outlineColor || '#e7e5e4ff')) }))} className="w-8 h-8 rounded border cursor-pointer p-0.5" />
+                        <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400" value={typeDraft.outlineColor} onChange={e => setTypeDraft(d => ({ ...d, outlineColor: e.target.value }))} placeholder="Leave empty for default" />
+                      </div>
+                      {typeDraft.outlineColor && (
+                        <div className="flex items-center gap-2 mt-1.5">
+                          <span className="text-xs text-slate-400 w-14 flex-shrink-0">Opacity</span>
+                          <input type="range" min="0" max="100" value={colorAlpha(typeDraft.outlineColor)} onChange={e => setTypeDraft(d => ({ ...d, outlineColor: withAlpha(d.outlineColor, parseInt(e.target.value)) }))} className="flex-1 accent-indigo-500" />
+                          <span className="text-xs text-slate-500 w-8 text-right flex-shrink-0">{colorAlpha(typeDraft.outlineColor)}%</span>
+                        </div>
+                      )}
                     </div>
                     <div className="flex items-end">
                       <div
                         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
-                        style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
+                        style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.outlineColor || typeDraft.bgColor }}
                       >
                         {(iconImagePreviewUrl || typeDraft.iconImage) ? (
                           <img src={iconImagePreviewUrl || typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
@@ -1110,7 +1140,7 @@ export default function AdminPage() {
                     <Button
                       size="sm"
                       disabled={!typeDraft.id || !typeDraft.label || createSessionType.isPending}
-                      onClick={() => createSessionType.mutate({ data: { id: typeDraft.id, label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji, iconImage: typeDraft.iconImage } })}
+                      onClick={() => createSessionType.mutate({ data: { id: typeDraft.id, label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, outlineColor: typeDraft.outlineColor, iconEmoji: typeDraft.iconEmoji, iconImage: typeDraft.iconImage } })}
                     >
                       {createSessionType.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Plus className="w-4 h-4 mr-1" />Add Type</>}
                     </Button>
@@ -1140,7 +1170,7 @@ export default function AdminPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <button
-                            onClick={() => { setEditingTypeId(type.id); setTypeDraft({ id: type.id, label: type.label, bgColor: type.bgColor, textColor: type.textColor, iconEmoji: type.iconEmoji, iconImage: type.iconImage }); setIconImagePreviewUrl(type.iconImage || ""); setIsAddingType(false); }}
+                            onClick={() => { setEditingTypeId(type.id); setTypeDraft({ id: type.id, label: type.label, bgColor: type.bgColor, textColor: type.textColor, outlineColor: type.outlineColor ?? "", iconEmoji: type.iconEmoji, iconImage: type.iconImage }); setIconImagePreviewUrl(type.iconImage || ""); setIsAddingType(false); }}
                             className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
                           >
                             <Edit2 className="w-4 h-4" />
@@ -1205,21 +1235,45 @@ export default function AdminPage() {
                           <div>
                             <label className="block text-xs font-medium text-slate-500 mb-1">Background Colour</label>
                             <div className="flex items-center gap-2">
-                              <input type="color" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
+                              <input type="color" value={colorHex(typeDraft.bgColor)} onChange={e => setTypeDraft(d => ({ ...d, bgColor: withAlpha(e.target.value, colorAlpha(d.bgColor)) }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
                               <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.bgColor} onChange={e => setTypeDraft(d => ({ ...d, bgColor: e.target.value }))} />
+                            </div>
+                            <div className="flex items-center gap-2 mt-1.5">
+                              <span className="text-xs text-slate-400 w-14 flex-shrink-0">Opacity</span>
+                              <input type="range" min="0" max="100" value={colorAlpha(typeDraft.bgColor)} onChange={e => setTypeDraft(d => ({ ...d, bgColor: withAlpha(d.bgColor, parseInt(e.target.value)) }))} className="flex-1 accent-indigo-500" />
+                              <span className="text-xs text-slate-500 w-8 text-right flex-shrink-0">{colorAlpha(typeDraft.bgColor)}%</span>
                             </div>
                           </div>
                           <div>
                             <label className="block text-xs font-medium text-slate-500 mb-1">Text Colour</label>
                             <div className="flex items-center gap-2">
-                              <input type="color" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
+                              <input type="color" value={colorHex(typeDraft.textColor)} onChange={e => setTypeDraft(d => ({ ...d, textColor: withAlpha(e.target.value, colorAlpha(d.textColor)) }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
                               <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.textColor} onChange={e => setTypeDraft(d => ({ ...d, textColor: e.target.value }))} />
                             </div>
+                            <div className="flex items-center gap-2 mt-1.5">
+                              <span className="text-xs text-slate-400 w-14 flex-shrink-0">Opacity</span>
+                              <input type="range" min="0" max="100" value={colorAlpha(typeDraft.textColor)} onChange={e => setTypeDraft(d => ({ ...d, textColor: withAlpha(d.textColor, parseInt(e.target.value)) }))} className="flex-1 accent-indigo-500" />
+                              <span className="text-xs text-slate-500 w-8 text-right flex-shrink-0">{colorAlpha(typeDraft.textColor)}%</span>
+                            </div>
+                          </div>
+                          <div className="col-span-2">
+                            <label className="block text-xs font-medium text-slate-500 mb-1">Outline Colour <span className="text-slate-300 font-normal">(optional)</span></label>
+                            <div className="flex items-center gap-2">
+                              <input type="color" value={colorHex(typeDraft.outlineColor || '#e7e5e4')} onChange={e => setTypeDraft(d => ({ ...d, outlineColor: withAlpha(e.target.value, colorAlpha(d.outlineColor || '#e7e5e4ff')) }))} className="w-8 h-8 rounded border cursor-pointer p-0.5 bg-white" />
+                              <input className="flex-1 border rounded-lg px-3 py-2 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-400 bg-white" value={typeDraft.outlineColor} onChange={e => setTypeDraft(d => ({ ...d, outlineColor: e.target.value }))} placeholder="Leave empty for default" />
+                            </div>
+                            {typeDraft.outlineColor && (
+                              <div className="flex items-center gap-2 mt-1.5">
+                                <span className="text-xs text-slate-400 w-14 flex-shrink-0">Opacity</span>
+                                <input type="range" min="0" max="100" value={colorAlpha(typeDraft.outlineColor)} onChange={e => setTypeDraft(d => ({ ...d, outlineColor: withAlpha(d.outlineColor, parseInt(e.target.value)) }))} className="flex-1 accent-indigo-500" />
+                                <span className="text-xs text-slate-500 w-8 text-right flex-shrink-0">{colorAlpha(typeDraft.outlineColor)}%</span>
+                              </div>
+                            )}
                           </div>
                           <div className="flex items-end">
                             <div
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-semibold border"
-                              style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.bgColor }}
+                              style={{ backgroundColor: typeDraft.bgColor, color: typeDraft.textColor, borderColor: typeDraft.outlineColor || typeDraft.bgColor }}
                             >
                               {(iconImagePreviewUrl || typeDraft.iconImage) ? (
                                 <img src={iconImagePreviewUrl || typeDraft.iconImage} alt="" className="w-4 h-4 object-contain" />
@@ -1235,7 +1289,7 @@ export default function AdminPage() {
                           <Button
                             size="sm"
                             disabled={!typeDraft.label || updateSessionType.isPending}
-                            onClick={() => updateSessionType.mutate({ id: type.id, data: { label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, iconEmoji: typeDraft.iconEmoji, iconImage: typeDraft.iconImage } })}
+                            onClick={() => updateSessionType.mutate({ id: type.id, data: { label: typeDraft.label, bgColor: typeDraft.bgColor, textColor: typeDraft.textColor, outlineColor: typeDraft.outlineColor, iconEmoji: typeDraft.iconEmoji, iconImage: typeDraft.iconImage } })}
                           >
                             {updateSessionType.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Save className="w-4 h-4 mr-1" />Save</>}
                           </Button>

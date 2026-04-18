@@ -302,11 +302,11 @@ router.get("/session-types", async (req, res) => {
 // POST /api/session-types
 router.post("/session-types", async (req, res) => {
   try {
-    const { id, label, bgColor, textColor, iconEmoji, sortOrder } = req.body;
+    const { id, label, bgColor, textColor, outlineColor, iconEmoji, sortOrder } = req.body;
     const existing = await db.select().from(sessionTypesTable).orderBy(asc(sessionTypesTable.sortOrder));
     const [sessionType] = await db
       .insert(sessionTypesTable)
-      .values({ id, label, bgColor: bgColor ?? "#f5f5f4", textColor: textColor ?? "", iconEmoji: iconEmoji ?? "", sortOrder: sortOrder ?? existing.length })
+      .values({ id, label, bgColor: bgColor ?? "#f5f5f4", textColor: textColor ?? "", outlineColor: outlineColor ?? "", iconEmoji: iconEmoji ?? "", sortOrder: sortOrder ?? existing.length })
       .returning();
     res.status(201).json(sessionType);
   } catch (err) {
@@ -319,11 +319,12 @@ router.post("/session-types", async (req, res) => {
 router.put("/session-types/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const { label, bgColor, textColor, iconEmoji, sortOrder } = req.body;
+    const { label, bgColor, textColor, outlineColor, iconEmoji, sortOrder } = req.body;
     const update: Record<string, unknown> = {};
     if (label !== undefined) update.label = label;
     if (bgColor !== undefined) update.bgColor = bgColor;
     if (textColor !== undefined) update.textColor = textColor;
+    if (outlineColor !== undefined) update.outlineColor = outlineColor;
     if (iconEmoji !== undefined) update.iconEmoji = iconEmoji;
     if (sortOrder !== undefined) update.sortOrder = sortOrder;
     const [sessionType] = await db

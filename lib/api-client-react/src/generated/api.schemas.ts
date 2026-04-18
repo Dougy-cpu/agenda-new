@@ -140,6 +140,7 @@ export interface SessionTypeConfig {
   label: string;
   bgColor: string;
   textColor: string;
+  outlineColor: string;
   iconEmoji: string;
   iconImage: string;
   sortOrder: number;
@@ -150,6 +151,7 @@ export interface CreateSessionTypeInput {
   label: string;
   bgColor?: string;
   textColor?: string;
+  outlineColor?: string;
   iconEmoji?: string;
   iconImage?: string;
   sortOrder?: number;
@@ -159,6 +161,7 @@ export interface UpdateSessionTypeInput {
   label?: string;
   bgColor?: string;
   textColor?: string;
+  outlineColor?: string;
   iconEmoji?: string;
   iconImage?: string;
   sortOrder?: number;

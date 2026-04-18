@@ -77,6 +77,11 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
     ALTER TABLE speakers
       ADD COLUMN IF NOT EXISTS company_logo text NOT NULL DEFAULT '';
   `);
+
+  await client.query(`
+    ALTER TABLE session_types
+      ADD COLUMN IF NOT EXISTS outline_color text NOT NULL DEFAULT '';
+  `);
 }
 
 async function applyDataMigrations(client: Awaited<ReturnType<typeof pool.connect>>) {

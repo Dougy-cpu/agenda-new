@@ -59,6 +59,7 @@ export const sessionTypesTable = pgTable("session_types", {
   label: text("label").notNull(),
   bgColor: text("bg_color").notNull().default("#f5f5f4"),
   textColor: text("text_color").notNull().default(""),
+  outlineColor: text("outline_color").notNull().default(""),
   iconEmoji: text("icon_emoji").notNull().default(""),
   iconImage: text("icon_image").notNull().default(""),
   sortOrder: integer("sort_order").notNull().default(0),

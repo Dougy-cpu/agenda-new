@@ -351,9 +351,10 @@ function SessionItem({
     ? sessionTypeBgColor
     : "#ffffff";
 
+  const sessionTypeOutline = sessionTypeCfg?.outlineColor || "";
   const cardOutlineColor = isLive
     ? "rgba(231,79,62,0.35)"
-    : boxColor || (isBreak ? "#f5f5f4" : "#e7e5e4");
+    : boxColor || sessionTypeOutline || (isBreak ? "#f5f5f4" : "#e7e5e4");
 
   const keynoteLeftBorder = isKeynote && !hasCustomStyle
     ? { borderLeft: `4px solid ${BRAND_RED}`, borderRadius: "0 6px 6px 0" }
@@ -730,7 +731,7 @@ function TrackCard({ session, isLive = false }: { session: Session; isLive?: boo
       onMouseLeave={() => setIsHovered(false)}
       className={`rounded ${cardBg ? "" : "bg-white"} shadow-sm flex flex-col transition-all duration-300 agenda-card overflow-hidden`}
       style={{
-        outline: isLive ? "1px solid rgba(231,79,62,0.35)" : "1px solid #e7e5e4",
+        outline: isLive ? "1px solid rgba(231,79,62,0.35)" : `1px solid ${sessionTypeCfgStrip?.outlineColor || "#e7e5e4"}`,
         ...(cardBg ? { backgroundColor: cardBg } : undefined),
         ...(isKeynote && !cardBg ? { background: "linear-gradient(135deg, #fff9f8 0%, #ffffff 70%)" } : undefined),
         ...(open ? { boxShadow: "0 4px 6px -1px rgba(0,0,0,.1), 0 0 0 1px rgba(0,0,0,.05)" } : undefined),
