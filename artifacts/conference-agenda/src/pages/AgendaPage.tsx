@@ -1161,7 +1161,7 @@ function streamFingerprint(group: TimeGroup): string {
 }
 
 function sessionHasStreamMetadata(session: Session): boolean {
-  return !!(session.boxColor?.trim());
+  return !!(session.boxColor?.trim()) || !!(session.subTrackLabel?.trim());
 }
 
 function sortGroupByStreams(group: TimeGroup, streams: Stream[]): TimeGroup {

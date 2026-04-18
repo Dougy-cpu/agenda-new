@@ -1595,11 +1595,11 @@ export default function AdminPage() {
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">Band Opacity: {streamSettingsDraft.bandOpacity}%</label>
-                    <input type="range" min={0} max={30} step={1} value={streamSettingsDraft.bandOpacity} onChange={e => setStreamSettingsDraft(d => ({ ...d, bandOpacity: Number(e.target.value) }))} className="w-full" />
+                    <input type="range" min={5} max={20} step={1} value={streamSettingsDraft.bandOpacity} onChange={e => setStreamSettingsDraft(d => ({ ...d, bandOpacity: Number(e.target.value) }))} className="w-full" />
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-slate-700 mb-2">Column Gap: {streamSettingsDraft.columnGap}px</label>
-                    <input type="range" min={4} max={32} step={2} value={streamSettingsDraft.columnGap} onChange={e => setStreamSettingsDraft(d => ({ ...d, columnGap: Number(e.target.value) }))} className="w-full" />
+                    <input type="range" min={8} max={20} step={2} value={streamSettingsDraft.columnGap} onChange={e => setStreamSettingsDraft(d => ({ ...d, columnGap: Number(e.target.value) }))} className="w-full" />
                   </div>
                   <div className="pt-2">
                     <Button
@@ -2254,17 +2254,17 @@ export default function AdminPage() {
               {tagsInput.length > 0 && (
                 <div className="space-y-4">
                   <p className="text-sm font-bold text-slate-700">Tag Styles</p>
-                  {tagsTagStyles.filter(ts => tagsInput.includes(ts.tag)).map((ts, i) => (
+                  {tagsTagStyles.filter(ts => tagsInput.includes(ts.tag)).map((ts) => (
                     <div key={ts.tag} className="space-y-2.5 border border-slate-100 rounded-xl p-3 bg-slate-50">
                       <p className="text-xs font-semibold text-slate-600 uppercase tracking-wide">{ts.tag}</p>
                       <div className="grid grid-cols-3 gap-3">
-                        <ColorPicker label="Text" value={ts.textColor} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, textColor: val } : s))} />
-                        <ColorPicker label="Background" value={ts.bgColor} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, bgColor: val } : s))} />
-                        <ColorPicker label="Border" value={ts.borderColor} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, borderColor: val } : s))} />
+                        <ColorPicker label="Text" value={ts.textColor} onChange={val => setTagsTagStyles(prev => prev.map(s => s.tag === ts.tag ? { ...s, textColor: val } : s))} />
+                        <ColorPicker label="Background" value={ts.bgColor} onChange={val => setTagsTagStyles(prev => prev.map(s => s.tag === ts.tag ? { ...s, bgColor: val } : s))} />
+                        <ColorPicker label="Border" value={ts.borderColor} onChange={val => setTagsTagStyles(prev => prev.map(s => s.tag === ts.tag ? { ...s, borderColor: val } : s))} />
                       </div>
                       <div>
                         <p className="text-xs font-semibold text-slate-500 mb-1.5">Icon / Image</p>
-                        <TagIconUploader value={ts.image} onChange={val => setTagsTagStyles(prev => prev.map((s, j) => j === i ? { ...s, image: val } : s))} />
+                        <TagIconUploader value={ts.image} onChange={val => setTagsTagStyles(prev => prev.map(s => s.tag === ts.tag ? { ...s, image: val } : s))} />
                       </div>
                     </div>
                   ))}
