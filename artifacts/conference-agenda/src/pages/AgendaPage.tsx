@@ -476,6 +476,8 @@ function SessionItem({
               width: session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%",
               pointerEvents: "none",
               zIndex: 0,
+              opacity: open ? 0 : 1,
+              transition: "opacity 0.35s ease",
             }}
           >
             <img
