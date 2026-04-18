@@ -513,13 +513,7 @@ function SessionItem({
         <button
           onClick={handleToggle}
           className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
-          style={{
-            position: "relative",
-            zIndex: 1,
-            ...(session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip"
-              ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} + 1rem)` }
-              : {}),
-          }}
+          style={{ position: "relative", zIndex: 1 }}
           aria-expanded={open}
         >
           {/* Time column */}
@@ -578,7 +572,12 @@ function SessionItem({
           )}
 
           {/* Content */}
-          <div className="flex-1 min-w-0">
+          <div
+            className="flex-1 min-w-0"
+            style={session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip"
+              ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} - 3rem)` }
+              : undefined}
+          >
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <SessionTypeLabel type={session.type} showType={showType} />
               {session.tags?.map((tag) => {
