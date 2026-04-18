@@ -1975,6 +1975,10 @@ export default function AdminPage() {
                         if (id) {
                           const s = streams.find(s => String(s.id) === id);
                           if (s) { setStyleSubTrackLabel(s.label); setStyleBoxColor(s.color); }
+                        } else {
+                          // Restore the session's original custom values when deselecting a stream
+                          setStyleSubTrackLabel(stylingSession?.subTrackLabel ?? "");
+                          setStyleBoxColor(stylingSession?.boxColor ?? "");
                         }
                       }}
                       className="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all bg-white text-sm"
@@ -2167,6 +2171,8 @@ export default function AdminPage() {
                 disabled={updateSession.isPending}
                 className="gap-2"
                 onClick={() => {
+                  // API is PUT (full replace), so we must send all fields. Non-image fields are
+                  // read from the snapshot in `imagingSession` to avoid accidental overwrites.
                   updateSession.mutate({
                     sessionId: imagingSession.id,
                     data: {
@@ -2280,6 +2286,8 @@ export default function AdminPage() {
                 disabled={updateSession.isPending}
                 className="gap-2"
                 onClick={() => {
+                  // API is PUT (full replace), so we must send all fields. Non-tags fields are
+                  // read from the snapshot in `taggingSession` to avoid accidental overwrites.
                   updateSession.mutate({
                     sessionId: taggingSession.id,
                     data: {
