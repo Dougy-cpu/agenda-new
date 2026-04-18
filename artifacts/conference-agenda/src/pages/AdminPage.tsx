@@ -1720,7 +1720,7 @@ export default function AdminPage() {
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fill Preview</label>
                         {styleImageSize === "strip" ? (
                           <div
-                            className="mt-1 rounded-lg overflow-hidden border border-slate-200"
+                            className="mt-1 rounded-lg overflow-hidden border border-slate-200 relative"
                             style={{
                               background: styleCardBg || "#ffffff",
                               height: 120,
@@ -1741,10 +1741,17 @@ export default function AdminPage() {
                                 borderRadius: styleImageFit === "contain" ? 4 : 0,
                               }}
                             />
+                            <div
+                              className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
+                              style={{ zIndex: 1, pointerEvents: "none" }}
+                            >
+                              <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.18)" }} />
+                              <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.12)" }} />
+                            </div>
                           </div>
                         ) : (
                           <div
-                            className={`mt-1 rounded-lg overflow-hidden border border-slate-200 ${styleImageFormat === "square" ? "aspect-square" : "aspect-video"}`}
+                            className={`mt-1 rounded-lg overflow-hidden border border-slate-200 relative ${styleImageFormat === "square" ? "aspect-square" : "aspect-video"}`}
                             style={{
                               background: styleCardBg || "#ffffff",
                               boxSizing: "border-box",
@@ -1764,6 +1771,13 @@ export default function AdminPage() {
                                 borderRadius: styleImageFit === "contain" ? 4 : 0,
                               }}
                             />
+                            <div
+                              className="absolute inset-0 flex flex-col justify-center px-3 gap-2"
+                              style={{ zIndex: 1, pointerEvents: "none" }}
+                            >
+                              <div className="h-2 w-28 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.7)" : "rgba(0,0,0,0.18)" }} />
+                              <div className="h-1.5 w-16 rounded-full" style={{ background: (styleCardBg || "#ffffff") === "#ffffff" ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.12)" }} />
+                            </div>
                           </div>
                         )}
                         <p className="text-xs text-slate-400 mt-1">
