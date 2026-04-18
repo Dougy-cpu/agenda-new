@@ -96,52 +96,27 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS show_bullets boolean NOT NULL DEFAULT true;
   `);
 
-  // Rename header_note → header_title / show_header_note → show_header_title.
-  // Three cases handled idempotently:
-  //   Case 1 (fresh DB or old DB, both before this rename): header_note exists, header_title
-  //           does NOT → RENAME COLUMN preserves every row's value exactly, including
-  //           show_header_note = false.
-  //   Case 2 (partial migration: both columns exist from a previous startup run that added
-  //           header_title before the rename logic was in place): sync all rows from the old
-  //           columns to the new ones unconditionally so no boolean state is lost.
-  //   Case 3 (rename already ran on a previous startup): neither branch fires; no-op.
+  // Idempotent rename: header_note → header_title, show_header_note → show_header_title.
+  // RENAME when old column exists (preserves all values); copy+drop when both exist
+  // (partial migration); ADD directly if neither exists (fresh DB).
   await client.query(`
     DO $$
     BEGIN
-      -- Case 1: rename in place (preferred — zero data loss for all rows and types)
-      IF EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'sessions' AND column_name = 'header_note'
-      ) AND NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'sessions' AND column_name = 'header_title'
-      ) THEN
+      IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_note')
+         AND NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_title')
+      THEN
         ALTER TABLE sessions RENAME COLUMN header_note TO header_title;
         ALTER TABLE sessions RENAME COLUMN show_header_note TO show_header_title;
-
-      -- Case 2: both columns present (partial migration) → sync all rows then drop old columns
-      --         so future restarts cannot re-enter this branch and overwrite user edits
-      ELSIF EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'sessions' AND column_name = 'header_note'
-      ) AND EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'sessions' AND column_name = 'header_title'
-      ) THEN
-        UPDATE sessions
-           SET header_title      = header_note,
-               show_header_title = show_header_note;
+      ELSIF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_note')
+         AND EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_title')
+      THEN
+        UPDATE sessions SET header_title = header_note, show_header_title = show_header_note;
         ALTER TABLE sessions DROP COLUMN header_note;
         ALTER TABLE sessions DROP COLUMN show_header_note;
-
-      -- Case 3: neither old column exists — add the new columns directly (edge case: truly
-      --         fresh DB where the ADD COLUMN block above was somehow skipped)
-      ELSIF NOT EXISTS (
-        SELECT 1 FROM information_schema.columns
-        WHERE table_name = 'sessions' AND column_name = 'header_title'
-      ) THEN
+      ELSIF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name='sessions' AND column_name='header_title')
+      THEN
         ALTER TABLE sessions
-          ADD COLUMN header_title     text    NOT NULL DEFAULT '',
+          ADD COLUMN header_title      text    NOT NULL DEFAULT '',
           ADD COLUMN show_header_title boolean NOT NULL DEFAULT true;
       END IF;
     END $$;
