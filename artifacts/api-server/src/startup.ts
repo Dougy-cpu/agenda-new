@@ -95,18 +95,34 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
       ADD COLUMN IF NOT EXISTS show_description boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS show_bullets boolean NOT NULL DEFAULT true,
       ADD COLUMN IF NOT EXISTS header_note text NOT NULL DEFAULT '',
-      ADD COLUMN IF NOT EXISTS show_header_note boolean NOT NULL DEFAULT true,
-      ADD COLUMN IF NOT EXISTS header_title text NOT NULL DEFAULT '',
-      ADD COLUMN IF NOT EXISTS show_header_title boolean NOT NULL DEFAULT true;
+      ADD COLUMN IF NOT EXISTS show_header_note boolean NOT NULL DEFAULT true;
   `);
 
-  // Migrate any data from the old header_note / show_header_note columns to the new names.
-  // The DO block is idempotent: it only copies rows where header_note is non-empty and
-  // header_title is still empty, so re-running on restart is always safe.
+  // Rename header_note → header_title / show_header_note → show_header_title.
+  // Three cases handled idempotently:
+  //   Case 1 (fresh DB or old DB, both before this rename): header_note exists, header_title
+  //           does NOT → RENAME COLUMN preserves every row's value exactly, including
+  //           show_header_note = false.
+  //   Case 2 (partial migration: both columns exist from a previous startup run that added
+  //           header_title before the rename logic was in place): sync all rows from the old
+  //           columns to the new ones unconditionally so no boolean state is lost.
+  //   Case 3 (rename already ran on a previous startup): neither branch fires; no-op.
   await client.query(`
     DO $$
     BEGIN
+      -- Case 1: rename in place (preferred — zero data loss for all rows and types)
       IF EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'sessions' AND column_name = 'header_note'
+      ) AND NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'sessions' AND column_name = 'header_title'
+      ) THEN
+        ALTER TABLE sessions RENAME COLUMN header_note TO header_title;
+        ALTER TABLE sessions RENAME COLUMN show_header_note TO show_header_title;
+
+      -- Case 2: both columns present → sync every row so no row is left behind
+      ELSIF EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_name = 'sessions' AND column_name = 'header_note'
       ) AND EXISTS (
@@ -114,9 +130,18 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
         WHERE table_name = 'sessions' AND column_name = 'header_title'
       ) THEN
         UPDATE sessions
-           SET header_title     = header_note,
-               show_header_title = show_header_note
-         WHERE header_note <> '' AND header_title = '';
+           SET header_title      = header_note,
+               show_header_title = show_header_note;
+
+      -- Case 3: neither old column exists — add the new columns directly (edge case: truly
+      --         fresh DB where the ADD COLUMN block above was somehow skipped)
+      ELSIF NOT EXISTS (
+        SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'sessions' AND column_name = 'header_title'
+      ) THEN
+        ALTER TABLE sessions
+          ADD COLUMN header_title     text    NOT NULL DEFAULT '',
+          ADD COLUMN show_header_title boolean NOT NULL DEFAULT true;
       END IF;
     END $$;
   `);
