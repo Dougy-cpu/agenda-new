@@ -2432,6 +2432,7 @@ export default function AdminPage() {
                       <button type="button" onClick={() => setImgFormat("landscape")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFormat === "landscape" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Landscape (16:9)</button>
                       <button type="button" onClick={() => setImgFormat("square")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFormat === "square" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Square (1:1)</button>
                     </div>
+                    <HintRow>{imgFormat === "landscape" ? "Rectangular frame — suits wide scene or landscape shots" : "Equal width and height — great for portraits or logos"}</HintRow>
                   </div>
                   <div>
                     <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Fit</label>
@@ -2439,6 +2440,7 @@ export default function AdminPage() {
                       <button type="button" onClick={() => setImgFit("cover")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFit === "cover" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Cover (crop)</button>
                       <button type="button" onClick={() => setImgFit("contain")} className={`flex-1 py-1.5 px-3 rounded-lg text-xs font-medium border transition-colors ${imgFit === "contain" ? "bg-primary text-white border-primary" : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"}`}>Contain (full)</button>
                     </div>
+                    <HintRow>{imgFit === "cover" ? "Image fills the frame — edges may be cropped based on focal point" : "Full image always visible — may show empty space around it"}</HintRow>
                   </div>
                   {imgSize !== "banner" && imgSize !== "strip" && (
                     <>
