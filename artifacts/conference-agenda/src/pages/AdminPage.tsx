@@ -2464,6 +2464,7 @@ export default function AdminPage() {
                             </button>
                           ))}
                         </div>
+                        <HintRow>{imgBleedGradient === "soft" ? "Image fades in gradually — bleeds further across the card" : imgBleedGradient === "sharp" ? "Image appears quickly — stays close to the right edge" : "Balanced fade from transparent to opaque"}</HintRow>
                       </div>
                       <div>
                         <label className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 block">Preview</label>
