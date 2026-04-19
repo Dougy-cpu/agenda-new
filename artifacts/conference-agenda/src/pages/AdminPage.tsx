@@ -2476,6 +2476,20 @@ export default function AdminPage() {
                               bottom: 0,
                               width: imgBleedWidth === "narrow" ? "25%" : imgBleedWidth === "wide" ? "45%" : imgBleedWidth === "full" ? "55%" : "35%",
                               pointerEvents: "none",
+                              ...(() => {
+                                const w = imgBleedWidth;
+                                const [s1, s2] =
+                                  w === "narrow" ? [10, 45] :
+                                  w === "wide"   ? [22, 68] :
+                                  w === "full"   ? [25, 72] :
+                                                   [18, 62];
+                                const midAlpha =
+                                  imgBleedGradient === "soft"  ? 0.53 :
+                                  imgBleedGradient === "sharp" ? 0.06 :
+                                                                  0.13;
+                                const mask = `linear-gradient(to right, transparent 0%, rgba(0,0,0,${midAlpha}) ${s1}%, black ${s2}%)`;
+                                return { maskImage: mask, WebkitMaskImage: mask };
+                              })(),
                             }}
                           >
                             <img
@@ -2487,26 +2501,6 @@ export default function AdminPage() {
                                 objectFit: imgFit === "contain" ? "contain" : "cover",
                                 objectPosition: `${imgFocalX ?? 50}% ${imgFocalY ?? 50}%`,
                                 display: "block",
-                              }}
-                            />
-                            <div
-                              style={{
-                                position: "absolute",
-                                inset: 0,
-                                background: (() => {
-                                  const w = imgBleedWidth;
-                                  const [s1, s2] =
-                                    w === "narrow" ? [10, 45] :
-                                    w === "wide"   ? [22, 68] :
-                                    w === "full"   ? [25, 72] :
-                                                     [18, 62];
-                                  const bleedHex = "#f8fafc";
-                                  const midOpacity =
-                                    imgBleedGradient === "soft"  ? "77" :
-                                    imgBleedGradient === "sharp" ? "f0" :
-                                                                    "dd";
-                                  return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}${midOpacity} ${s1}%, ${bleedHex}00 ${s2}%)`;
-                                })(),
                               }}
                             />
                           </div>

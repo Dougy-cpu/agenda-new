@@ -357,12 +357,6 @@ function SessionItem({
   // Derive the session type config (used for outline colour only — not card background)
   const sessionTypeCfg = !hasCustomStyle ? sessionTypes.find(t => t.id === session.type) : null;
 
-  // Base colour used for the bleed-image left-fade gradient
-  const bleedBase = cardBg
-    ? cardBg
-    : isKeynote && !hasCustomStyle
-    ? "#fff9f8"
-    : "#ffffff";
 
   const sessionTypeOutline = sessionTypeCfg?.outlineColor || "";
   // In strip mode the accent colour moves to the top strip, so the card outline stays neutral
@@ -485,7 +479,7 @@ function SessionItem({
             <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
           </div>
         )}
-        {/* Bleed image — flush to right edge, gradient fades left so text stays readable */}
+        {/* Bleed image — flush to right edge, mask fades left so text stays readable */}
         {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
           <div
             style={{
@@ -498,6 +492,20 @@ function SessionItem({
               zIndex: 0,
               opacity: open ? 0 : 1,
               transition: "opacity 0.35s ease",
+              ...(() => {
+                const w = session.sessionImageBleedWidth;
+                const [s1, s2] =
+                  w === "narrow" ? [10, 45] :
+                  w === "wide"   ? [22, 68] :
+                  w === "full"   ? [25, 72] :
+                                   [18, 62];
+                const midAlpha =
+                  session.sessionImageBleedGradient === "soft"  ? 0.53 :
+                  session.sessionImageBleedGradient === "sharp" ? 0.06 :
+                                                                  0.13;
+                const mask = `linear-gradient(to right, transparent 0%, rgba(0,0,0,${midAlpha}) ${s1}%, black ${s2}%)`;
+                return { maskImage: mask, WebkitMaskImage: mask };
+              })(),
             }}
           >
             <img
@@ -509,26 +517,6 @@ function SessionItem({
                 objectFit: session.sessionImageFit === "contain" ? "contain" : "cover",
                 objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%`,
                 display: "block",
-              }}
-            />
-            <div
-              style={{
-                position: "absolute",
-                inset: 0,
-                background: (() => {
-                  const w = session.sessionImageBleedWidth;
-                  const [s1, s2] =
-                    w === "narrow" ? [10, 45] :
-                    w === "wide"   ? [22, 68] :
-                    w === "full"   ? [25, 72] :
-                                     [18, 62];
-                  const bleedHex = bleedBase.startsWith('#') ? bleedBase.slice(0, 7) : bleedBase;
-                  const midOpacity =
-                    session.sessionImageBleedGradient === "soft"  ? "77" :
-                    session.sessionImageBleedGradient === "sharp" ? "f0" :
-                                                                    "dd";
-                  return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}${midOpacity} ${s1}%, ${bleedHex}00 ${s2}%)`;
-                })(),
               }}
             />
           </div>
@@ -777,12 +765,6 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
     ? sessionTypeStripText
     : "#ffffff";
 
-  // Base colour for the bleed gradient fade (mirrors SessionItem logic)
-  const bleedBase = cardBg
-    ? cardBg
-    : isKeynote && !hasCustomStyle
-    ? "#fff9f8"
-    : "#ffffff";
 
   return (
     <div
@@ -869,7 +851,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
           <img src={resolveImgSrc(session.sessionImage)} alt="" style={{ width: "100%", height: "100%", objectFit: session.sessionImageFit === "contain" ? "contain" : "cover", objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%` }} />
         </div>
       )}
-      {/* Bleed image — flush to right edge, gradient fades left so text stays readable */}
+      {/* Bleed image — flush to right edge, mask fades left so text stays readable */}
       {session.sessionImage && session.sessionImageSize !== "banner" && session.sessionImageSize !== "strip" && (
         <div
           style={{
@@ -882,6 +864,20 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
             zIndex: 0,
             opacity: open ? 0 : 1,
             transition: "opacity 0.35s ease",
+            ...(() => {
+              const w = session.sessionImageBleedWidth;
+              const [s1, s2] =
+                w === "narrow" ? [10, 45] :
+                w === "wide"   ? [22, 68] :
+                w === "full"   ? [25, 72] :
+                                 [18, 62];
+              const midAlpha =
+                session.sessionImageBleedGradient === "soft"  ? 0.53 :
+                session.sessionImageBleedGradient === "sharp" ? 0.06 :
+                                                                0.13;
+              const mask = `linear-gradient(to right, transparent 0%, rgba(0,0,0,${midAlpha}) ${s1}%, black ${s2}%)`;
+              return { maskImage: mask, WebkitMaskImage: mask };
+            })(),
           }}
         >
           <img
@@ -893,26 +889,6 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
               objectFit: session.sessionImageFit === "contain" ? "contain" : "cover",
               objectPosition: `${session.sessionImageFocalX ?? 50}% ${session.sessionImageFocalY ?? 50}%`,
               display: "block",
-            }}
-          />
-          <div
-            style={{
-              position: "absolute",
-              inset: 0,
-              background: (() => {
-                const w = session.sessionImageBleedWidth;
-                const [s1, s2] =
-                  w === "narrow" ? [10, 45] :
-                  w === "wide"   ? [22, 68] :
-                  w === "full"   ? [25, 72] :
-                                   [18, 62];
-                const bleedHex = bleedBase.startsWith("#") ? bleedBase.slice(0, 7) : bleedBase;
-                const midOpacity =
-                  session.sessionImageBleedGradient === "soft"  ? "77" :
-                  session.sessionImageBleedGradient === "sharp" ? "f0" :
-                                                                  "dd";
-                return `linear-gradient(to right, ${bleedHex} 0%, ${bleedHex}${midOpacity} ${s1}%, ${bleedHex}00 ${s2}%)`;
-              })(),
             }}
           />
         </div>
