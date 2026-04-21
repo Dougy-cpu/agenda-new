@@ -661,6 +661,28 @@ function SessionItem({
                 >
                   {session.speakers.map((s) => s.name).join(", ")}
                 </span>
+                {(() => {
+                  const logos = Array.from(
+                    new Map(
+                      session.speakers
+                        .filter((sp) => sp.companyLogo)
+                        .map((sp) => [sp.companyLogo, sp])
+                    ).values()
+                  );
+                  if (!logos.length) return null;
+                  return (
+                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginLeft: "0.25rem" }}>
+                      {logos.map((sp) => (
+                        <img
+                          key={sp.id}
+                          src={resolveImgSrc(sp.companyLogo)}
+                          alt={sp.company || ""}
+                          style={{ maxHeight: "24px", width: "auto", objectFit: "contain", flexShrink: 0 }}
+                        />
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             )}
           </div>
@@ -1022,6 +1044,28 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
             >
               {session.speakers.map((s) => s.name).join(", ")}
             </span>
+            {(() => {
+              const logos = Array.from(
+                new Map(
+                  session.speakers
+                    .filter((sp) => sp.companyLogo)
+                    .map((sp) => [sp.companyLogo, sp])
+                ).values()
+              );
+              if (!logos.length) return null;
+              return (
+                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginLeft: "0.25rem" }}>
+                  {logos.map((sp) => (
+                    <img
+                      key={sp.id}
+                      src={resolveImgSrc(sp.companyLogo)}
+                      alt={sp.company || ""}
+                      style={{ maxHeight: "24px", width: "auto", objectFit: "contain", flexShrink: 0 }}
+                    />
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         )}
       </button>
