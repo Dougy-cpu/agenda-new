@@ -704,7 +704,7 @@ function SessionItem({
         </button>
         {open && canExpand && (
           <div
-            className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[120px]" : ""}`}
+            className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[144px]" : ""}`}
             style={{ position: "relative", zIndex: 1 }}
           >
             {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
