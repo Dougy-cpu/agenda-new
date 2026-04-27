@@ -603,7 +603,7 @@ function SessionItem({
                 {session.title}
               </h3>
             )}
-            <div className="flex flex-wrap items-center gap-2 mt-2">
+            <div className={`flex flex-wrap items-center gap-2${showTitle ? " mt-2" : ""}`}>
               <SessionTypeLabel type={session.type} showType={showType} />
               {showTags && session.tags?.map((tag) => {
                 const ts = getTagStyle(tag, session.tagStyles);
