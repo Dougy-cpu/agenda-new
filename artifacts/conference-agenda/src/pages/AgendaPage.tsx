@@ -604,6 +604,15 @@ function SessionItem({
               </h3>
             )}
             <div className={`flex flex-wrap items-center gap-2${showTitle ? " mt-2" : ""}`}>
+              {showRoom && session.room && (
+                <span
+                  className="flex items-center gap-1.5 text-base font-medium text-stone-500 mr-0.5"
+                  style={textColor ? { color: textColor } : undefined}
+                >
+                  <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={textColor ? { color: textColor } : { color: "#a8a29e" }} />
+                  {session.room}
+                </span>
+              )}
               <SessionTypeLabel type={session.type} showType={showType} />
               {showTags && session.tags?.map((tag) => {
                 const ts = getTagStyle(tag, session.tagStyles);
@@ -624,15 +633,6 @@ function SessionItem({
                 );
               })}
             </div>
-            {showRoom && session.room && (
-              <div
-                className="flex items-center gap-1.5 mt-1.5 text-base font-medium text-stone-500"
-                style={textColor ? { color: textColor } : undefined}
-              >
-                <MapPin className="w-3.5 h-3.5 flex-shrink-0" style={textColor ? { color: textColor } : { color: "#a8a29e" }} />
-                {session.room}
-              </div>
-            )}
             {showSpeakers && hasSpeakers && !open && (
               <div className="flex items-center gap-2 mt-3">
                 <div className="flex -space-x-2">
