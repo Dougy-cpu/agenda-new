@@ -593,7 +593,7 @@ function SessionItem({
           >
             {showTitle && (
               <h3
-                className="font-bold text-stone-900"
+                className="font-bold text-stone-900 text-[20px]"
                 style={{
                   fontSize: isKeynote && !hasCustomStyle ? "22px" : "20px",
                   fontWeight: isKeynote && !hasCustomStyle ? 800 : 700,
