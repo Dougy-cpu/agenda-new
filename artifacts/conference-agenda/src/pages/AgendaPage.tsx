@@ -529,7 +529,7 @@ function SessionItem({
         >
           {/* Timeline dot */}
           {showTimeCol && (
-            <div className="flex-shrink-0 flex flex-col items-center pt-2.5">
+            <div className="flex-shrink-0 flex flex-col items-center pt-0.5">
               <div className="relative">
                 {/* Pulse ring — outline instead of border (Squarespace kills border) */}
                 <div
