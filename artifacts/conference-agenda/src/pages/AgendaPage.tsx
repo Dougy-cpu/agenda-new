@@ -527,29 +527,6 @@ function SessionItem({
           style={{ position: "relative", zIndex: 1 }}
           aria-expanded={open}
         >
-          {/* Time column */}
-          {showTimeCol && (
-            <div className="flex-shrink-0 w-24 text-right pt-0.5">
-              {showTime && (
-                <span
-                  className="text-base font-semibold text-stone-800 block leading-tight"
-                  style={textColor ? { color: textColor } : undefined}
-                >
-                  {session.time}
-                </span>
-              )}
-              {showDuration && (
-                <span
-                  className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1"
-                  style={textColor ? { color: textColor } : undefined}
-                >
-                  <Clock className="w-3 h-3" />
-                  {session.duration}
-                </span>
-              )}
-            </div>
-          )}
-
           {/* Timeline dot */}
           {showTimeCol && (
             <div className="flex-shrink-0 flex flex-col items-center pt-2.5">
@@ -579,6 +556,29 @@ function SessionItem({
                   }
                 />
               </div>
+            </div>
+          )}
+
+          {/* Time column */}
+          {showTimeCol && (
+            <div className="flex-shrink-0 w-24 text-right pt-0.5">
+              {showTime && (
+                <span
+                  className="text-base font-semibold text-stone-800 block leading-tight"
+                  style={textColor ? { color: textColor } : undefined}
+                >
+                  {session.time}
+                </span>
+              )}
+              {showDuration && (
+                <span
+                  className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1"
+                  style={textColor ? { color: textColor } : undefined}
+                >
+                  <Clock className="w-3 h-3" />
+                  {session.duration}
+                </span>
+              )}
             </div>
           )}
 
