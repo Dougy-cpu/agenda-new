@@ -564,7 +564,7 @@ function SessionItem({
                 {/* Time text */}
                 {showTime && (
                   <span
-                    className="font-semibold text-stone-800 w-24 text-[20px]"
+                    className="font-semibold text-stone-800 w-24 text-[19px]"
                     style={textColor ? { color: textColor } : undefined}
                   >
                     {session.time}
