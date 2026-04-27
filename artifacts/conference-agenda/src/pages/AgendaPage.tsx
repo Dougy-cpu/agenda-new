@@ -527,49 +527,51 @@ function SessionItem({
           style={{ position: "relative", zIndex: 1 }}
           aria-expanded={open}
         >
-          {/* Timeline dot */}
+          {/* Dot + Time combined column */}
           {showTimeCol && (
-            <div className="flex-shrink-0 flex flex-col items-center pt-1.5">
-              <div className="relative">
-                {/* Pulse ring — outline instead of border (Squarespace kills border) */}
-                <div
-                  className="absolute rounded-full animate-ping"
-                  style={{
-                    width: isLive ? "26px" : "20px",
-                    height: isLive ? "26px" : "20px",
-                    top: isLive ? "-7px" : "-4px",
-                    left: isLive ? "-7px" : "-4px",
-                    outline: `2px solid ${dotColor || (isBreak ? "#d6d3d1" : BRAND_RED)}`,
-                    opacity: isLive ? 0.6 : 0.4,
-                    pointerEvents: "none",
-                    animationDuration: isLive ? "1.2s" : "2s",
-                  }}
-                />
-                <div
-                  className="relative w-3 h-3 rounded-full shadow-sm"
-                  style={
-                    dotColor
-                      ? { backgroundColor: "white", outline: `3px solid ${dotColor}`, outlineOffset: "-1px" }
-                      : isBreak
-                      ? { backgroundColor: "#fafaf9", outline: "3px solid #d6d3d1", outlineOffset: "-1px" }
-                      : { backgroundColor: "white", outline: `3px solid ${BRAND_RED}`, outlineOffset: "-1px" }
-                  }
-                />
+            <div className="flex-shrink-0 flex flex-col pt-0.5">
+              {/* Top row: dot alongside time text */}
+              <div className="flex items-center gap-5">
+                {/* Timeline dot */}
+                <div className="flex-shrink-0">
+                  <div className="relative">
+                    {/* Pulse ring — outline instead of border (Squarespace kills border) */}
+                    <div
+                      className="absolute rounded-full animate-ping"
+                      style={{
+                        width: isLive ? "26px" : "20px",
+                        height: isLive ? "26px" : "20px",
+                        top: isLive ? "-7px" : "-4px",
+                        left: isLive ? "-7px" : "-4px",
+                        outline: `2px solid ${dotColor || (isBreak ? "#d6d3d1" : BRAND_RED)}`,
+                        opacity: isLive ? 0.6 : 0.4,
+                        pointerEvents: "none",
+                        animationDuration: isLive ? "1.2s" : "2s",
+                      }}
+                    />
+                    <div
+                      className="relative w-3 h-3 rounded-full shadow-sm"
+                      style={
+                        dotColor
+                          ? { backgroundColor: "white", outline: `3px solid ${dotColor}`, outlineOffset: "-1px" }
+                          : isBreak
+                          ? { backgroundColor: "#fafaf9", outline: "3px solid #d6d3d1", outlineOffset: "-1px" }
+                          : { backgroundColor: "white", outline: `3px solid ${BRAND_RED}`, outlineOffset: "-1px" }
+                      }
+                    />
+                  </div>
+                </div>
+                {/* Time text */}
+                {showTime && (
+                  <span
+                    className="text-base font-semibold text-stone-800 leading-tight w-24"
+                    style={textColor ? { color: textColor } : undefined}
+                  >
+                    {session.time}
+                  </span>
+                )}
               </div>
-            </div>
-          )}
-
-          {/* Time column */}
-          {showTimeCol && (
-            <div className="flex-shrink-0 w-24 text-left pt-0.5">
-              {showTime && (
-                <span
-                  className="text-base font-semibold text-stone-800 block leading-tight"
-                  style={textColor ? { color: textColor } : undefined}
-                >
-                  {session.time}
-                </span>
-              )}
+              {/* Duration — sits below dot + time, aligned to dot's left edge */}
               {showDuration && (
                 <span
                   className="text-sm font-medium text-stone-400 flex items-center justify-start gap-1 mt-1"
