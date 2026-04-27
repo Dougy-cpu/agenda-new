@@ -593,12 +593,8 @@ function SessionItem({
           >
             {showTitle && (
               <h3
-                className="font-bold text-stone-900 text-[20px]"
-                style={{
-                  fontSize: isKeynote && !hasCustomStyle ? "22px" : "20px",
-                  fontWeight: isKeynote && !hasCustomStyle ? 800 : 700,
-                  ...(titleColor ? { color: titleColor } : undefined),
-                }}
+                className="text-[20px] font-bold text-stone-900"
+                style={titleColor ? { color: titleColor } : undefined}
               >
                 {session.title}
               </h3>
@@ -967,7 +963,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
         <div className="flex items-start gap-2">
           {showTitle && (
             <h3
-              className="font-bold text-stone-900 text-[17px] leading-snug flex-1"
+              className="text-[20px] font-bold text-stone-900 leading-snug flex-1"
               style={titleColor ? { color: titleColor } : undefined}
             >
               {session.title}
@@ -1578,7 +1574,7 @@ export default function AgendaPage({ isEmbed: isEmbedProp }: { isEmbed?: boolean
       ) : sortedDays.length === 0 ? (
         <div className="text-center py-32">
           <Clock className="w-12 h-12 text-stone-300 mx-auto mb-4" />
-          <h3 className="text-2xl font-bold text-stone-900 mb-2">
+          <h3 className="text-[20px] font-bold text-stone-900 mb-2">
             No schedule yet
           </h3>
           <p className="text-stone-500">
