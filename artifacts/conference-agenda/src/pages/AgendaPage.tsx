@@ -561,7 +561,7 @@ function SessionItem({
 
           {/* Time column */}
           {showTimeCol && (
-            <div className="flex-shrink-0 w-24 text-right pt-0.5">
+            <div className="flex-shrink-0 w-24 text-left pt-0.5">
               {showTime && (
                 <span
                   className="text-base font-semibold text-stone-800 block leading-tight"
@@ -572,7 +572,7 @@ function SessionItem({
               )}
               {showDuration && (
                 <span
-                  className="text-sm font-medium text-stone-400 flex items-center justify-end gap-1 mt-1"
+                  className="text-sm font-medium text-stone-400 flex items-center justify-start gap-1 mt-1"
                   style={textColor ? { color: textColor } : undefined}
                 >
                   <Clock className="w-3 h-3" />
