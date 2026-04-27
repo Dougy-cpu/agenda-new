@@ -591,7 +591,19 @@ function SessionItem({
               ? { paddingRight: `calc(${session.sessionImageBleedWidth === "narrow" ? "25%" : session.sessionImageBleedWidth === "wide" ? "45%" : session.sessionImageBleedWidth === "full" ? "55%" : "35%"} - 3rem)`, transition: "padding-right 0.35s ease" }
               : { transition: "padding-right 0.35s ease" }}
           >
-            <div className="flex flex-wrap items-center gap-2 mb-2">
+            {showTitle && (
+              <h3
+                className="font-bold text-stone-900"
+                style={{
+                  fontSize: isKeynote && !hasCustomStyle ? "22px" : "20px",
+                  fontWeight: isKeynote && !hasCustomStyle ? 800 : 700,
+                  ...(titleColor ? { color: titleColor } : undefined),
+                }}
+              >
+                {session.title}
+              </h3>
+            )}
+            <div className="flex flex-wrap items-center gap-2 mt-2">
               <SessionTypeLabel type={session.type} showType={showType} />
               {showTags && session.tags?.map((tag) => {
                 const ts = getTagStyle(tag, session.tagStyles);
@@ -612,18 +624,6 @@ function SessionItem({
                 );
               })}
             </div>
-            {showTitle && (
-              <h3
-                className="font-bold text-stone-900"
-                style={{
-                  fontSize: isKeynote && !hasCustomStyle ? "22px" : "20px",
-                  fontWeight: isKeynote && !hasCustomStyle ? 800 : 700,
-                  ...(titleColor ? { color: titleColor } : undefined),
-                }}
-              >
-                {session.title}
-              </h3>
-            )}
             {showRoom && session.room && (
               <div
                 className="flex items-center gap-1.5 mt-1.5 text-base font-medium text-stone-500"
