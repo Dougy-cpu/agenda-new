@@ -523,7 +523,7 @@ function SessionItem({
         )}
         <button
           onClick={handleToggle}
-          className={`w-full text-left px-5 py-5 flex items-start gap-5 ${canExpand ? "cursor-pointer" : "cursor-default"}`}
+          className="w-full text-left px-5 py-5 flex items-start gap-5 cursor-pointer rounded-tl-[20px] rounded-tr-[20px] rounded-br-[20px] rounded-bl-[20px]"
           style={{ position: "relative", zIndex: 1 }}
           aria-expanded={open}
         >
