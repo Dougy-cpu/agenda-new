@@ -841,14 +841,14 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
               )}
             </div>
           </div>
-          {(session.showHeaderTitle ?? true) && (session.headerTitle?.trim() || session.subTrackLabel?.trim()) ? (
+          {(session.showHeaderTitle ?? true) && session.headerTitle?.trim() ? (
             <span className="text-[17px] font-bold ml-2 leading-snug flex-1 text-left" style={{ color: headerTextColor }}>
-              {session.headerTitle?.trim() || session.subTrackLabel?.trim()}
+              {session.headerTitle}
             </span>
           ) : (
-            !hideLabelInHeader && session.room && (
+            !hideLabelInHeader && (session.subTrackLabel?.trim() || session.room) && (
               <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
-                {session.room}
+                {session.subTrackLabel?.trim() || session.room}
               </span>
             )
           )}
@@ -1105,8 +1105,16 @@ function StreamBlock({
   nowMinutes?: number;
 }) {
   const [blockRef, inView] = useInView();
-  const { bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, soloSessionAsPlenary: globalSoloAsPlenary } = useContext(StreamSettingsCtx);
+  const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, showTrackHeadings, soloSessionAsPlenary: globalSoloAsPlenary } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
+
+  // Pill border-radius
+  const pillBr =
+    pillRadius === "full" ? "9999px" :
+    pillRadius === "lg"   ? "12px" :
+    pillRadius === "md"   ? "8px" :
+    pillRadius === "sm"   ? "4px" :
+    pillRadius === "none" ? "0px" : "9999px";
 
   // Band opacity as hex (e.g. 10% → "1a", 20% → "33")
   const bandAlphaHex = Math.round((bandOpacity / 100) * 255).toString(16).padStart(2, "0");
@@ -1136,6 +1144,10 @@ function StreamBlock({
   const colShowHeaders = (colIdx: number): boolean =>
     colStreams[colIdx]?.showCardHeaders ?? globalShowCardHeaders;
 
+  // Per-column effective track heading visibility (stream override → global)
+  const colShowTrackHeading = (colIdx: number): boolean =>
+    colStreams[colIdx]?.showTrackHeading ?? showTrackHeadings;
+
   // Per-column effective solo-as-plenary (stream override → global)
   const colSoloAsPlenary = (colIdx: number): boolean =>
     colStreams[colIdx]?.soloSessionAsPlenary ?? globalSoloAsPlenary;
@@ -1149,6 +1161,29 @@ function StreamBlock({
     return "0";
   }
 
+  // Pill row — per-column, respecting per-stream track heading override
+  const anyHeadings = Array.from({ length: streamCount }, (_, i) => colShowTrackHeading(i)).some(Boolean);
+  const pillRow = colReps.map((rep, colIdx) => {
+    if (!colShowTrackHeading(colIdx) || !rep) return <div key={`pill-${colIdx}`} />;
+    const streamColor = rep.boxColor || BRAND_RED;
+    const streamLabel = rep.subTrackLabel?.trim() || rep.room || "";
+    return (
+      <div
+        key={`pill-${colIdx}`}
+        style={{
+          backgroundColor: streamColor,
+          borderRadius: pillBr,
+          padding: "10px 18px",
+          textAlign: "center",
+        }}
+      >
+        <span style={{ color: "#ffffff", fontWeight: 700, fontSize: "14px", letterSpacing: "0.01em" }}>
+          {streamLabel}
+        </span>
+      </div>
+    );
+  });
+
   return (
     <div
       ref={blockRef}
@@ -1161,6 +1196,19 @@ function StreamBlock({
         gap: "8px",
       }}
     >
+      {/* Pill row — shown only when at least one column has its heading enabled */}
+      {anyHeadings && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
+            columnGap: `${columnGap}px`,
+          }}
+        >
+          {pillRow}
+        </div>
+      )}
+
       {/* Session grid */}
       <div
         style={{
