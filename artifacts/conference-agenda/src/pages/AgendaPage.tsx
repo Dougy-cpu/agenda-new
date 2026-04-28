@@ -1226,6 +1226,8 @@ function StreamBlock({
             const streamColor = rep?.boxColor || BRAND_RED;
             const bg = colBandBg(colIdx);
             const hasSolidBg = !!bg;
+            const showCardHeader = colShowHeaders(colIdx);
+            const showTrackHeading = colShowTrackHeading(colIdx);
             if (!session) {
               return (
                 <div
@@ -1256,7 +1258,7 @@ function StreamBlock({
               >
                 {renderAsPlenary
                   ? <SessionItem session={session} isLive={sLive} animDelay={0} nowMinutes={nowMinutes} />
-                  : <TrackCard session={session} isLive={sLive} hideLabelInHeader showCardHeadersOverride={colShowHeaders(colIdx)} />
+                  : <TrackCard session={session} isLive={sLive} hideLabelInHeader={!showTrackHeading} showCardHeadersOverride={showCardHeader} />
                 }
               </div>
             );
