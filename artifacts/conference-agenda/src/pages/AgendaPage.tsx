@@ -824,7 +824,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
               />
               <div
                 className="relative rounded-full"
-                style={{ width: "10px", height: "10px", backgroundColor: headerTextColor }}
+                style={{ width: "10px", height: "10px", backgroundColor: "transparent", outline: `2px solid ${headerTextColor}`, outlineOffset: "-1px" }}
               />
             </div>
             <div className="flex flex-col">
