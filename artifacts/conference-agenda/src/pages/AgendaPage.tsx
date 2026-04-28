@@ -941,7 +941,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
                 style={{ backgroundColor: "white", outline: `3px solid ${BRAND_RED}`, outlineOffset: "-1px" }}
               />
             </div>
-            <div>
+            <div className="ml-0">
               {showTime && (
                 <span
                   className="text-sm font-semibold leading-none block"
