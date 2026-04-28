@@ -523,7 +523,7 @@ function SessionItem({
         )}
         <button
           onClick={handleToggle}
-          className="w-full text-left px-5 py-5 flex items-start gap-3 cursor-pointer rounded-tl-[20px] rounded-tr-[20px] rounded-br-[20px] rounded-bl-[20px]"
+          className="w-full text-left px-5 py-5 flex items-start gap-[18px] cursor-pointer rounded-tl-[20px] rounded-tr-[20px] rounded-br-[20px] rounded-bl-[20px]"
           style={{ position: "relative", zIndex: 1 }}
           aria-expanded={open}
         >
@@ -700,7 +700,7 @@ function SessionItem({
         </button>
         {open && canExpand && (
           <div
-            className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[90px]" : ""}`}
+            className={`px-6 pb-6 space-y-5 animate-in slide-in-from-top-2 duration-300 fade-in ${showTimeCol ? "ml-[96px]" : ""}`}
             style={{ position: "relative", zIndex: 1 }}
           >
             {/* Divider: <div> not border-t (Squarespace kills CSS borders) */}
