@@ -807,39 +807,39 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
           className="px-3 py-2 flex items-center gap-2 justify-between"
           style={headerBg}
         >
-          <div className="flex items-start gap-2 flex-shrink-0">
-            <div className="relative flex-shrink-0 mt-0.5" style={{ width: "10px", height: "10px" }}>
-              <div
-                className="absolute rounded-full animate-ping"
-                style={{
-                  width: isLive ? "20px" : "16px",
-                  height: isLive ? "20px" : "16px",
-                  top: isLive ? "-5px" : "-3px",
-                  left: isLive ? "-5px" : "-3px",
-                  outline: `2px solid ${headerTextColor}`,
-                  opacity: isLive ? 0.55 : 0.3,
-                  pointerEvents: "none",
-                  animationDuration: isLive ? "1.2s" : "2s",
-                }}
-              />
-              <div
-                className="relative rounded-full"
-                style={{ width: "10px", height: "10px", backgroundColor: "transparent", outline: `2px solid ${headerTextColor}`, outlineOffset: "-1px" }}
-              />
-            </div>
-            <div className="flex flex-col">
+          <div className="flex flex-col flex-shrink-0">
+            <div className="flex items-center gap-2">
+              <div className="relative flex-shrink-0" style={{ width: "10px", height: "10px" }}>
+                <div
+                  className="absolute rounded-full animate-ping"
+                  style={{
+                    width: isLive ? "20px" : "16px",
+                    height: isLive ? "20px" : "16px",
+                    top: isLive ? "-5px" : "-3px",
+                    left: isLive ? "-5px" : "-3px",
+                    outline: `2px solid ${headerTextColor}`,
+                    opacity: isLive ? 0.55 : 0.3,
+                    pointerEvents: "none",
+                    animationDuration: isLive ? "1.2s" : "2s",
+                  }}
+                />
+                <div
+                  className="relative rounded-full"
+                  style={{ width: "10px", height: "10px", backgroundColor: "transparent", outline: `2px solid ${headerTextColor}`, outlineOffset: "-1px" }}
+                />
+              </div>
               {showTime && (
-                <span className="text-sm font-bold leading-none block" style={{ color: headerTextColor }}>
+                <span className="text-sm font-bold leading-none" style={{ color: headerTextColor }}>
                   {session.time}
                 </span>
               )}
-              {showDuration && (
-                <span className="text-xs flex items-center gap-0.5 mt-0.5 self-start" style={{ color: `${headerTextColor}bb` }}>
-                  <Clock className="w-2.5 h-2.5 flex-shrink-0" />
-                  {session.duration}
-                </span>
-              )}
             </div>
+            {showDuration && (
+              <span className="text-xs flex items-center gap-0.5 mt-0.5 self-start" style={{ color: `${headerTextColor}bb` }}>
+                <Clock className="w-2.5 h-2.5 flex-shrink-0" />
+                {session.duration}
+              </span>
+            )}
           </div>
           {(session.showHeaderTitle ?? true) && (session.headerTitle?.trim() || session.subTrackLabel?.trim()) ? (
             <span className="text-[17px] font-bold ml-2 leading-snug flex-1 text-left" style={{ color: headerTextColor }}>
