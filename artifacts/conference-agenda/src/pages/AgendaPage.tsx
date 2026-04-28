@@ -368,7 +368,7 @@ function SessionItem({
 
   // In strip mode the top strip replaces the keynote left border accent
   const keynoteLeftBorder = isKeynote && !hasCustomStyle && !isStripMode
-    ? { borderLeft: `4px solid ${BRAND_RED}`, borderRadius: "0 6px 6px 0" }
+    ? { borderLeft: `4px solid ${BRAND_RED}`, borderRadius: "6px" }
     : {};
 
   const liveLeftBorder = isLive && !isKeynote && !hasCustomStyle
