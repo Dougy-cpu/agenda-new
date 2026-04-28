@@ -834,7 +834,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
                 </span>
               )}
               {showDuration && (
-                <span className="text-xs flex items-center gap-0.5 mt-0.5 w-full justify-start" style={{ color: `${headerTextColor}bb` }}>
+                <span className="text-xs flex items-center gap-0.5 mt-0.5 self-start" style={{ color: `${headerTextColor}bb` }}>
                   <Clock className="w-2.5 h-2.5 flex-shrink-0" />
                   {session.duration}
                 </span>
