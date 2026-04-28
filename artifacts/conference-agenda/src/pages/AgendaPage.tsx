@@ -807,8 +807,8 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
           className="px-3 py-2 flex items-center gap-2 justify-between"
           style={headerBg}
         >
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="relative flex-shrink-0" style={{ width: "10px", height: "10px" }}>
+          <div className="flex items-start gap-2 flex-shrink-0">
+            <div className="relative flex-shrink-0 mt-0.5" style={{ width: "10px", height: "10px" }}>
               <div
                 className="absolute rounded-full animate-ping"
                 style={{
@@ -827,14 +827,14 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
                 style={{ width: "10px", height: "10px", backgroundColor: headerTextColor }}
               />
             </div>
-            <div>
+            <div className="flex flex-col">
               {showTime && (
                 <span className="text-sm font-bold leading-none block" style={{ color: headerTextColor }}>
                   {session.time}
                 </span>
               )}
               {showDuration && (
-                <span className="text-xs flex items-center gap-0.5 mt-0.5" style={{ color: `${headerTextColor}bb` }}>
+                <span className="text-xs flex items-center gap-0.5 mt-0.5 w-full" style={{ color: `${headerTextColor}bb` }}>
                   <Clock className="w-2.5 h-2.5 flex-shrink-0" />
                   {session.duration}
                 </span>
