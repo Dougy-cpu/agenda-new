@@ -841,14 +841,14 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
               )}
             </div>
           </div>
-          {(session.showHeaderTitle ?? true) && session.headerTitle?.trim() ? (
+          {(session.showHeaderTitle ?? true) && (session.headerTitle?.trim() || session.subTrackLabel?.trim()) ? (
             <span className="text-[17px] font-bold ml-2 leading-snug flex-1 text-left" style={{ color: headerTextColor }}>
-              {session.headerTitle}
+              {session.headerTitle?.trim() || session.subTrackLabel?.trim()}
             </span>
           ) : (
-            !hideLabelInHeader && (session.subTrackLabel?.trim() || session.room) && (
+            !hideLabelInHeader && session.room && (
               <span className="text-xs font-semibold text-right ml-2 truncate flex-1" style={{ color: headerTextColor }}>
-                {session.subTrackLabel?.trim() || session.room}
+                {session.room}
               </span>
             )
           )}
