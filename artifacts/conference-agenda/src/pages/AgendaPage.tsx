@@ -1198,30 +1198,24 @@ function StreamBlock({
     );
   });
 
-  const colTemplate = isMobile && streamCount > 1
-    ? `repeat(${streamCount}, minmax(220px, 1fr))`
-    : `repeat(${streamCount}, minmax(0, 1fr))`;
-
-  const gridContent = (
+  // ── Desktop: row-major CSS grid (unchanged) ──────────────────────────────
+  const desktopGrid = (
     <>
-      {/* Pill row — shown only when at least one column has its heading enabled */}
       {anyHeadings && (
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: colTemplate,
+            gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
             columnGap: `${columnGap}px`,
           }}
         >
           {pillRow}
         </div>
       )}
-
-      {/* Session grid */}
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: colTemplate,
+          gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
           columnGap: `${columnGap}px`,
           rowGap: "2px",
           alignItems: "stretch",
@@ -1276,6 +1270,91 @@ function StreamBlock({
     </>
   );
 
+  // ── Mobile: column-major flex row so each stream col is a snap target ────
+  const mobileColumns = Array.from({ length: streamCount }, (_, colIdx) => {
+    const rep = colReps[colIdx];
+    const streamColor = rep?.boxColor || BRAND_RED;
+    const bg = colBandBg(colIdx);
+    const hasSolidBg = !!bg;
+    const showCardHeader = colShowHeaders(colIdx);
+    const showTrackHeading = colShowTrackHeading(colIdx);
+    return (
+      <div
+        key={`col-${colIdx}`}
+        style={{
+          minWidth: "220px",
+          flex: "0 0 220px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "8px",
+          scrollSnapAlign: "start",
+        }}
+      >
+        {/* Per-column pill */}
+        {anyHeadings && (
+          colShowTrackHeading(colIdx) && rep
+            ? (
+              <div
+                style={{
+                  backgroundColor: streamColor,
+                  borderRadius: pillBr,
+                  padding: "10px 18px",
+                  textAlign: "center",
+                }}
+              >
+                <span style={{ color: "#ffffff", fontWeight: 700, fontSize: "14px", letterSpacing: "0.01em" }}>
+                  {rep.subTrackLabel?.trim() || rep.room || ""}
+                </span>
+              </div>
+            )
+            : <div />
+        )}
+        {/* Sessions in this column, top to bottom */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "2px", flex: 1 }}>
+          {groups.map((group, groupIdx) => {
+            const session = group.sessions[colIdx];
+            if (!session) {
+              return (
+                <div
+                  key={`empty-${groupIdx}-${colIdx}`}
+                  style={{
+                    backgroundColor: hasSolidBg ? bg! : `${streamColor}${bandAlphaHex}`,
+                    borderRadius: cellBr(groupIdx, hasSolidBg),
+                    minHeight: "24px",
+                  }}
+                />
+              );
+            }
+            const sStart = parseTimeToMinutes(session.time);
+            const sDur = parseDurationToMinutes(session.duration);
+            const sLive = nowMinutes >= 0 && nowMinutes >= sStart && nowMinutes < sStart + sDur;
+            return (
+              <div
+                key={session.id}
+                data-group-time={colIdx === 0 ? session.time : undefined}
+                style={{
+                  backgroundColor: hasSolidBg ? bg! : `${streamColor}${bandAlphaHex}`,
+                  borderRadius: cellBr(groupIdx, hasSolidBg),
+                  padding: "8px",
+                  display: "flex",
+                  flexDirection: "column",
+                  flex: 1,
+                }}
+              >
+                <TrackCard
+                  session={session}
+                  isLive={sLive}
+                  hideLabelInHeader={!showTrackHeading}
+                  showCardHeadersOverride={showCardHeader}
+                />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  });
+
   return (
     <div
       ref={blockRef}
@@ -1290,27 +1369,29 @@ function StreamBlock({
     >
       {isMobile && streamCount > 1 ? (
         <div style={{ position: "relative" }}>
-          {/* Scrollable container */}
+          {/* Horizontally-scrollable snap container — each stream column is a snap target */}
           <div
             style={{
               overflowX: "auto",
               WebkitOverflowScrolling: "touch",
+              scrollSnapType: "x mandatory",
+              scrollPaddingLeft: "0px",
               display: "flex",
-              flexDirection: "column",
-              gap: "8px",
-              paddingBottom: "4px",
+              flexDirection: "row",
+              gap: `${columnGap}px`,
+              paddingBottom: "6px",
             }}
           >
-            {gridContent}
+            {mobileColumns}
           </div>
-          {/* Right-edge fade hint — signals more content to the right */}
+          {/* Right-edge fade — hints at more content when overflow is present */}
           <div
             aria-hidden
             style={{
               position: "absolute",
               top: 0,
               right: 0,
-              bottom: 4,
+              bottom: 6,
               width: "40px",
               background: "linear-gradient(to right, transparent, rgba(252,251,250,0.85))",
               pointerEvents: "none",
@@ -1318,9 +1399,7 @@ function StreamBlock({
           />
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          {gridContent}
-        </div>
+        desktopGrid
       )}
     </div>
   );
