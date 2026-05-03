@@ -1092,6 +1092,19 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
   );
 }
 
+/* ─── Detect narrow/mobile viewport ─────────────────────────────────────── */
+function useIsMobile(breakpoint = 640): boolean {
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth < breakpoint : false
+  );
+  useEffect(() => {
+    const handler = () => setIsMobile(window.innerWidth < breakpoint);
+    window.addEventListener("resize", handler, { passive: true });
+    return () => window.removeEventListener("resize", handler);
+  }, [breakpoint]);
+  return isMobile;
+}
+
 /* ─── Stream block — merges consecutive parallel time-slots into columns ─── */
 function StreamBlock({
   groups,
@@ -1105,6 +1118,7 @@ function StreamBlock({
   nowMinutes?: number;
 }) {
   const [blockRef, inView] = useInView();
+  const isMobile = useIsMobile();
   const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, showTrackHeadings, soloSessionAsPlenary: globalSoloAsPlenary } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
 
@@ -1184,24 +1198,18 @@ function StreamBlock({
     );
   });
 
-  return (
-    <div
-      ref={blockRef}
-      style={{
-        opacity: inView ? 1 : 0,
-        transform: inView ? "translateY(0)" : "translateY(18px)",
-        transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-      }}
-    >
+  const colTemplate = isMobile && streamCount > 1
+    ? `repeat(${streamCount}, minmax(220px, 1fr))`
+    : `repeat(${streamCount}, minmax(0, 1fr))`;
+
+  const gridContent = (
+    <>
       {/* Pill row — shown only when at least one column has its heading enabled */}
       {anyHeadings && (
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
+            gridTemplateColumns: colTemplate,
             columnGap: `${columnGap}px`,
           }}
         >
@@ -1213,7 +1221,7 @@ function StreamBlock({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: `repeat(${streamCount}, minmax(0, 1fr))`,
+          gridTemplateColumns: colTemplate,
           columnGap: `${columnGap}px`,
           rowGap: "2px",
           alignItems: "stretch",
@@ -1265,6 +1273,55 @@ function StreamBlock({
           })
         )}
       </div>
+    </>
+  );
+
+  return (
+    <div
+      ref={blockRef}
+      style={{
+        opacity: inView ? 1 : 0,
+        transform: inView ? "translateY(0)" : "translateY(18px)",
+        transition: `opacity 0.5s ease ${animDelay}ms, transform 0.5s ease ${animDelay}ms`,
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+      }}
+    >
+      {isMobile && streamCount > 1 ? (
+        <div style={{ position: "relative" }}>
+          {/* Scrollable container */}
+          <div
+            style={{
+              overflowX: "auto",
+              WebkitOverflowScrolling: "touch",
+              display: "flex",
+              flexDirection: "column",
+              gap: "8px",
+              paddingBottom: "4px",
+            }}
+          >
+            {gridContent}
+          </div>
+          {/* Right-edge fade hint — signals more content to the right */}
+          <div
+            aria-hidden
+            style={{
+              position: "absolute",
+              top: 0,
+              right: 0,
+              bottom: 4,
+              width: "40px",
+              background: "linear-gradient(to right, transparent, rgba(252,251,250,0.85))",
+              pointerEvents: "none",
+            }}
+          />
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          {gridContent}
+        </div>
+      )}
     </div>
   );
 }
