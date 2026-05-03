@@ -1119,8 +1119,23 @@ function StreamBlock({
 }) {
   const [blockRef, inView] = useInView();
   const isMobile = useIsMobile();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [canScrollRight, setCanScrollRight] = useState(true);
   const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, showTrackHeadings, soloSessionAsPlenary: globalSoloAsPlenary } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const check = () => setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    check();
+    el.addEventListener("scroll", check, { passive: true });
+    window.addEventListener("resize", check, { passive: true });
+    return () => {
+      el.removeEventListener("scroll", check);
+      window.removeEventListener("resize", check);
+    };
+  }, [isMobile, streamCount]);
 
   // Pill border-radius
   const pillBr =
@@ -1371,6 +1386,7 @@ function StreamBlock({
         <div style={{ position: "relative" }}>
           {/* Horizontally-scrollable snap container — each stream column is a snap target */}
           <div
+            ref={scrollRef}
             style={{
               overflowX: "auto",
               WebkitOverflowScrolling: "touch",
@@ -1384,19 +1400,21 @@ function StreamBlock({
           >
             {mobileColumns}
           </div>
-          {/* Right-edge fade — hints at more content when overflow is present */}
-          <div
-            aria-hidden
-            style={{
-              position: "absolute",
-              top: 0,
-              right: 0,
-              bottom: 6,
-              width: "40px",
-              background: "linear-gradient(to right, transparent, rgba(252,251,250,0.85))",
-              pointerEvents: "none",
-            }}
-          />
+          {/* Right-edge fade — only shown when content overflows to the right */}
+          {canScrollRight && (
+            <div
+              aria-hidden
+              style={{
+                position: "absolute",
+                top: 0,
+                right: 0,
+                bottom: 6,
+                width: "40px",
+                background: "linear-gradient(to right, transparent, rgba(252,251,250,0.85))",
+                pointerEvents: "none",
+              }}
+            />
+          )}
         </div>
       ) : (
         desktopGrid
