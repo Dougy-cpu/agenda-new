@@ -1121,13 +1121,20 @@ function StreamBlock({
   const isMobile = useIsMobile();
   const scrollRef = useRef<HTMLDivElement>(null);
   const [canScrollRight, setCanScrollRight] = useState(true);
+  const [activeCol, setActiveCol] = useState(0);
   const { pillRadius, bandOpacity, columnGap, bandBgColor, showCardHeaders: globalShowCardHeaders, showTrackHeadings, soloSessionAsPlenary: globalSoloAsPlenary } = useContext(StreamSettingsCtx);
   const streamCount = groups[0]?.sessions.length ?? 0;
 
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const check = () => setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+    const check = () => {
+      setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+      // Determine which column is most visible (snap target)
+      const colWidth = 220 + columnGap;
+      const col = Math.round(el.scrollLeft / colWidth);
+      setActiveCol(Math.max(0, Math.min(col, streamCount - 1)));
+    };
     check();
     el.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check, { passive: true });
@@ -1135,7 +1142,7 @@ function StreamBlock({
       el.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
     };
-  }, [isMobile, streamCount]);
+  }, [isMobile, streamCount, columnGap]);
 
   // Pill border-radius
   const pillBr =
@@ -1383,39 +1390,80 @@ function StreamBlock({
       }}
     >
       {isMobile && streamCount > 1 ? (
-        <div style={{ position: "relative" }}>
-          {/* Horizontally-scrollable snap container — each stream column is a snap target */}
+        <>
+          <div style={{ position: "relative" }}>
+            {/* Horizontally-scrollable snap container — each stream column is a snap target */}
+            <div
+              ref={scrollRef}
+              style={{
+                overflowX: "auto",
+                WebkitOverflowScrolling: "touch",
+                scrollSnapType: "x mandatory",
+                scrollPaddingLeft: "0px",
+                display: "flex",
+                flexDirection: "row",
+                gap: `${columnGap}px`,
+                paddingBottom: "6px",
+              }}
+            >
+              {mobileColumns}
+            </div>
+            {/* Right-edge fade — only shown when content overflows to the right */}
+            {canScrollRight && (
+              <div
+                aria-hidden
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  right: 0,
+                  bottom: 6,
+                  width: "40px",
+                  background: "linear-gradient(to right, transparent, rgba(252,251,250,0.85))",
+                  pointerEvents: "none",
+                }}
+              />
+            )}
+          </div>
+          {/* Scroll-position dots — one per stream, active one is filled and wider */}
           <div
-            ref={scrollRef}
+            role="tablist"
+            aria-label="Stream selector"
             style={{
-              overflowX: "auto",
-              WebkitOverflowScrolling: "touch",
-              scrollSnapType: "x mandatory",
-              scrollPaddingLeft: "0px",
               display: "flex",
-              flexDirection: "row",
-              gap: `${columnGap}px`,
-              paddingBottom: "6px",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: "6px",
+              paddingTop: "2px",
             }}
           >
-            {mobileColumns}
+            {Array.from({ length: streamCount }, (_, i) => (
+              <button
+                key={i}
+                role="tab"
+                aria-selected={i === activeCol}
+                aria-label={`Stream ${i + 1}`}
+                onClick={() => {
+                  const el = scrollRef.current;
+                  if (!el) return;
+                  const colWidth = 220 + columnGap;
+                  el.scrollTo({ left: i * colWidth, behavior: "smooth" });
+                }}
+                style={{
+                  width: i === activeCol ? "18px" : "7px",
+                  height: "7px",
+                  borderRadius: "9999px",
+                  border: "none",
+                  padding: 0,
+                  cursor: "pointer",
+                  transition: "width 0.25s ease, background-color 0.25s ease",
+                  backgroundColor: i === activeCol
+                    ? (colReps[i]?.boxColor || BRAND_RED)
+                    : "rgba(0,0,0,0.18)",
+                }}
+              />
+            ))}
           </div>
-          {/* Right-edge fade — only shown when content overflows to the right */}
-          {canScrollRight && (
-            <div
-              aria-hidden
-              style={{
-                position: "absolute",
-                top: 0,
-                right: 0,
-                bottom: 6,
-                width: "40px",
-                background: "linear-gradient(to right, transparent, rgba(252,251,250,0.85))",
-                pointerEvents: "none",
-              }}
-            />
-          )}
-        </div>
+        </>
       ) : (
         desktopGrid
       )}
