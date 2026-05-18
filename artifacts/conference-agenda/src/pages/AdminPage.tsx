@@ -29,7 +29,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { 
   Calendar, LayoutDashboard, Plus,
   ExternalLink, Edit2, Trash2, GripVertical, 
-  Users, X, Loader2, Save, Palette, Layers, Image as ImageIcon, Tag
+  Users, X, Loader2, Save, Palette, Layers, Image as ImageIcon, Tag, FileText, Download
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -82,6 +82,352 @@ async function compressImage(file: File, maxWidth: number, quality = 0.85): Prom
     img.onerror = () => { URL.revokeObjectURL(blobUrl); resolve(file); };
     img.src = blobUrl;
   });
+}
+
+function escapeXml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function compactText(value: unknown): string {
+  return String(value ?? "").replace(/\s+/g, " ").trim();
+}
+
+function stripBulletPrefix(value: string): string {
+  return value.replace(/^[\s\-*•]+/, "").trim();
+}
+
+function splitSessionDescription(description: string): { summary: string; bullets: string[] } {
+  const parts = description
+    .split("|")
+    .map((part) => compactText(part))
+    .filter(Boolean);
+
+  return {
+    summary: parts[0] ?? "",
+    bullets: parts.slice(1).map(stripBulletPrefix).filter(Boolean),
+  };
+}
+
+function sessionTypeLabel(typeId: string, sessionTypes: SessionTypeConfig[]): string {
+  return sessionTypes.find((type) => type.id === typeId)?.label ?? typeId;
+}
+
+function sessionTrackLabel(session: Session): string {
+  return compactText(session.subTrackLabel) || compactText(session.room) || "Plenary";
+}
+
+function docxText(value: unknown): string {
+  return `<w:r><w:t xml:space="preserve">${escapeXml(value)}</w:t></w:r>`;
+}
+
+function docxParagraph(text: unknown, style = "Normal"): string {
+  const styleXml = style === "Normal" ? "" : `<w:pPr><w:pStyle w:val="${style}"/></w:pPr>`;
+  return `<w:p>${styleXml}${docxText(text)}</w:p>`;
+}
+
+function docxListItem(text: unknown): string {
+  return docxParagraph(`- ${compactText(text)}`, "ListParagraph");
+}
+
+function buildAgendaExportDocumentXml(days: Day[], sessionTypes: SessionTypeConfig[], streams: Stream[]): string {
+  const sortedDays = days.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+  const allSessions = sortedDays.flatMap((day) => day.sessions);
+  const allTags = Array.from(new Set(allSessions.flatMap((session) => session.tags ?? []))).sort();
+  const exportedAt = new Date().toLocaleString("en-GB", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  });
+
+  const body: string[] = [
+    docxParagraph(conferenceInfo.name, "Title"),
+    docxParagraph(conferenceInfo.tagline, "Subtitle"),
+    docxParagraph(conferenceInfo.dates, "Meta"),
+    docxParagraph(`Exported ${exportedAt}`, "Meta"),
+    docxParagraph("AI marketing brief", "Heading1"),
+    docxParagraph("Purpose: AI-ready agenda brief for social media planning and event promotion."),
+    docxParagraph(`Sessions: ${allSessions.length}`),
+    docxParagraph(`Speakers: ${allSessions.reduce((count, session) => count + (session.speakers?.length ?? 0), 0)}`),
+    docxParagraph(`Streams: ${streams.length ? streams.slice().sort((a, b) => a.sortOrder - b.sortOrder).map((stream) => stream.label).join(", ") : "No streams configured."}`),
+    docxParagraph(`Topic tags: ${allTags.length ? allTags.join(", ") : "No tags entered."}`),
+  ];
+
+  for (const day of sortedDays) {
+    body.push(docxParagraph(day.label, "Heading1"));
+    const sessions = day.sessions.slice().sort((a, b) => a.sortOrder - b.sortOrder);
+
+    if (sessions.length === 0) {
+      body.push(docxParagraph("No sessions entered for this day."));
+      continue;
+    }
+
+    for (const session of sessions) {
+      const { summary, bullets } = splitSessionDescription(session.description);
+      const speakers = (session.speakers ?? []).slice().sort((a, b) => a.sortOrder - b.sortOrder);
+      const tags = session.tags?.length ? session.tags.join(", ") : "";
+      const headerTitle = compactText(session.headerTitle);
+      const sessionImage = compactText(session.sessionImage);
+
+      body.push(docxParagraph(session.title, "Heading2"));
+      body.push(docxParagraph(`Time: ${session.time} | Duration: ${session.duration} minutes | Type: ${sessionTypeLabel(session.type, sessionTypes)} | Track: ${sessionTrackLabel(session)}`, "Meta"));
+      if (headerTitle) body.push(docxParagraph(`Header title: ${headerTitle}`));
+      if (tags) body.push(docxParagraph(`Tags: ${tags}`));
+      if (summary) body.push(docxParagraph(`Session summary: ${summary}`));
+      if (bullets.length) {
+        body.push(docxParagraph("Key takeaways", "Heading3"));
+        for (const bullet of bullets) body.push(docxListItem(bullet));
+      }
+      if (sessionImage) body.push(docxParagraph(`Session image URL: ${sessionImage}`, "Meta"));
+
+      body.push(docxParagraph("Speakers", "Heading3"));
+      if (speakers.length === 0) {
+        body.push(docxParagraph("No speakers entered yet."));
+      } else {
+        for (const speaker of speakers) {
+          const role = [speaker.jobTitle, speaker.company].filter(Boolean).join(", ");
+          body.push(docxParagraph(role ? `${speaker.name} - ${role}` : speaker.name, "Speaker"));
+          if (speaker.bio) body.push(docxParagraph(`Bio: ${speaker.bio}`));
+          if (speaker.photo) body.push(docxParagraph(`Photo URL: ${speaker.photo}`, "Meta"));
+          if (speaker.companyLogo) body.push(docxParagraph(`Company logo URL: ${speaker.companyLogo}`, "Meta"));
+        }
+      }
+    }
+  }
+
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:body>
+    ${body.join("\n")}
+    <w:sectPr>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="708" w:footer="708" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+}
+
+function buildDocxStylesXml(): string {
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:spacing w:after="120"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="22"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Title">
+    <w:name w:val="Title"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:spacing w:after="120"/></w:pPr>
+    <w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:b/><w:color w:val="E74F3E"/><w:sz w:val="52"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Subtitle">
+    <w:name w:val="Subtitle"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:rPr><w:color w:val="57534E"/><w:sz w:val="26"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading1">
+    <w:name w:val="heading 1"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:spacing w:before="360" w:after="160"/></w:pPr>
+    <w:rPr><w:b/><w:color w:val="1C1917"/><w:sz w:val="34"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading2">
+    <w:name w:val="heading 2"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:spacing w:before="280" w:after="80"/></w:pPr>
+    <w:rPr><w:b/><w:color w:val="1C1917"/><w:sz w:val="28"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Heading3">
+    <w:name w:val="heading 3"/>
+    <w:basedOn w:val="Normal"/>
+    <w:qFormat/>
+    <w:pPr><w:spacing w:before="160" w:after="60"/></w:pPr>
+    <w:rPr><w:b/><w:color w:val="44403C"/><w:sz w:val="22"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Meta">
+    <w:name w:val="Meta"/>
+    <w:basedOn w:val="Normal"/>
+    <w:rPr><w:color w:val="57534E"/><w:sz w:val="19"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="Speaker">
+    <w:name w:val="Speaker"/>
+    <w:basedOn w:val="Normal"/>
+    <w:rPr><w:b/><w:color w:val="1C1917"/><w:sz w:val="22"/></w:rPr>
+  </w:style>
+  <w:style w:type="paragraph" w:styleId="ListParagraph">
+    <w:name w:val="List Paragraph"/>
+    <w:basedOn w:val="Normal"/>
+    <w:pPr><w:ind w:left="360"/></w:pPr>
+  </w:style>
+</w:styles>`;
+}
+
+function dateToDosTime(date: Date): { time: number; date: number } {
+  return {
+    time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2),
+    date: ((date.getFullYear() - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate(),
+  };
+}
+
+const crcTable = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(data: Uint8Array): number {
+  let crc = 0xffffffff;
+  for (const byte of data) crc = crcTable[(crc ^ byte) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function writeUint16(output: number[], value: number) {
+  output.push(value & 0xff, (value >>> 8) & 0xff);
+}
+
+function writeUint32(output: number[], value: number) {
+  output.push(value & 0xff, (value >>> 8) & 0xff, (value >>> 16) & 0xff, (value >>> 24) & 0xff);
+}
+
+function appendBytes(output: number[], bytes: Uint8Array) {
+  for (const byte of bytes) output.push(byte);
+}
+
+function createZip(files: Array<{ path: string; content: string }>): Blob {
+  const encoder = new TextEncoder();
+  const now = dateToDosTime(new Date());
+  const output: number[] = [];
+  const centralDirectory: number[] = [];
+
+  for (const file of files) {
+    const nameBytes = encoder.encode(file.path);
+    const contentBytes = encoder.encode(file.content);
+    const crc = crc32(contentBytes);
+    const offset = output.length;
+
+    writeUint32(output, 0x04034b50);
+    writeUint16(output, 20);
+    writeUint16(output, 0x0800);
+    writeUint16(output, 0);
+    writeUint16(output, now.time);
+    writeUint16(output, now.date);
+    writeUint32(output, crc);
+    writeUint32(output, contentBytes.length);
+    writeUint32(output, contentBytes.length);
+    writeUint16(output, nameBytes.length);
+    writeUint16(output, 0);
+    appendBytes(output, nameBytes);
+    appendBytes(output, contentBytes);
+
+    writeUint32(centralDirectory, 0x02014b50);
+    writeUint16(centralDirectory, 20);
+    writeUint16(centralDirectory, 20);
+    writeUint16(centralDirectory, 0x0800);
+    writeUint16(centralDirectory, 0);
+    writeUint16(centralDirectory, now.time);
+    writeUint16(centralDirectory, now.date);
+    writeUint32(centralDirectory, crc);
+    writeUint32(centralDirectory, contentBytes.length);
+    writeUint32(centralDirectory, contentBytes.length);
+    writeUint16(centralDirectory, nameBytes.length);
+    writeUint16(centralDirectory, 0);
+    writeUint16(centralDirectory, 0);
+    writeUint16(centralDirectory, 0);
+    writeUint16(centralDirectory, 0);
+    writeUint32(centralDirectory, 0);
+    writeUint32(centralDirectory, offset);
+    appendBytes(centralDirectory, nameBytes);
+  }
+
+  const centralOffset = output.length;
+  output.push(...centralDirectory);
+  writeUint32(output, 0x06054b50);
+  writeUint16(output, 0);
+  writeUint16(output, 0);
+  writeUint16(output, files.length);
+  writeUint16(output, files.length);
+  writeUint32(output, centralDirectory.length);
+  writeUint32(output, centralOffset);
+  writeUint16(output, 0);
+
+  return new Blob([new Uint8Array(output)], {
+    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+}
+
+function downloadAgendaWordExport(days: Day[], sessionTypes: SessionTypeConfig[], streams: Stream[]) {
+  const createdAt = new Date().toISOString();
+  const blob = createZip([
+    {
+      path: "[Content_Types].xml",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>
+  <Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>
+</Types>`,
+    },
+    {
+      path: "_rels/.rels",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/>
+</Relationships>`,
+    },
+    {
+      path: "word/_rels/document.xml.rels",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`,
+    },
+    { path: "word/document.xml", content: buildAgendaExportDocumentXml(days, sessionTypes, streams) },
+    { path: "word/styles.xml", content: buildDocxStylesXml() },
+    {
+      path: "docProps/core.xml",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <dc:title>${escapeXml(conferenceInfo.name)} Agenda AI Brief</dc:title>
+  <dc:creator>HR Analytics Summit Agenda Admin</dc:creator>
+  <cp:lastModifiedBy>HR Analytics Summit Agenda Admin</cp:lastModifiedBy>
+  <dcterms:created xsi:type="dcterms:W3CDTF">${createdAt}</dcterms:created>
+  <dcterms:modified xsi:type="dcterms:W3CDTF">${createdAt}</dcterms:modified>
+</cp:coreProperties>`,
+    },
+    {
+      path: "docProps/app.xml",
+      content: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties" xmlns:vt="http://schemas.openxmlformats.org/officeDocument/2006/docPropsVTypes">
+  <Application>HR Analytics Summit Agenda Admin</Application>
+</Properties>`,
+    },
+  ]);
+  const url = URL.createObjectURL(blob);
+  const date = new Date().toISOString().slice(0, 10);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `HR-Analytics-Summit-2026-Agenda-AI-Brief-${date}.docx`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 // --- Company Logo Uploader ---
@@ -1192,7 +1538,7 @@ export default function AdminPage() {
   const updateStreamSettingsMut = useUpdateStreamSettings({ mutation: { onSuccess: invalidateStreamSettings }});
 
   // Session types
-  const [adminView, setAdminView] = useState<"sessions" | "session-types" | "streams">("sessions");
+  const [adminView, setAdminView] = useState<"sessions" | "session-types" | "streams" | "export">("sessions");
   const { data: sessionTypes = [] } = useListSessionTypes();
   const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
   const [isAddingType, setIsAddingType] = useState(false);
@@ -1335,6 +1681,15 @@ export default function AdminPage() {
               <Tag className="w-4 h-4 opacity-70" />
               Streams
             </button>
+            <button
+              onClick={() => setAdminView("export")}
+              className={`w-full text-left flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                adminView === "export" ? 'bg-indigo-500/10 text-indigo-400' : 'hover:bg-slate-800 hover:text-white text-slate-300'
+              }`}
+            >
+              <FileText className="w-4 h-4 opacity-70" />
+              Export
+            </button>
           </div>
         </div>
 
@@ -1348,7 +1703,66 @@ export default function AdminPage() {
 
       {/* Main Content */}
       <main className="flex-1 flex flex-col overflow-hidden relative">
-        {adminView === "session-types" ? (
+        {adminView === "export" ? (
+          // --- Export View ---
+          <div className="flex-1 overflow-y-auto p-8 animate-in slide-in-from-right-4 duration-300">
+            <div className="max-w-2xl mx-auto">
+              <div className="flex items-center justify-between mb-8">
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900 tracking-tight">Export Agenda</h2>
+                  <p className="text-slate-500 mt-1">Download a Word document for AI-assisted marketing planning</p>
+                </div>
+                <Button
+                  onClick={() => {
+                    downloadAgendaWordExport(sortedDays, sessionTypes, streams);
+                    toast({ title: "Export created", description: "The Word document has been downloaded." });
+                  }}
+                  disabled={sortedDays.length === 0}
+                  className="gap-2"
+                >
+                  <Download className="w-4 h-4" />
+                  Download Word Document
+                </Button>
+              </div>
+
+              <div className="bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden">
+                <div className="p-5 border-b border-slate-100">
+                  <h3 className="font-semibold text-slate-900">Included Content</h3>
+                </div>
+                <div className="divide-y divide-slate-100">
+                  <div className="p-5 flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-slate-800">Conference details</p>
+                      <p className="text-sm text-slate-500">{conferenceInfo.name} · {conferenceInfo.dates}</p>
+                    </div>
+                    <FileText className="w-5 h-5 text-slate-400" />
+                  </div>
+                  <div className="p-5 flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-slate-800">Sessions</p>
+                      <p className="text-sm text-slate-500">{activeSessions.length} on selected day · {sortedDays.reduce((count, day) => count + day.sessions.length, 0)} total</p>
+                    </div>
+                    <Calendar className="w-5 h-5 text-slate-400" />
+                  </div>
+                  <div className="p-5 flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-slate-800">Speakers</p>
+                      <p className="text-sm text-slate-500">{sortedDays.reduce((count, day) => count + day.sessions.reduce((sessionCount, session) => sessionCount + (session.speakers?.length ?? 0), 0), 0)} speaker profiles</p>
+                    </div>
+                    <Users className="w-5 h-5 text-slate-400" />
+                  </div>
+                  <div className="p-5 flex items-center justify-between">
+                    <div>
+                      <p className="font-medium text-slate-800">Marketing context</p>
+                      <p className="text-sm text-slate-500">Tags, tracks, session summaries, key takeaways, and image URLs</p>
+                    </div>
+                    <Tag className="w-5 h-5 text-slate-400" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : adminView === "session-types" ? (
           // --- Session Types View ---
           <div className="flex-1 overflow-y-auto p-8 animate-in slide-in-from-right-4 duration-300">
             <div className="max-w-2xl mx-auto">

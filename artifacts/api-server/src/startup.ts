@@ -125,19 +125,32 @@ async function createSchema(client: Awaited<ReturnType<typeof pool.connect>>) {
   await client.query(`
     ALTER TABLE streams
       ADD COLUMN IF NOT EXISTS band_bg_color text,
-      ADD COLUMN IF NOT EXISTS show_card_headers boolean;
+      ADD COLUMN IF NOT EXISTS show_card_headers boolean,
+      ADD COLUMN IF NOT EXISTS show_track_heading boolean,
+      ADD COLUMN IF NOT EXISTS solo_session_as_plenary boolean;
   `);
 
   await client.query(`
     ALTER TABLE stream_settings
       ADD COLUMN IF NOT EXISTS show_card_headers boolean NOT NULL DEFAULT true,
-      ADD COLUMN IF NOT EXISTS band_bg_color text NOT NULL DEFAULT '';
+      ADD COLUMN IF NOT EXISTS band_bg_color text NOT NULL DEFAULT '',
+      ADD COLUMN IF NOT EXISTS show_track_headings boolean NOT NULL DEFAULT true,
+      ADD COLUMN IF NOT EXISTS solo_session_as_plenary boolean NOT NULL DEFAULT false;
   `);
 
   // Ensure default stream_settings row exists
   await client.query(`
-    INSERT INTO stream_settings (id, pill_radius, band_opacity, column_gap, show_card_headers, band_bg_color)
-    VALUES (1, 'full', 10, 12, true, '')
+    INSERT INTO stream_settings (
+      id,
+      pill_radius,
+      band_opacity,
+      column_gap,
+      show_card_headers,
+      band_bg_color,
+      show_track_headings,
+      solo_session_as_plenary
+    )
+    VALUES (1, 'full', 10, 12, true, '', true, false)
     ON CONFLICT (id) DO NOTHING;
   `);
 }
