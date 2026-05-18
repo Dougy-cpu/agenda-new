@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://agenda.hranalyticssummit.com/sitemap.xml
