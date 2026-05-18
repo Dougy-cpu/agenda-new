@@ -306,6 +306,217 @@ function SpeakerCard({ speaker, compact = false }: { speaker: Session["speakers"
 }
 
 /* ─── Single session row ─────────────────────────────────────────────────── */
+function getUniqueCompanyLogoSpeakers(speakers: Session["speakers"]): Session["speakers"] {
+  return Array.from(
+    new Map(
+      speakers
+        .filter((speaker) => speaker.companyLogo)
+        .map((speaker) => [speaker.companyLogo, speaker])
+    ).values()
+  );
+}
+
+function SpeakerAvatarStack({
+  speakers,
+  size,
+  max = 4,
+}: {
+  speakers: Session["speakers"];
+  size: string;
+  max?: number;
+}) {
+  const resolveImgSrc = useResolveImgSrc();
+
+  return (
+    <div className="flex">
+      {speakers.slice(0, max).map((speaker, index) => (
+        <img
+          key={speaker.id}
+          src={
+            resolveImgSrc(speaker.photo) ||
+            `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=E74F3E`
+          }
+          alt={speaker.name}
+          style={{
+            width: size,
+            height: size,
+            minWidth: size,
+            borderRadius: "9999px",
+            objectFit: "cover",
+            outline: "2px solid white",
+            outlineOffset: "-1px",
+            backgroundColor: "#f5f5f4",
+            marginLeft: index === 0 ? 0 : "-0.65rem",
+            position: "relative",
+            zIndex: max - index,
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function CompanyLogoStrip({
+  speakers,
+  compact = false,
+}: {
+  speakers: Session["speakers"];
+  compact?: boolean;
+}) {
+  const resolveImgSrc = useResolveImgSrc();
+  const logos = getUniqueCompanyLogoSpeakers(speakers);
+  if (!logos.length) return null;
+
+  const visibleLogos = logos.slice(0, compact ? 3 : 4);
+  const remaining = logos.length - visibleLogos.length;
+
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: compact ? "0.375rem" : "0.5rem", minWidth: 0 }}>
+      {visibleLogos.map((speaker) => (
+        <div
+          key={`${speaker.companyLogo}-${speaker.id}`}
+          style={{
+            width: compact ? "58px" : "72px",
+            height: compact ? "28px" : "32px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: compact ? "0.1875rem 0.35rem" : "0.25rem 0.45rem",
+            borderRadius: "0.25rem",
+            backgroundColor: "rgba(255,255,255,0.82)",
+            outline: "1px solid #e7e5e4",
+            flexShrink: 0,
+          }}
+        >
+          <img
+            src={resolveImgSrc(speaker.companyLogo)}
+            alt={speaker.company || "Company logo"}
+            style={{
+              maxWidth: "100%",
+              maxHeight: "100%",
+              width: "auto",
+              height: "auto",
+              objectFit: "contain",
+              display: "block",
+            }}
+          />
+        </div>
+      ))}
+      {remaining > 0 && (
+        <span
+          style={{
+            height: compact ? "28px" : "32px",
+            minWidth: compact ? "38px" : "44px",
+            padding: "0 0.55rem",
+            borderRadius: "9999px",
+            backgroundColor: "#f5f5f4",
+            outline: "1px solid #e7e5e4",
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#57534e",
+            fontSize: compact ? "0.75rem" : "0.8125rem",
+            fontWeight: 700,
+            flexShrink: 0,
+          }}
+        >
+          +{remaining}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function SpeakerSummaryRow({
+  speakers,
+  textColor,
+  compact = false,
+}: {
+  speakers: Session["speakers"];
+  textColor?: string;
+  compact?: boolean;
+}) {
+  const resolveImgSrc = useResolveImgSrc();
+  const hasMultipleSpeakers = speakers.length > 1;
+
+  if (!hasMultipleSpeakers) {
+    const speaker = speakers[0];
+    if (!speaker) return null;
+    return (
+      <div className="flex items-center gap-2 mt-3 min-w-0">
+        <img
+          src={
+            resolveImgSrc(speaker.photo) ||
+            `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(speaker.name)}&backgroundColor=E74F3E`
+          }
+          alt={speaker.name}
+          style={{
+            width: compact ? "2.5rem" : "3rem",
+            height: compact ? "2.5rem" : "3rem",
+            minWidth: compact ? "2.5rem" : "3rem",
+            borderRadius: "9999px",
+            objectFit: "cover",
+            outline: "2px solid white",
+            outlineOffset: "-1px",
+            backgroundColor: "#f5f5f4",
+            flexShrink: 0,
+          }}
+        />
+        <span
+          className={compact ? "text-sm font-medium text-stone-500 truncate" : "font-medium text-stone-500 text-[18px] truncate"}
+          style={textColor ? { color: textColor } : undefined}
+        >
+          {speaker.name}
+        </span>
+        {speaker.companyLogo && (
+          <img
+            src={resolveImgSrc(speaker.companyLogo)}
+            alt={speaker.company || "Company logo"}
+            style={{
+              maxHeight: compact ? "30px" : "36px",
+              maxWidth: compact ? "112px" : "148px",
+              width: "auto",
+              height: "auto",
+              objectFit: "contain",
+              flexShrink: 0,
+              marginLeft: compact ? "0.25rem" : "0.5rem",
+            }}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-3 min-w-0">
+      <div className="flex items-center gap-2 min-w-0">
+        <SpeakerAvatarStack speakers={speakers} size={compact ? "2.5rem" : "3rem"} max={compact ? 3 : 4} />
+        <span
+          className={compact ? "text-sm font-medium text-stone-500 truncate" : "font-medium text-stone-500 text-[18px] truncate"}
+          style={textColor ? { color: textColor } : undefined}
+        >
+          {speakers.map((speaker) => speaker.name).join(", ")}
+        </span>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: compact ? "0.5rem" : "0.625rem", marginTop: compact ? "0.5rem" : "0.625rem", minWidth: 0 }}>
+        <span
+          style={{
+            color: textColor || "#78716c",
+            fontSize: compact ? "0.6875rem" : "0.75rem",
+            fontWeight: 800,
+            letterSpacing: "0.05em",
+            textTransform: "uppercase",
+            flexShrink: 0,
+          }}
+        >
+          Companies
+        </span>
+        <CompanyLogoStrip speakers={speakers} compact={compact} />
+      </div>
+    </div>
+  );
+}
+
 function SessionItem({
   session,
   hideTime = false,
@@ -630,58 +841,7 @@ function SessionItem({
               })}
             </div>
             {showSpeakers && hasSpeakers && !open && (
-              <div className="flex items-center gap-2 mt-3">
-                <div className="flex -space-x-2">
-                  {session.speakers.slice(0, 4).map((sp) => (
-                    <img
-                      key={sp.id}
-                      src={
-                        resolveImgSrc(sp.photo) ||
-                        `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
-                      }
-                      alt={sp.name}
-                      style={{
-                        width: "3rem",
-                        height: "3rem",
-                        minWidth: "3rem",
-                        borderRadius: "9999px",
-                        objectFit: "cover",
-                        outline: "2px solid white",
-                        outlineOffset: "-1px",
-                        backgroundColor: "#f5f5f4",
-                      }}
-                    />
-                  ))}
-                </div>
-                <span
-                  className="font-medium text-stone-500 text-[18px]"
-                  style={textColor ? { color: textColor } : undefined}
-                >
-                  {session.speakers.map((s) => s.name).join(", ")}
-                </span>
-                {(() => {
-                  const logos = Array.from(
-                    new Map(
-                      session.speakers
-                        .filter((sp) => sp.companyLogo)
-                        .map((sp) => [sp.companyLogo, sp])
-                    ).values()
-                  );
-                  if (!logos.length) return null;
-                  return (
-                    <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginLeft: "0.25rem" }}>
-                      {logos.map((sp) => (
-                        <img
-                          key={sp.id}
-                          src={resolveImgSrc(sp.companyLogo)}
-                          alt={sp.company || ""}
-                          style={{ maxHeight: "24px", width: "auto", objectFit: "contain", flexShrink: 0 }}
-                        />
-                      ))}
-                    </div>
-                  );
-                })()}
-              </div>
+              <SpeakerSummaryRow speakers={session.speakers} textColor={textColor} />
             )}
           </div>
 
@@ -1013,58 +1173,7 @@ function TrackCard({ session, isLive = false, hideLabelInHeader = false, showCar
         </div>
 
         {showSpeakers && hasSpeakers && !open && (
-          <div className="flex items-center gap-2 mt-1">
-            <div className="flex -space-x-2.5">
-              {session.speakers.slice(0, 3).map((sp) => (
-                <img
-                  key={sp.id}
-                  src={
-                    resolveImgSrc(sp.photo) ||
-                    `https://api.dicebear.com/9.x/initials/svg?seed=${encodeURIComponent(sp.name)}&backgroundColor=E74F3E`
-                  }
-                  alt={sp.name}
-                  style={{
-                    width: "2.5rem",
-                    height: "2.5rem",
-                    minWidth: "2.5rem",
-                    borderRadius: "9999px",
-                    objectFit: "cover",
-                    outline: "2px solid white",
-                    outlineOffset: "-1px",
-                    backgroundColor: "#f5f5f4",
-                  }}
-                />
-              ))}
-            </div>
-            <span
-              className="text-sm font-medium text-stone-500 truncate"
-              style={textColor ? { color: textColor } : undefined}
-            >
-              {session.speakers.map((s) => s.name).join(", ")}
-            </span>
-            {(() => {
-              const logos = Array.from(
-                new Map(
-                  session.speakers
-                    .filter((sp) => sp.companyLogo)
-                    .map((sp) => [sp.companyLogo, sp])
-                ).values()
-              );
-              if (!logos.length) return null;
-              return (
-                <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginLeft: "0.25rem" }}>
-                  {logos.map((sp) => (
-                    <img
-                      key={sp.id}
-                      src={resolveImgSrc(sp.companyLogo)}
-                      alt={sp.company || ""}
-                      style={{ maxHeight: "24px", width: "auto", objectFit: "contain", flexShrink: 0 }}
-                    />
-                  ))}
-                </div>
-              );
-            })()}
-          </div>
+          <SpeakerSummaryRow speakers={session.speakers} textColor={textColor} compact />
         )}
       </button>
       {open && canExpand && (
